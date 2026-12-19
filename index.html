@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2a2118">
+<title>Warfare</title>
+<style>
+  :root { --ink:#2a2118; --paper:#f1e4c6; --paper2:#e3d2aa; --gold:#c99a2e; --red:#a8322a; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--ink); color: var(--ink); font-family: Georgia, 'Times New Roman', serif; overscroll-behavior: none; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 8px; padding: 10px 14px; background: var(--ink); color: var(--paper); min-height: 42px; }
+  button.gold { background: var(--gold); color: #1c1408; font-weight: bold; }
+  button.red { background: var(--red); }
+  button.plain { background: rgba(42,33,24,.12); color: var(--ink); }
+  button:disabled { opacity: .4; cursor: default; }
+  .screen { display: none; min-height: 100%; }
+  .screen.on { display: block; }
+  .page { max-width: 760px; margin: 0 auto; padding: 22px 16px 40px; color: var(--paper); }
+  .page h1 { font-size: 40px; letter-spacing: 6px; margin: 10px 0 4px; text-align: center; color: #f6d98a; }
+  .page .sub { text-align: center; margin: 0 0 22px; opacity: .85; }
+  .page a { color: #f6d98a; }
+  .card { display: block; width: 100%; text-align: left; background: var(--paper); color: var(--ink); border-radius: 12px; padding: 16px; margin: 0 0 14px; border: 2px solid var(--gold); }
+  .card h2 { margin: 0 0 4px; font-size: 24px; }
+  .card p { margin: 6px 0 0; line-height: 1.4; }
+  .card .tag { display: inline-block; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; background: var(--ink); color: var(--paper); border-radius: 4px; padding: 2px 7px; margin-left: 6px; vertical-align: middle; }
+  .card .bar { height: 8px; border-radius: 4px; margin-bottom: 10px; }
+  .card.soon { border-style: dashed; opacity: .75; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .seg { display: flex; border-radius: 8px; overflow: hidden; border: 1px solid var(--gold); }
+  .seg button { border-radius: 0; background: transparent; color: var(--paper); min-height: 38px; padding: 6px 12px; }
+  .seg button.on { background: var(--gold); color: #1c1408; font-weight: bold; }
+  .foot { text-align: center; font-size: 12px; opacity: .7; margin-top: 26px; }
+
+  #game.on { display: flex; flex-direction: column; height: 100%; height: 100dvh; background: #7fa6b8; }
+  #top { display: flex; align-items: center; gap: 8px; padding: 6px 8px; padding-top: max(6px, env(safe-area-inset-top)); background: var(--ink); color: var(--paper); font-size: 15px; }
+  #top .stat { white-space: nowrap; }
+  #top .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #top button { min-height: 36px; padding: 6px 12px; }
+  #wrap { position: relative; flex: 1; min-height: 0; }
+  #map { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  #panel { background: var(--paper); border-top: 3px solid var(--gold); padding: 10px 12px; padding-bottom: max(10px, env(safe-area-inset-bottom)); min-height: 96px; max-height: 46vh; overflow: auto; }
+  #panel h3 { margin: 0; font-size: 19px; }
+  #panel .meta { font-size: 14px; margin: 3px 0 8px; line-height: 1.45; }
+  #panel .hint { font-size: 14px; opacity: .8; margin: 6px 0 0; }
+  #panel .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; }
+  #panel input[type=range] { width: 100%; margin: 8px 0; accent-color: var(--red); height: 30px; }
+  .odds { font-weight: bold; }
+  #toast { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: rgba(42,33,24,.92); color: var(--paper); padding: 8px 14px; border-radius: 18px; font-size: 14px; max-width: 92%; text-align: center; pointer-events: none; opacity: 0; transition: opacity .25s; }
+  #toast.on { opacity: 1; }
+  #modal { position: fixed; inset: 0; background: rgba(20,14,8,.6); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 5; }
+  #modal.on { display: flex; }
+  #box { background: var(--paper); border: 3px solid var(--gold); border-radius: 12px; padding: 16px; max-width: 520px; width: 100%; max-height: 86vh; overflow: auto; }
+  #box h2 { margin: 0 0 8px; }
+  #box ul { margin: 6px 0 12px; padding-left: 20px; line-height: 1.5; }
+  #box p { line-height: 1.45; margin: 6px 0; }
+  #box .seg button { color: var(--ink); }
+</style>
+</head>
+<body>
+<div id="home" class="screen">
+  <div class="page">
+    <p><a href="/games/">← All games</a></p>
+    <h1>WARFARE</h1>
+    <p class="sub">Great wars of history, one map at a time. Pick a war.</p>
+    <div id="scnList"></div>
+    <p class="foot">© 2026 TM Hong. All rights reserved. Free to play for personal use.</p>
+  </div>
+</div>
+<div id="setup" class="screen">
+  <div class="page">
+    <p><a href="#" data-act="home">← All wars</a></p>
+    <h1 id="suTitle"></h1>
+    <p class="sub" id="suBlurb"></p>
+    <div id="suLang"></div>
+    <div id="suSave"></div>
+    <div id="suFactions"></div>
+  </div>
+</div>
+<div id="game" class="screen">
+  <div id="top">
+    <button id="menuBtn" data-act="menu" aria-label="Menu">☰</button>
+    <span class="stat grow" id="tDate"></span>
+    <span class="stat" id="tGold"></span>
+    <span class="stat" id="tArmy"></span>
+    <button class="gold" id="endBtn" data-act="end">End turn</button>
+  </div>
+  <div id="wrap"><canvas id="map"></canvas><div id="toast"></div></div>
+  <div id="panel"></div>
+</div>
+<div id="modal"><div id="box"></div></div>
+<script src="engine/core.js"></script>
+<script src="scenarios/three-kingdoms.js"></script>
+<script src="engine/ui.js"></script>
+</body>
+</html>
