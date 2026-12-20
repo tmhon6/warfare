@@ -28,6 +28,17 @@
     h5: 'Troops march once a season. Press <b>End turn</b> and the other kingdoms move.',
     chronicle: 'Chronicle', whole: 'See whole map', over: 'Start over', back: 'Back to the map', map: 'Map', v3: '3D', v2: 'Flat',
     happened: 'What happened in $1', quiet: 'A quiet season. Nothing changed hands.', ok: 'Continue',
+    charge: 'Charge', hold: 'Hold', flank: 'Flank', fire: 'Fire', sk_charge: 'Shock', sk_wall: 'Iron wall', sk_ambush: 'Ambush', sk_fire: 'Fire', sk_insight: 'Insight', sk_duel: 'Duellist', sk_rally: 'Leader', sk_swift: 'Swift',
+    rps: 'Charge beats flank, flank beats hold, hold beats charge.', tends: 'Their commander favours $1.', peek: 'Insight: this round they will probably $1.', roundT: 'Round $1 of 3', us: 'You', them: 'Enemy',
+    edge1: 'You outplayed them!', edge0: 'An even exchange.', edgeM: 'They outplayed you.', duelBtn: 'Challenge to a duel', duelWon: '$1 beat $2 in single combat!', retreatBtn: 'Retreat', yieldBtn: 'Give up the town, save the army', autoBtn: 'Auto',
+    fightT: 'Battle', defendT: '$1 attacks $2!', bWin: 'Victory!', bLose: 'Beaten back.', bHeld: 'You held!', bLost: 'The town is lost.', vs: 'against',
+    c_rumour: 'Rumours', d_rumour: 'A quarter of the garrison of an enemy province next to you melts away.', c_discord: 'Sow discord', d_discord: 'Generals in an enemy province next to you lose 2 loyalty.',
+    c_march: 'Forced march', d_march: 'Troops in one of your provinces may march again this season.', c_levy: 'Levy', d_levy: 'One of your provinces gains 3,000 troops.', c_fort: 'Fortify', d_fort: 'One of your provinces defends far better for four seasons.',
+    c_empty: 'Empty fort', d_empty: 'The enemy will not attack one of your provinces this season.', c_fire: 'Fire attack', d_fire: 'You may use Fire in your battles this season.', c_harvest: 'Good harvest', d_harvest: 'Gain 8 gold.',
+    cardsT: 'Stratagems', useCard: 'Play', pickTarget: '$1: tap the province.', cardUsed: '$1 played.', cardBad: 'Not there.', noCards: 'No stratagems. You gain one each season.',
+    goalsT: 'Goals', reward: '+$1 gold', gDone: 'done', gLost: 'missed', scoreT: 'Score $1', rank4: 'Master of the realm', rank3: 'Hegemon', rank2: 'Able ruler', rank1: 'Warlord', rank0: 'Nobody',
+    h8: '<b>Battles:</b> when you attack or are attacked, you fight up to three rounds and pick a tactic each round. Generals have skills that favour one tactic, read the enemy, duel or use fire.',
+    h9: '<b>Stratagems and goals:</b> you gain a stratagem card each season, and each kingdom has goals with deadlines that pay gold. Find both at the bottom right of the map.',
     year: 'Start in', asHistory: 'as in history', loyal: 'loyalty $1/5', bribe: 'Bribe ($1 gold)', persuade: 'Win him over ($1 gold)', bHi: 'likely to accept', bMid: 'could go either way', bLo: 'unlikely to accept', bNo: 'cannot be bought',
     bribeYes: '$1 has come over to you.', bribeNo: '$1 refused. The gold is spent.', tributeBtn: 'Offer tribute ($1 gold): they join you', tributeDone: '$1 has joined you without a fight.',
     pactAlly: 'Allied with you · $1 seasons left', pactTruce: 'Truce with you · $1 seasons left', pactOther: 'Allied with $1', truceOther: 'Truce with $1', dealings: 'Dealings',
@@ -61,6 +72,17 @@
     h5: '병사는 한 계절에 한 번 움직입니다. <b>턴 종료</b>를 누르면 다른 나라들이 움직입니다.',
     chronicle: '연대기', whole: '지도 전체 보기', over: '처음부터', back: '지도로 돌아가기', map: '지도', v3: '3D', v2: '평면',
     happened: '$1에 일어난 일', quiet: '조용한 계절이었습니다. 주인이 바뀐 땅이 없습니다.', ok: '계속',
+    charge: '돌격', hold: '수비', flank: '우회', fire: '화공', sk_charge: '맹공', sk_wall: '철벽', sk_ambush: '기습', sk_fire: '화공', sk_insight: '간파', sk_duel: '일기토', sk_rally: '통솔', sk_swift: '신속',
+    rps: '돌격은 우회를, 우회는 수비를, 수비는 돌격을 이깁니다.', tends: '적장은 $1{을/를} 즐깁니다.', peek: '간파: 이번에 적은 $1{을/를} 쓸 듯합니다.', roundT: '$1라운드 / 3', us: '아군', them: '적군',
+    edge1: '수를 읽었습니다!', edge0: '서로 팽팽합니다.', edgeM: '수를 읽혔습니다.', duelBtn: '일기토를 건다', duelWon: '$1{이/가} 일기토에서 $2{을/를} 꺾었습니다!', retreatBtn: '후퇴', yieldBtn: '성을 내주고 군사를 살린다', autoBtn: '자동',
+    fightT: '전투', defendT: '$1{이/가} $2{을/를} 공격합니다!', bWin: '승리!', bLose: '물러났습니다.', bHeld: '지켜냈습니다!', bLost: '성을 잃었습니다.', vs: '대',
+    c_rumour: '유언비어', d_rumour: '내 땅 옆 적 영토의 병력 4분의 1이 흩어집니다.', c_discord: '이간계', d_discord: '내 땅 옆 적 영토의 장수들이 충성 2를 잃습니다.',
+    c_march: '강행군', d_march: '내 영토 한 곳의 병사들이 이번 계절에 한 번 더 움직입니다.', c_levy: '징병', d_levy: '내 영토 한 곳에 3,000명이 더해집니다.', c_fort: '축성', d_fort: '내 영토 한 곳의 방어가 네 계절 동안 크게 오릅니다.',
+    c_empty: '공성계', d_empty: '이번 계절 적이 내 영토 한 곳을 공격하지 않습니다.', c_fire: '화공', d_fire: '이번 계절 내 전투에서 화공을 쓸 수 있습니다.', c_harvest: '풍년', d_harvest: '금 8을 얻습니다.',
+    cardsT: '책략', useCard: '사용', pickTarget: '$1: 영토를 누르세요.', cardUsed: '$1 사용.', cardBad: '그곳에는 쓸 수 없습니다.', noCards: '책략이 없습니다. 계절마다 하나씩 얻습니다.',
+    goalsT: '목표', reward: '금 +$1', gDone: '달성', gLost: '실패', scoreT: '점수 $1', rank4: '천하의 주인', rank3: '패왕', rank2: '명군', rank1: '군웅', rank0: '필부',
+    h8: '<b>전투:</b> 공격하거나 공격받으면 최대 세 라운드를 싸우며, 라운드마다 전술을 고릅니다. 장수마다 한 전술에 강하거나, 적의 수를 읽거나, 일기토나 화공을 쓰는 특기가 있습니다.',
+    h9: '<b>책략과 목표:</b> 계절마다 책략 카드를 하나 얻고, 나라마다 기한이 있는 목표를 이루면 금을 받습니다. 둘 다 지도 오른쪽 아래에 있습니다.',
     year: '시작 연도', asHistory: '역사대로', loyal: '충성 $1/5', bribe: '매수 (금 $1)', persuade: '회유 (금 $1)', bHi: '받아들일 듯함', bMid: '반반', bLo: '어려움', bNo: '매수 불가',
     bribeYes: '$1{이/가} 당신 편이 되었습니다.', bribeNo: '$1{이/가} 거절했습니다. 금만 날렸습니다.', tributeBtn: '조공으로 복속시키기 (금 $1)', tributeDone: '$1{이/가} 싸우지 않고 당신에게 왔습니다.',
     pactAlly: '당신과 동맹 · $1계절 남음', pactTruce: '당신과 휴전 · $1계절 남음', pactOther: '$1{과/와} 동맹', truceOther: '$1{과/와} 휴전', dealings: '외교',
@@ -75,7 +97,7 @@
   });
   const t = W.t, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const nm = x => esc(W.nm(x)), num = n => t('num', n);
-  let scn = null, game = null, sel = null, target = null, sendN = 0, flash = null, m3 = null, busy = false, skip = false, lastGold = null, startId = null, newsFrom = 0, newsTitle = '', want3d = store.get('view') !== '2d';
+  let scn = null, game = null, sel = null, target = null, sendN = 0, flash = null, m3 = null, busy = false, skip = false, lastGold = null, startId = null, newsFrom = 0, newsTitle = '', fight = null, pendCard = -1, want3d = store.get('view') !== '2d';
   W.ui = store.get('ui') === 'en' ? 'en' : 'ko';
 
   function words() { document.documentElement.lang = W.ui; document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); }); }
@@ -252,6 +274,7 @@
     if (!game) return;
     if (busy) { skip = true; if (m3) m3.finish(); return; }
     let hit = null;
+    if (pendCard >= 0) { const c = game.s.hand[pendCard], id = is3d() ? m3.pick(sx, sy) : null, i = pendCard; pendCard = -1; if (id && game.playCard(i, id)) { save(); sel = id; target = null; refresh(); toast(t('cardUsed', t('c_' + c))); } else { refresh(); toast(t('cardBad')); } return; }
     if (is3d()) hit = m3.pick(sx, sy);
     else { const mx = (sx - view.x) / view.k, my = (sy - view.y) / view.k, lim = Math.max(40, 34 / view.k); let best = lim * lim;
       scn.provinces.forEach(p => { const q = (p.x - mx) * (p.x - mx) + (p.y - my) * (p.y - my); if (q < best) { best = q; hit = p.id; } }); }
@@ -281,7 +304,7 @@
   }
   function genLine(g, where) {
     const b = gbio(g), me = game.s.player;
-    return '<p class="gen"><b>' + nm(g) + '</b> <em>' + t('gen', stars(g.atk), stars(g.def)) + '</em> <small>· ' + t('loyal', g.loyal) + (g.held ? ' · ' + t('heldBy', nm(game.F[g.held])) : where ? ' · ' + t('atPlace', nm(game.P[g.at])) : '') + '</small>' +
+    return '<p class="gen"><b>' + nm(g) + '</b> <em>' + t('gen', stars(g.atk), stars(g.def)) + '</em>' + (g.skills && g.skills.length ? ' <span class="sk">' + g.skills.map(x => t('sk_' + x)).join(' · ') + '</span>' : '') + ' <small>· ' + t('loyal', g.loyal) + (g.held ? ' · ' + t('heldBy', nm(game.F[g.held])) : where ? ' · ' + t('atPlace', nm(game.P[g.at])) : '') + '</small>' +
       (b ? '<br><small>' + fill(b) + '</small>' : '') + bribeBtn(g) +
       (g.held && g.fac === me ? '<br><button class="btn" data-act="ransom" data-v="' + game.s.gens.indexOf(g) + '"' + (game.s.fac[me].gold < game.ransomCost(g) ? ' disabled' : '') + '>' + t('ransomBtn', game.ransomCost(g)) + '</button>' : '') + '</p>';
   }
@@ -307,7 +330,7 @@
       (full ? (gens.length ? gens.map(g => genLine(g, true)).join('') : '<p><small>' + t('noGens') + '</small></p>') : '') + '</div>';
   }
   function legend() {
-    const s = game.s;
+    const s = game.s; $('tools').innerHTML = s.over ? '' : '<button data-act="cards">' + t('cardsT') + ' <b>' + s.hand.length + '</b></button>' + (s.goals.length ? '<button data-act="goals">' + t('goalsT') + ' <b>' + s.goals.filter(x => x.done).length + '/' + s.goals.length + '</b></button>' : '');
     $('legend').innerHTML = scn.factions.slice().sort((a, b) => (b.id === s.player) - (a.id === s.player)).map(f => '<button data-act="side" data-v="' + f.id + '" data-me="' + t('youTag') + '" class="' + (f.id === s.player ? 'me' : '') + (s.fac[f.id].alive ? '' : ' dead') + '"><i style="background:' + f.color + '"></i>' + nm(f) + ' <b>' + game.owned(f.id).length + '</b></button>').join('');
   }
   function brief(first) {
@@ -329,7 +352,7 @@
     if (lastGold !== null && lastGold !== F.gold) { const g = $('tGold'); g.classList.remove('bump'); void g.offsetWidth; g.classList.add('bump'); } lastGold = F.gold;
     $('endBtn').disabled = !!s.over;
     let h = '';
-    if (s.over) h = '<h3>' + t(s.over.won ? 'victory' : 'defeat') + '</h3><div class="meta">' + esc(game.text(s.over.m)) + '</div><div class="row"><button class="btn gold" data-act="again">' + t('again') + '</button><button class="btn plain" data-act="home">' + t('wars') + '</button></div>';
+    if (s.over) h = '<h3>' + t(s.over.won ? 'victory' : 'defeat') + ' · ' + t('scoreT', game.score()) + ' · ' + rank() + '</h3><div class="meta">' + esc(game.text(s.over.m)) + (scn.history ? '<br><small>' + fill(scn.history) + '</small>' : '') + '</div><div class="row"><button class="btn gold" data-act="again">' + t('again') + '</button><button class="btn plain" data-act="home">' + t('wars') + '</button></div>';
     else if (!sel) h = '<h3><span class="dot" style="background:' + game.F[me].color + '"></span>' + nm(game.F[me]) + '<span class="rel mine">' + t('you') + '</span></h3><div class="meta">' + t('youAre', nm(game.F[me]), esc(game.rulerName(me))) + '</div><p class="hint">' + t('hintNone') + '</p>';
     else if (target) {
       const foe = s.prov[target].owner !== me, max = game.maxSend(sel); sendN = Math.max(1, Math.min(sendN, max));
@@ -359,7 +382,7 @@
   function toast(x) { const e = $('toast'); e.textContent = x; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2800); }
   function modal(html) { $('box').innerHTML = html; $('modal').classList.add('on'); }
   function help() {
-    modal('<h2>' + t('how') + '</h2><ul><li>' + t('h1', Math.ceil(game.ids.length * game.rules.winShare), game.ids.length) + '</li><li>' + t('h2') + '</li><li>' + t('h3') + '</li><li>' + t('h4') + '</li><li>' + t('h5') + '</li><li>' + t('h6') + '</li><li>' + t('h7') + '</li></ul><button class="btn gold" data-act="close">' + t('start') + '</button>');
+    modal('<h2>' + t('how') + '</h2><ul><li>' + t('h1', Math.ceil(game.ids.length * game.rules.winShare), game.ids.length) + '</li><li>' + t('h2') + '</li><li>' + t('h3') + '</li><li>' + t('h4') + '</li><li>' + t('h5') + '</li><li>' + t('h8') + '</li><li>' + t('h6') + '</li><li>' + t('h9') + '</li><li>' + t('h7') + '</li></ul><button class="btn gold" data-act="close">' + t('start') + '</button>');
   }
   function menu() {
     const n = nameSeg();
@@ -371,6 +394,37 @@
   function chronicle(list, title) {
     const rows = list.slice().reverse().map(e => '<li><span class="dot" style="background:' + game.F[e.f].color + '"></span>' + (title ? '' : '<small>' + game.date(e.t) + ':</small> ') + (e.kind === 'event' ? '<b style="color:#ffe9a8">' + esc(game.text(e.m)) + '</b>' : esc(game.text(e.m))) + '</li>').join('');
     modal('<h2>' + (title || t('chronicle')) + '</h2>' + (rows ? '<ul style="list-style:none;padding-left:0">' + rows + '</ul>' : '<p>' + t('quiet') + '</p>') + '<button class="btn gold" data-act="close">' + t('ok') + '</button>');
+  }
+  function rank() { const p = game.score(); return t(p >= 450 ? 'rank4' : p >= 300 ? 'rank3' : p >= 180 ? 'rank2' : p >= 90 ? 'rank1' : 'rank0'); }
+  function goals() {
+    modal('<h2>' + t('goalsT') + ' · ' + t('scoreT', game.score()) + '</h2>' + game.s.goals.map(x => { const d = game.goalDef(x.id); return '<div class="side" style="--c:' + (x.done ? 'var(--jade)' : x.lost ? 'var(--line)' : 'var(--lamp)') + ';opacity:' + (x.lost ? .55 : 1) + '"><b style="font-size:15px">' + fill(d.text) + '</b><br><small>' + t('reward', d.reward) + (x.done ? ' · ' + t('gDone') : x.lost ? ' · ' + t('gLost') : '') + '</small></div>'; }).join('') +
+      '<p><small>' + rank() + '</small></p><button class="btn gold" data-act="close">' + t('ok') + '</button>');
+  }
+  function cards() {
+    const h = game.s.hand;
+    modal('<h2>' + t('cardsT') + '</h2>' + (h.length ? h.map((c, i) => '<div class="card2"><div><b>' + t('c_' + c) + '</b><br><small>' + t('d_' + c) + '</small></div><button class="btn gold" data-act="card" data-v="' + i + '">' + t('useCard') + '</button></div>').join('') : '<p>' + t('noCards') + '</p>') +
+      '<button class="btn plain" data-act="close">' + t('ok') + '</button>');
+  }
+  /* a battle on the screen: both armies, the rounds so far, and the tactics to choose from */
+  function battle(b, then) { fight = { b: b, then: then }; busy = false; drawBattle(); }
+  function drawBattle() {
+    const b = fight.b, me = game.s.player, mineA = b.att === me, gl = l => l.map(i => game.s.gens[i]).filter(g => g.alive);
+    const side = (who) => { const A = who === 'A', f = game.F[A ? b.att : b.def], n = A ? b.A : b.D, n0 = A ? b.A0 : b.D0, gs = gl(A ? b.gA : b.gD);
+      return '<div class="army" style="--c:' + f.color + '"><b>' + nm(f) + '</b> <small>' + t((A === mineA) ? 'us' : 'them') + '</small><div class="bar"><i style="width:' + Math.max(0, Math.min(100, n / n0 * 100)) + '%"></i></div><b class="n">' + Math.round(n * 1000).toLocaleString() + '</b>' +
+        (gs.length ? '<br><small>' + gs.map(g => nm(g) + (g.skills.length ? ' (' + g.skills.map(x => t('sk_' + x)).join(', ') + ')' : '')).join(' · ') + '</small>' : '') + '</div>'; };
+    const rows = b.log.map(l => { if (l.duel) return '<li>' + t('duelWon', nm(game.s.gens[l.duel.won === 'A' ? l.duel.a : l.duel.d]), nm(game.s.gens[l.duel.won === 'A' ? l.duel.d : l.duel.a])) + '</li>';
+      const mt = mineA ? l.tA : l.tD, ft = mineA ? l.tD : l.tA, e = mineA ? l.edge : -l.edge, ml = mineA ? l.lossA : l.lossD, fl = mineA ? l.lossD : l.lossA;
+      return '<li><b>' + l.round + '.</b> ' + t(mt) + ' ' + t('vs') + ' ' + t(ft) + ' · <b style="color:' + (e > 0 ? 'var(--jade)' : e < 0 ? 'var(--flare)' : 'var(--dim)') + '">' + t(e > 0 ? 'edge1' : e < 0 ? 'edgeM' : 'edge0') + '</b><br><small>' + t('us') + ' −' + Math.round(ml * 1000).toLocaleString() + ' · ' + t('them') + ' −' + Math.round(fl * 1000).toLocaleString() + '</small></li>'; }).join('');
+    let foot;
+    if (b.over) { const won = (b.over === 'win') === mineA; foot = '<h3 style="margin:8px 0;color:' + (won ? 'var(--lamp)' : 'var(--flare)') + '">' + t(mineA ? (won ? 'bWin' : 'bLose') : (won ? 'bHeld' : 'bLost')) + '</h3><button class="btn gold" data-act="bdone">' + t('ok') + '</button>'; }
+    else {
+      const w = game.lean(b, mineA ? 'D' : 'A'), fav = ['charge', 'hold', 'flank'].sort((x, y) => w[y] - w[x])[0], canFire = mineA ? b.fireA : b.fireD, duel = !b.duel && b.round === 0 && game.has(mineA ? b.gA : b.gD, 'duel') && (mineA ? b.gD : b.gA).length;
+      foot = '<p class="hint"><b>' + t('roundT', b.round + 1) + '</b> · ' + t('tends', t(fav)) + (b.peek ? '<br><b style="color:var(--jade)">' + t('peek', t(b.peek)) + '</b>' : '') + '</p>' +
+        '<div class="tac">' + ['charge', 'hold', 'flank'].map(x => '<button class="btn" data-act="tac" data-v="' + x + '">' + t(x) + '</button>').join('') + (canFire ? '<button class="btn red" data-act="tac" data-v="fire">' + t('fire') + '</button>' : '') + '</div>' +
+        '<p><small>' + t('rps') + '</small></p><div class="row">' + (duel ? '<button class="btn" data-act="duel">' + t('duelBtn') + '</button>' : '') + '<button class="btn plain" data-act="bquit">' + t(mineA ? 'retreatBtn' : 'yieldBtn') + '</button><button class="btn plain" data-act="bauto">' + t('autoBtn') + '</button></div>';
+    }
+    $('modal').dataset.lock = '1';
+    modal('<h2>' + (mineA ? t('fightT') + ' · ' + nm(game.P[b.to]) : t('defendT', nm(game.F[b.att]), nm(game.P[b.to]))) + '</h2><div class="vs">' + side(mineA ? 'A' : 'D') + side(mineA ? 'D' : 'A') + '</div>' + (rows ? '<ul class="blog">' + rows + '</ul>' : '') + foot);
   }
   /* after the other sides have moved: history's choices first, then offers, then the news of the season */
   function flow() {
@@ -410,6 +464,17 @@
     else if (a === 'help') help();
     else if (a === 'brief') brief(false);
     else if (a === 'who') who();
+    else if (a === 'cards') cards();
+    else if (a === 'goals') goals();
+    else if (a === 'card') { const i = +v, c = game.s.hand[i]; $('modal').classList.remove('on');
+      if (W.CARDS[c]) { pendCard = i; sel = target = null; refresh(); $('panel').innerHTML = '<h3>' + t('c_' + c) + '</h3><p class="hint">' + t('pickTarget', t('d_' + c)) + '</p><button class="btn plain" data-act="cardno">' + t('cancel') + '</button>'; }
+      else if (game.playCard(i)) { save(); refresh(); toast(t('cardUsed', t('c_' + c))); } }
+    else if (a === 'cardno') { pendCard = -1; refresh(); }
+    else if (a === 'tac') { game.round(fight.b, v); drawBattle(); }
+    else if (a === 'duel') { game.duel(fight.b); drawBattle(); }
+    else if (a === 'bauto') { game.auto(fight.b); drawBattle(); }
+    else if (a === 'bquit') { game.quit(fight.b); drawBattle(); }
+    else if (a === 'bdone') { const f = fight; fight = null; $('modal').dataset.lock = ''; $('modal').classList.remove('on'); f.then(game.conclude(f.b)); }
     else if (a === 'opt') { game.choose(game.s.pending[0], +v); save(); flow(); }
     else if (a === 'offer') { game.answer(0, v === 'y'); save(); flow(); }
     else if (a === 'bribe') { const g = game.s.gens[+v], res = game.bribe(game.s.player, +v); if (res) { save(); $('modal').classList.remove('on'); refresh(); toast(t(res.ok ? 'bribeYes' : 'bribeNo', W.nm(g))); } }
@@ -424,24 +489,32 @@
     else if (a === 'rec') { if (game.recruit(game.s.player, sel, +v)) { save(); refresh(); } }
     else if (a === 'go') {
       const was = {}; game.ids.forEach(id => { was[id] = game.s.prov[id].owner; });
-      const ev = game.march(sel, target, sendN); if (!ev) return;
-      if (ev.kind === 'pact') { target = null; refresh(); return toast(t('pactBars', W.nm(game.F[ev.with]))); }
-      const done = () => { busy = false; if (m3) m3.ownOv = null; sel = ev.from; if (ev.kind !== 'move') toast(t(ev.kind === 'win' ? 'won' : 'lost', W.nm(game.P[ev.to]), num(ev.aLoss), num(ev.dLoss))); if (ev.kind !== 'lose') sel = ev.to; target = null; save(); refresh(); };
-      if (is3d()) { busy = true; target = null; sel = null; m3.ownOv = was; $('panel').innerHTML = ''; draw(); play(ev, done); }   // the town changes hands when the squad arrives else { done(); showMarch(ev); }
+      const first = game.march(sel, target, sendN, { fight: true }); if (!first) return;
+      if (first.kind === 'pact') { target = null; refresh(); return toast(t('pactBars', W.nm(game.F[first.with]))); }
+      const after = ev => {
+        const done = () => { busy = false; if (m3) m3.ownOv = null; sel = ev.from; if (ev.kind !== 'move') toast(t(ev.kind === 'win' ? 'won' : 'lost', W.nm(game.P[ev.to]), num(ev.aLoss), num(ev.dLoss))); if (ev.kind !== 'lose') sel = ev.to; target = null; save(); refresh(); };
+        if (is3d()) { busy = true; target = null; sel = null; m3.ownOv = was; $('panel').innerHTML = ''; draw(); play(ev, done); }   // the town changes hands when the squad arrives
+        else { done(); showMarch(ev); }
+      };
+      if (first.kind === 'battle') battle(first.b, after); else after(first);
     }
     else if (a === 'end') {
-      const before = game.s.turn, owners = {}; game.ids.forEach(id => { owners[id] = game.s.prov[id].owner; });
-      const r = game.endTurn(), me = 'f:' + game.s.player; sel = target = null; save();
-      const finish = () => { busy = false; if (m3) m3.ownOv = null; newsFrom = Math.max(0, game.s.log.length - r.log.length); newsTitle = t('happened', game.date(before)); flow(); };
-      if (!is3d() || !r.marches.length) return finish();
-      busy = true; skip = false; m3.ownOv = owners; $('panel').innerHTML = ''; draw();       // replay what the other kingdoms did, one march at a time
-      const list = r.marches.slice(0, 12); let i = 0;
-      const next = () => {
-        if (skip || i >= list.length) return finish();
-        const ev = list[i++]; if (!m3.sees(ev.to)) m3.glide(game.P[ev.to].x, game.P[ev.to].y + 40);
-        setTimeout(() => play(ev, () => { if (ev.kind === 'win') owners[ev.to] = ev.att; draw(); setTimeout(next, 120); }), m3.goal ? 380 : 0);
+      const before = game.s.turn, owners = {}, log0 = game.s.log.length; game.ids.forEach(id => { owners[id] = game.s.prov[id].owner; });
+      sel = target = null; pendCard = -1; skip = false;
+      const finish = () => { busy = false; if (m3) m3.ownOv = null; save(); newsFrom = Math.min(log0, game.s.log.length); newsTitle = t('happened', game.date(before)); flow(); };
+      const turn = r => {                               // replay what the others did; when they attack you, stop and fight
+        const list = is3d() ? r.marches.slice(0, 12) : []; let i = 0;
+        const next = () => {
+          if (i < list.length && !skip) { const ev = list[i++]; if (!m3.sees(ev.to)) m3.glide(game.P[ev.to].x, game.P[ev.to].y + 40);
+            return setTimeout(() => play(ev, () => { if (ev.kind === 'win') owners[ev.to] = ev.att; draw(); setTimeout(next, 120); }), m3.goal ? 380 : 0); }
+          r.marches.forEach(ev => { if (ev.kind === 'win') owners[ev.to] = ev.att; });
+          if (!r.paused) return finish();
+          if (is3d()) m3.glide(game.P[r.battle.to].x, game.P[r.battle.to].y + 40);
+          battle(r.battle, ev => { const go = () => { if (ev.kind === 'win') owners[ev.to] = ev.att; busy = true; draw(); turn(game.resume()); }; if (is3d()) { busy = true; play(ev, go); } else go(); });
+        };
+        next();
       };
-      next();
+      busy = true; if (m3) m3.ownOv = owners; $('panel').innerHTML = ''; draw(); turn(game.endTurn({ fight: true }));
     }
   });
   function play(ev, done) {
