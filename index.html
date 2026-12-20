@@ -77,7 +77,9 @@
   #modal.on #box { animation: pop .18s ease-out; }
   #panel > * { animation: rise .2s ease-out; }
   #legend button.me::after { content: attr(data-me); font: 700 11px var(--body); letter-spacing: .08em; background: var(--lamp); color: #241800; border-radius: 3px; padding: 1px 5px; }
-  #wrap { position: relative; flex: 1; min-height: 0; touch-action: none; background: #17203f; overflow: hidden; }
+  #wrap { position: relative; flex: 1; min-height: 0; touch-action: none; background: #0b0807; overflow: hidden; }
+  #wrap::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(ellipse at 50% 45%, transparent 52%, rgba(6,3,2,.55) 100%); }   /* the lamp's pool of light */
+  #legend, #tools, #toast { z-index: 2; }
   #map, #map3, #labels { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #labels { pointer-events: none; }
   #legend { position: absolute; left: 8px; top: 8px; display: flex; gap: 6px; flex-wrap: wrap; max-width: calc(100% - 16px); }

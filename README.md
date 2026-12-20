@@ -11,6 +11,8 @@ Play it at https://tmhon6.github.io/warfare/. It is listed on the games start pa
 ## What the rules cover
 
 - **War:** each season provinces pay gold; gold raises troops; armies march along roads and fight, with terrain, capitals and generals counting.
+- **Battles:** an attack by or on the player is fought over up to three rounds of tactics (charge, hold, flank, fire). Generals have skills, can duel, and grow with victories.
+- **Stratagems and goals:** a hand of stratagem cards, one more each season; goals with deadlines for each start and kingdom; a final score.
 - **Gold instead of swords:** bribe an enemy general within reach (his loyalty decides the odds; some cannot be bought), pay a local lord to join, buy a truce, ransom a captured general.
 - **Pacts:** truces and alliances last a set number of seasons. Breaking one costs trust for a while. Smaller kingdoms ally against a giant.
 - **History:** a scenario can give several starting years, people who arrive and die on their dates with heirs who succeed them, and dated events. When an event is the player's to decide, the first option is what really happened; computer kingdoms follow history.
@@ -20,10 +22,10 @@ Play it at https://tmhon6.github.io/warfare/. It is listed on the games start pa
 - `index.html`: the page and its look.
 - `engine/core.js`: the rules (income, raising troops, marching, battles, generals, the computer's kingdoms). No drawing.
 - `engine/ui.js`: the screens, the flat map and touch controls, and all the words in Korean and English.
-- `engine/map3d.js`: the 3D map (painted land, forests, a walled town and its soldiers for each province) and its animations (marching squads, battles, flags, clouds). It uses three.js, kept in `lib/`.
+- `engine/map3d.js`: the war-table map (parchment map, pagoda pieces, troop counters) and its animations (marching stacks, battles). It uses three.js, kept in `lib/`.
 - `scenarios/`: one file per war.
 
-The look follows Hollow Island: a dusk palette with lamp gold, Cinzel and Alegreya Sans (with Noto Serif KR and Noto Sans KR for Korean) loaded from Google Fonts, soft shadows and rim light.
+The screens follow Hollow Island's style (dusk palette, lamp gold, Cinzel and Alegreya Sans with Noto Serif KR and Noto Sans KR from Google Fonts). The map is a war table: an ink-and-wash map on parchment drawn with vector strokes, lacquered pagoda pieces, and troop counters stacked beside them.
 
 There is no build step. The files are served as they are by GitHub Pages, from the `main` branch.
 
