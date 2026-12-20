@@ -1,4 +1,4 @@
-/* Warfare — screens, the map and touch controls. The rules live in core.js. */
+/* Warfare — screens, the map and touch controls. The rules live in core.js, the 3D map in map3d.js. */
 (function () {
   'use strict';
   const W = window.WARFARE, $ = id => document.getElementById(id);
@@ -7,51 +7,99 @@
     set(k, v) { try { localStorage.setItem('warfare:' + k, JSON.stringify(v)); } catch (e) { /* private mode: play without saving */ } },
     del(k) { try { localStorage.removeItem('warfare:' + k); } catch (e) { } }
   };
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const nm = x => esc(W.nm(x));
-  let scn = null, game = null, sel = null, target = null, sendN = 0, flash = null;
+  Object.assign(W.STR.en, {
+    sub: 'Great wars of history, one map at a time. Pick a war.', allGames: '← All games', allWars: '← All wars', wars: 'All wars',
+    more: 'More wars to come', moreP: 'Each war is its own map, sides and generals on the same rules.', names: 'Names in', language: 'Language',
+    choose: 'Choose your kingdom', ruler: 'Ruler', nprov: '$1 provinces', cont: 'Continue', easy: 'Easier', medium: 'Medium', hard: 'Hard',
+    end: 'End turn', victory: 'Victory', defeat: 'Defeat', again: 'Play again', num: '$1,000',
+    hintNone: 'Tap one of your provinces to raise troops or march. Provinces with a gold dot still have troops that can march. Drag to move the map, pinch to zoom.',
+    send: 'Send <b id="sendN">$1</b> of $2', against: ' against <b>$1</b>', attack: 'Attack', march: 'March', cancel: 'Cancel',
+    troops: 'Troops: <b>$1</b>', canMarch: ' ($1 can march)', income: 'Gold each season: <b>$1</b>', capital: ', walled capital', defence: 'Defence ×$1', gen: '(attack $1, defence $2)',
+    raise1: 'Raise 1,000 ($1 gold)', raise5: 'Raise 5,000 ($1 gold)', hintGo: 'Tap a linked province to march there or attack it.',
+    hintSpent: 'These troops have marched already, or are new. They can move next season.', noGold: ' Not enough gold to raise troops.',
+    noFood: " Your lands can't feed a bigger army: take more provinces.",
+    odds4: 'Very likely to win', odds3: 'Likely to win', odds2: 'Could go either way', odds1: 'Risky', odds0: 'Almost hopeless',
+    won: 'Victory at $1. You lost $2, they lost $3.', lost: 'Beaten back at $1. You lost $2, they lost $3.', yourMove: '$1. Your move.',
+    how: 'How to play', start: 'Start',
+    h1: '<b>Goal:</b> hold most of the map ($1 of $2 provinces), or knock out every rival kingdom.',
+    h2: '<b>Each season</b> your provinces pay gold. Spend it to raise troops in any province you hold.',
+    h3: '<b>March:</b> tap your province, then a linked one. Choose how many to send. You must leave 1,000 behind.',
+    h4: '<b>Battles:</b> more troops win. The defender always has a small edge, and mountains, rivers and capitals add to it. Generals (the little flag) make an army stronger, and ride along when at least half the army marches.',
+    h5: 'Troops march once a season. Press <b>End turn</b> and the other kingdoms move.',
+    chronicle: 'Chronicle', whole: 'See whole map', over: 'Start over', back: 'Back to the map', map: 'Map', v3: '3D', v2: 'Flat',
+    happened: 'What happened in $1', quiet: 'A quiet season. Nothing changed hands.', ok: 'Continue',
+    foot: '© 2026 TM Hong. All rights reserved. Free to play for personal use.'
+  });
+  Object.assign(W.STR.ko, {
+    sub: '역사 속 큰 전쟁을 지도 위에서. 전쟁을 고르세요.', allGames: '← 모든 게임', allWars: '← 모든 전쟁', wars: '모든 전쟁',
+    more: '더 많은 전쟁이 곧 옵니다', moreP: '전쟁마다 지도와 세력, 장수는 다르고 규칙은 같습니다.', names: '이름 표기', language: '언어',
+    choose: '나라를 고르세요', ruler: '군주', nprov: '영토 $1곳', cont: '이어하기', easy: '쉬움', medium: '보통', hard: '어려움',
+    end: '턴 종료', victory: '승리', defeat: '패배', again: '다시 하기', num: '$1,000명',
+    hintNone: '내 영토를 누르면 병사를 모으거나 진군할 수 있습니다. 금색 점이 있는 곳은 아직 움직일 수 있는 병사가 있습니다. 끌어서 지도를 옮기고, 두 손가락으로 확대하세요.',
+    send: '$2 중 <b id="sendN">$1</b> 출전', against: ' · 상대 <b>$1</b>', attack: '공격', march: '진군', cancel: '취소',
+    troops: '병력: <b>$1</b>', canMarch: ' ($1 진군 가능)', income: '계절마다 금: <b>$1</b>', capital: ', 성벽을 두른 수도', defence: '방어 ×$1', gen: '(공격 $1, 방어 $2)',
+    raise1: '1,000명 모집 (금 $1)', raise5: '5,000명 모집 (금 $1)', hintGo: '길로 이어진 곳을 누르면 진군하거나 공격합니다.',
+    hintSpent: '이 병사들은 이미 움직였거나 새로 모집되었습니다. 다음 계절에 움직일 수 있습니다.', noGold: ' 병사를 모을 금이 부족합니다.',
+    noFood: ' 지금 영토로는 더 큰 군대를 먹일 수 없습니다. 영토를 넓히세요.',
+    odds4: '승리가 거의 확실', odds3: '이길 가능성이 높음', odds2: '승패를 알 수 없음', odds1: '위험함', odds0: '거의 가망 없음',
+    won: '$1에서 승리! 아군 손실 $2, 적군 손실 $3.', lost: '$1에서 물러났습니다. 아군 손실 $2, 적군 손실 $3.', yourMove: '$1. 당신의 차례입니다.',
+    how: '게임 방법', start: '시작',
+    h1: '<b>목표:</b> 지도의 대부분(영토 $2곳 중 $1곳)을 차지하거나, 경쟁하는 나라를 모두 무너뜨리세요.',
+    h2: '<b>계절마다</b> 영토에서 금이 들어옵니다. 금으로 내 영토 어디에서나 병사를 모을 수 있습니다.',
+    h3: '<b>진군:</b> 내 영토를 누른 다음 길로 이어진 곳을 누르세요. 보낼 병력을 정합니다. 1,000명은 남겨 두어야 합니다.',
+    h4: '<b>전투:</b> 병력이 많은 쪽이 유리합니다. 지키는 쪽은 언제나 조금 유리하고, 산과 강, 수도에서는 더 유리합니다. 장수(작은 깃발)는 군대를 강하게 하며, 군대의 절반 이상이 움직이면 함께 갑니다.',
+    h5: '병사는 한 계절에 한 번 움직입니다. <b>턴 종료</b>를 누르면 다른 나라들이 움직입니다.',
+    chronicle: '연대기', whole: '지도 전체 보기', over: '처음부터', back: '지도로 돌아가기', map: '지도', v3: '3D', v2: '평면',
+    happened: '$1에 일어난 일', quiet: '조용한 계절이었습니다. 주인이 바뀐 땅이 없습니다.', ok: '계속',
+    foot: '© 2026 TM Hong. 모든 권리 보유. 개인적인 용도로 자유롭게 즐기세요.'
+  });
+  const t = W.t, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const nm = x => esc(W.nm(x)), num = n => t('num', n);
+  let scn = null, game = null, sel = null, target = null, sendN = 0, flash = null, m3 = null, want3d = store.get('view') !== '2d';
+  W.ui = store.get('ui') === 'en' ? 'en' : 'ko';
 
-  function show(id) { ['home', 'setup', 'game'].forEach(s => $(s).classList.toggle('on', s === id)); if (id === 'game') { resize(); } window.scrollTo(0, 0); }
-  function setLang(l) { W.lang = l; store.set('lang:' + scn.id, l); }
-  function txt(t) { return esc(game ? game.text(t) : t.replace(/\{f:(\w+)\}/g, (m, id) => W.nm(scn.factions.find(f => f.id === id)))); }
-  function langPicker() {
-    if (!scn.langs) return '';
-    return '<div class="row" style="margin:0 0 16px;justify-content:center"><span>Names in</span><div class="seg">' +
-      scn.langs.map(l => '<button data-act="lang" data-v="' + l.id + '" class="' + (W.lang === l.id ? 'on' : '') + '">' + l.label + '</button>').join('') + '</div></div>';
-  }
+  function words() { document.documentElement.lang = W.ui; document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); }); }
+  function show(id) { ['home', 'setup', 'game'].forEach(s => $(s).classList.toggle('on', s === id)); words(); if (id === 'game') resize(); window.scrollTo(0, 0); }
+  function fill(text, s) { return esc(W.josa(W.tx(text).replace(/\{f:(\w+)\}/g, (m, id) => W.nm(s.factions.find(f => f.id === id))))); }
+  function seg(act, list, cur) { return '<div class="seg">' + list.map(l => '<button data-act="' + act + '" data-v="' + l[0] + '" class="' + (cur === l[0] ? 'on' : '') + '">' + l[1] + '</button>').join('') + '</div>'; }
+  const uiSeg = () => seg('ui', [['ko', '한국어'], ['en', 'English']], W.ui);
+  const nameSeg = () => scn && scn.langs ? seg('lang', scn.langs.map(l => [l.id, esc(W.tx(l.label))]), W.lang).replace('class="seg"', 'class="seg grid3"') : '';
+  function pickers() { const n = nameSeg(); return '<div class="row" style="margin:0 0 16px;justify-content:center">' + uiSeg() + '</div>' + (n ? '<p class="sub" style="margin:0 0 6px">' + t('names') + '</p><div class="row" style="margin:0 0 18px;justify-content:center">' + n + '</div>' : ''); }
 
   /* ---------- home and setup ---------- */
   function home() {
     game = null; scn = null;
+    $('hoLang').innerHTML = pickers();
     $('scnList').innerHTML = W.order.map(id => {
       const s = W.scenarios[id];
-      return '<button class="card" data-act="scn" data-v="' + id + '"><h2>' + esc(s.name) + '<span class="tag">' + esc(s.place) + ' · AD ' + s.startYear + '</span></h2><p>' +
-        esc(s.blurb.replace(/\{f:(\w+)\}/g, (m, f) => W.nm(s.factions.find(x => x.id === f)))) + '</p></button>';
-    }).join('') + '<div class="card soon"><h2>More wars to come</h2><p>Each war is its own map, sides and generals on the same rules.</p></div>';
+      return '<button class="card" data-act="scn" data-v="' + id + '"><h2>' + nm(s) + '<span class="tag">' + esc(W.tx(s.place)) + ' · AD ' + s.startYear + '</span></h2><p>' + fill(s.blurb, s) + '</p></button>';
+    }).join('') + '<div class="card soon"><h2>' + t('more') + '</h2><p>' + t('moreP') + '</p></div>';
     show('home');
   }
   function setup(id) {
     scn = W.scenarios[id]; game = null;
     if (scn.langs) { const l = store.get('lang:' + scn.id); W.lang = scn.langs.some(x => x.id === l) ? l : scn.langs[0].id; } else W.lang = null;
-    $('suTitle').textContent = scn.name.toUpperCase();
-    $('suBlurb').innerHTML = txt(scn.blurb);
-    $('suLang').innerHTML = langPicker();
+    $('suTitle').textContent = W.nm(scn).toUpperCase();
+    $('suBlurb').innerHTML = fill(scn.blurb, scn);
+    $('suLang').innerHTML = pickers();
     const sv = store.get('save:' + scn.id);
-    $('suSave').innerHTML = sv && sv.scn === scn.id && !sv.over ? '<button class="card" data-act="continue"><h2>Continue</h2><p>' +
+    $('suSave').innerHTML = sv && sv.v === 2 && sv.scn === scn.id && !sv.over ? '<button class="card" data-act="continue"><h2>' + t('cont') + '</h2><p>' +
       nm(scn.factions.find(f => f.id === sv.player)) + ', ' + new W.Game(scn, null, sv).date() + '</p></button>' : '';
-    $('suFactions').innerHTML = '<p class="sub" style="margin-bottom:10px">Choose your kingdom</p>' + scn.factions.filter(f => !f.neutral).map(f => {
+    $('suFactions').innerHTML = '<p class="sub" style="margin-bottom:10px">' + t('choose') + '</p>' + scn.factions.filter(f => !f.neutral).map(f => {
       const n = scn.provinces.filter(p => p.owner === f.id).length;
       return '<button class="card" data-act="start" data-v="' + f.id + '"><div class="bar" style="background:' + f.color + '"></div><h2>' + nm(f) +
-        '<span class="tag">' + esc(f.level || '') + '</span></h2><p>Ruler: ' + esc(W.nm(f.ruler)) + ' · ' + n + ' provinces</p><p>' + esc(f.about || '') + '</p></button>';
+        '<span class="tag">' + t(f.level || 'medium') + '</span></h2><p>' + t('ruler') + ': ' + esc(W.nm(f.ruler)) + ' · ' + t('nprov', n) + '</p><p>' + esc(W.tx(f.about || '')) + '</p></button>';
     }).join('');
     show('setup');
   }
   function start(player, save) {
-    game = new W.Game(scn, player, save); sel = target = null;
-    terrLayer = null; show('game'); fit(true); refresh();
+    game = new W.Game(scn, player, save); sel = target = null; terrLayer = null;
+    if (want3d && !(m3 && m3.scn === scn)) { const c = $('map3'), fresh = c.cloneNode(false); c.parentNode.replaceChild(fresh, c); m3 = new W.Map3D(fresh, scn); if (!m3.ok) m3 = null; }
+    show('game'); fit(true); refresh();
     if (!save) help();
   }
   function save() { if (game) store.set('save:' + scn.id, game.s); }
+  const is3d = () => !!(want3d && m3);
 
   /* ---------- the map ---------- */
   const cv = $('map'), ctx = cv.getContext('2d');
@@ -59,12 +107,15 @@
   function resize() {
     const r = $('wrap').getBoundingClientRect(); if (!r.width) return;
     dpr = Math.min(window.devicePixelRatio || 1, 2.5); cw = r.width; ch = r.height;
+    $('map').style.display = is3d() ? 'none' : 'block'; $('map3').style.display = is3d() ? 'block' : 'none';
+    if (is3d()) { m3.resize(cw, ch, dpr); return; }
     cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
     if (scn) { minK = Math.min(cw / scn.map.w, ch / scn.map.h); clamp(); }
     draw();
   }
   function fit(first) {
     if (!scn || !cw) return;
+    if (is3d()) { const c = game && game.P[game.s.fac[game.s.player].capital]; if (first && c && m3.maxD > 1500) m3.focus(c.x, c.y + 60, 1150); else m3.fitAll(); return; }
     minK = Math.min(cw / scn.map.w, ch / scn.map.h);
     view.k = first && minK < 0.6 ? Math.max(minK, Math.min(0.85, Math.max(cw / scn.map.w, ch / scn.map.h))) : minK;
     const c = game && game.P[game.s.fac[game.s.player].capital] || { x: scn.map.w / 2, y: scn.map.h / 2 };
@@ -95,8 +146,10 @@
     g.putImageData(img, 0, 0); terrLayer = c; terrKey = key; return c;
   }
   function line(pts) { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); }
+  function reachOf() { const s = game.s; return sel && s.prov[sel].owner === s.player && game.maxSend(sel) > 0 && !s.over ? game.adj[sel] : []; }
   function draw() {
     if (!game || !cw) return;
+    if (is3d()) { m3.setState(game, sel, reachOf(), target); return; }
     const s = game.s, me = s.player, D = scn.decor || {};
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = '#7fa6b8'; ctx.fillRect(0, 0, cw, ch);
@@ -115,7 +168,7 @@
     scn.links.forEach(l => { const a = game.P[l[0]], b = game.P[l[1]]; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); });
     ctx.setLineDash([]);
     // where the chosen army can go
-    const reach = sel && s.prov[sel].owner === me && game.maxSend(sel) > 0 && !s.over ? game.adj[sel] : [];
+    const reach = reachOf();
     reach.forEach(id => {
       const a = game.P[sel], b = game.P[id], foe = s.prov[id].owner !== me;
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
@@ -146,47 +199,46 @@
       if (performance.now() - flash.t0 < 900) requestAnimationFrame(draw); else { flash = null; requestAnimationFrame(draw); }
     }
   }
-  function showMarch(ev) { if (ev) { flash = { from: ev.from, to: ev.to, t0: performance.now(), color: ev.kind === 'move' ? '#ffffff' : game.F[ev.att].color }; draw(); } }
+  function showMarch(ev) { if (ev && is3d()) { m3.flash(ev, ev.kind === 'move' ? '#ffffff' : game.F[ev.att].color); return; } if (ev) { flash = { from: ev.from, to: ev.to, t0: performance.now(), color: ev.kind === 'move' ? '#ffffff' : game.F[ev.att].color }; draw(); } }
 
   /* ---------- touch: drag to move the map, pinch to zoom, tap to choose ---------- */
-  const pts = new Map(); let moved = 0, pinch = 0;
-  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 1) moved = 0; pinch = 0; });
-  cv.addEventListener('pointermove', e => {
+  const cv0 = $('wrap'), pts = new Map(); let moved = 0, pinch = 0;
+  cv0.addEventListener('pointerdown', e => { if (e.target.tagName !== 'CANVAS') return; cv0.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 1) moved = 0; pinch = 0; });
+  cv0.addEventListener('pointermove', e => {
     const p = pts.get(e.pointerId); if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-    if (pts.size === 1) { moved += Math.abs(dx) + Math.abs(dy); if (moved > 8) { view.x += dx; view.y += dy; clamp(); draw(); } }
+    if (pts.size === 1) { moved += Math.abs(dx) + Math.abs(dy); if (moved > 8) { if (is3d()) m3.pan(dx, dy); else { view.x += dx; view.y += dy; clamp(); draw(); } } }
     else if (pts.size === 2) {
-      const a = [...pts.values()], d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), r = cv.getBoundingClientRect();
+      const a = [...pts.values()], d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), r = cv0.getBoundingClientRect();
       if (pinch) zoom(d / pinch, (a[0].x + a[1].x) / 2 - r.left, (a[0].y + a[1].y) / 2 - r.top);
       pinch = d; moved = 99;
     }
   });
-  function up(e) { const had = pts.has(e.pointerId); pts.delete(e.pointerId); pinch = 0; if (had && e.type === 'pointerup' && moved <= 8 && !pts.size) { const r = cv.getBoundingClientRect(); tap(e.clientX - r.left, e.clientY - r.top); } }
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-  cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
-  function zoom(f, cx, cy) { const k0 = view.k; view.k = Math.max(minK, Math.min(2.4, k0 * f)); const r = view.k / k0; view.x = cx - (cx - view.x) * r; view.y = cy - (cy - view.y) * r; clamp(); draw(); }
+  function up(e) { const had = pts.has(e.pointerId); pts.delete(e.pointerId); pinch = 0; if (had && e.type === 'pointerup' && moved <= 8 && !pts.size) { const r = cv0.getBoundingClientRect(); tap(e.clientX - r.left, e.clientY - r.top); } }
+  cv0.addEventListener('pointerup', up); cv0.addEventListener('pointercancel', up);
+  cv0.addEventListener('wheel', e => { e.preventDefault(); const r = cv0.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  function zoom(f, cx, cy) { if (is3d()) { m3.zoom(f); return; } const k0 = view.k; view.k = Math.max(minK, Math.min(2.4, k0 * f)); const r = view.k / k0; view.x = cx - (cx - view.x) * r; view.y = cy - (cy - view.y) * r; clamp(); draw(); }
   function tap(sx, sy) {
     if (!game) return;
-    const mx = (sx - view.x) / view.k, my = (sy - view.y) / view.k, lim = Math.max(34, 30 / view.k);
-    let hit = null, best = lim * lim;
-    scn.provinces.forEach(p => { const q = (p.x - mx) * (p.x - mx) + (p.y - my) * (p.y - my); if (q < best) { best = q; hit = p.id; } });
+    let hit = null;
+    if (is3d()) hit = m3.pick(sx, sy);
+    else { const mx = (sx - view.x) / view.k, my = (sy - view.y) / view.k, lim = Math.max(34, 30 / view.k); let best = lim * lim;
+      scn.provinces.forEach(p => { const q = (p.x - mx) * (p.x - mx) + (p.y - my) * (p.y - my); if (q < best) { best = q; hit = p.id; } }); }
     const s = game.s;
-    if (hit && sel && hit !== sel && !s.over && s.prov[sel].owner === s.player && game.maxSend(sel) > 0 && game.adj[sel].indexOf(hit) >= 0) {
-      target = hit; sendN = game.maxSend(sel);
-    } else { sel = hit; target = null; }
+    if (hit && sel && hit !== sel && !s.over && s.prov[sel].owner === s.player && game.maxSend(sel) > 0 && game.adj[sel].indexOf(hit) >= 0) { target = hit; sendN = game.maxSend(sel); }
+    else { sel = hit; target = null; }
     refresh();
   }
 
   /* ---------- the panel under the map ---------- */
   function stars(n) { return n ? '★'.repeat(n) : '–'; }
-  function oddsWord(r) { return r >= 1.6 ? ['Very likely to win', '#1f7a3a'] : r >= 1.2 ? ['Likely to win', '#1f7a3a'] : r >= 0.9 ? ['Could go either way', '#9a6a00'] : r >= 0.65 ? ['Risky', '#a8322a'] : ['Almost hopeless', '#a8322a']; }
+  function oddsWord(r) { return r >= 1.6 ? ['odds4', '#1f7a3a'] : r >= 1.2 ? ['odds3', '#1f7a3a'] : r >= 0.9 ? ['odds2', '#9a6a00'] : r >= 0.65 ? ['odds1', '#a8322a'] : ['odds0', '#a8322a']; }
   function provInfo(id) {
     const s = game.s, p = game.P[id], st = s.prov[id], f = game.F[st.owner], cap = s.fac[st.owner].capital === id;
-    const gens = game.gensAt(id).map(g => nm(g) + ' <small>(attack ' + stars(g.atk) + ', defence ' + stars(g.def) + ')</small>').join('<br>');
+    const gens = game.gensAt(id).map(g => nm(g) + ' <small>' + t('gen', stars(g.atk), stars(g.def)) + '</small>').join('<br>');
     return '<h3><span class="dot" style="background:' + f.color + '"></span>' + nm(p) + (cap ? ' ★' : '') + ' <small style="font-weight:normal">· ' + nm(f) + '</small></h3>' +
-      '<div class="meta">Troops: <b>' + st.troops + ',000</b>' + (st.owner === s.player ? ' (' + game.maxSend(id) + ',000 can march)' : '') +
-      ' · Gold each season: <b>' + p.income + '</b><br>' + game.terrain[p.terrain || 'plain'].name + (cap ? ', walled capital' : '') +
-      ' · Defence ×' + game.defMult(id).toFixed(2) + (gens ? '<br>' + gens : '') + '</div>';
+      '<div class="meta">' + t('troops', num(st.troops)) + (st.owner === s.player ? t('canMarch', num(game.maxSend(id))) : '') + ' · ' + t('income', p.income) + '<br>' +
+      esc(W.tx(game.terrain[p.terrain || 'plain'].name)) + (cap ? t('capital') : '') + ' · ' + t('defence', (game.defMult(id) * game.rules.homeGround).toFixed(2)) + (gens ? '<br>' + gens : '') + '</div>';
   }
   function refresh() {
     if (!game) return;
@@ -196,22 +248,21 @@
     $('tArmy').textContent = '⚔ ' + game.troops(me) + '/' + game.supply(me);
     $('endBtn').disabled = !!s.over;
     let h = '';
-    if (s.over) h = '<h3>' + (s.over.won ? 'Victory' : 'Defeat') + '</h3><div class="meta">' + txt(s.over.text) + '</div><div class="row"><button class="gold" data-act="again">Play again</button><button class="plain" data-act="home">All wars</button></div>';
-    else if (!sel) h = '<h3>' + nm(game.F[me]) + '</h3><p class="hint">Tap one of your provinces to raise troops or march. Provinces with a gold dot still have troops that can march. Drag to move the map, pinch to zoom.</p>';
+    if (s.over) h = '<h3>' + t(s.over.won ? 'victory' : 'defeat') + '</h3><div class="meta">' + esc(game.text(s.over.m)) + '</div><div class="row"><button class="gold" data-act="again">' + t('again') + '</button><button class="plain" data-act="home">' + t('wars') + '</button></div>';
+    else if (!sel) h = '<h3>' + nm(game.F[me]) + '</h3><p class="hint">' + t('hintNone') + '</p>';
     else if (target) {
       const foe = s.prov[target].owner !== me, max = game.maxSend(sel); sendN = Math.max(1, Math.min(sendN, max));
-      h = '<h3>' + nm(game.P[sel]) + ' → ' + nm(game.P[target]) + '</h3><div class="meta">Send <b id="sendN">' + sendN + ',000</b> of ' + max + ',000' +
-        (foe ? ' against <b>' + s.prov[target].troops + ',000</b> · <span class="odds" id="odds"></span>' : '') +
+      h = '<h3>' + nm(game.P[sel]) + ' → ' + nm(game.P[target]) + '</h3><div class="meta">' + t('send', num(sendN), num(max)) +
+        (foe ? t('against', num(s.prov[target].troops)) + ' · <span class="odds" id="odds"></span>' : '') +
         '<input type="range" id="slider" min="1" max="' + max + '" value="' + sendN + '"></div>' +
-        '<div class="row"><button class="' + (foe ? 'red' : 'gold') + '" data-act="go">' + (foe ? 'Attack' : 'March') + '</button><button class="plain" data-act="cancel">Cancel</button></div>';
+        '<div class="row"><button class="' + (foe ? 'red' : 'gold') + '" data-act="go">' + t(foe ? 'attack' : 'march') + '</button><button class="plain" data-act="cancel">' + t('cancel') + '</button></div>';
     } else {
       h = provInfo(sel);
       if (s.prov[sel].owner === me) {
         const m = game.recruitMax(me), c = game.rules.recruitCost;
-        h += '<div class="row"><button data-act="rec" data-v="1"' + (m < 1 ? ' disabled' : '') + '>Raise 1,000 (' + c + ' gold)</button>' +
-          '<button data-act="rec" data-v="5"' + (m < 5 ? ' disabled' : '') + '>Raise 5,000 (' + c * 5 + ')</button></div>' +
-          '<p class="hint">' + (game.maxSend(sel) > 0 ? 'Tap a linked province to march there or attack it.' : 'These troops have marched already, or are new. They can move next season.') +
-          (m < 1 ? (F.gold < c ? ' Not enough gold to raise troops.' : ' Your lands can\'t feed a bigger army: take more provinces.') : '') + '</p>';
+        h += '<div class="row"><button data-act="rec" data-v="1"' + (m < 1 ? ' disabled' : '') + '>' + t('raise1', c) + '</button>' +
+          '<button data-act="rec" data-v="5"' + (m < 5 ? ' disabled' : '') + '>' + t('raise5', c * 5) + '</button></div>' +
+          '<p class="hint">' + t(game.maxSend(sel) > 0 ? 'hintGo' : 'hintSpent') + (m < 1 ? t(F.gold < c ? 'noGold' : 'noFood') : '') + '</p>';
       }
     }
     $('panel').innerHTML = h;
@@ -219,27 +270,25 @@
     draw();
   }
   function odds() {
-    $('sendN').textContent = sendN + ',000'; const o = $('odds'); if (!o) return;
-    const w = oddsWord(game.forecast(sel, target, sendN)); o.textContent = w[0]; o.style.color = w[1];
+    $('sendN').textContent = num(sendN); const o = $('odds'); if (!o) return;
+    const w = oddsWord(game.forecast(sel, target, sendN)); o.textContent = t(w[0]); o.style.color = w[1];
   }
   let toastT = 0;
-  function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); }
+  function toast(x) { const e = $('toast'); e.textContent = x; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2800); }
   function modal(html) { $('box').innerHTML = html; $('modal').classList.add('on'); }
   function help() {
-    modal('<h2>How to play</h2><ul><li><b>Goal:</b> hold most of the map (' + Math.ceil(game.ids.length * game.rules.winShare) + ' of ' + game.ids.length + ' provinces), or knock out every rival kingdom.</li>' +
-      '<li><b>Each season</b> your provinces pay gold. Spend it to raise troops in any province you hold.</li>' +
-      '<li><b>March:</b> tap your province, then a linked one. Choose how many to send. You must leave 1,000 behind.</li>' +
-      '<li><b>Battles:</b> more troops win. Mountains, rivers and capitals help the defender. Generals (the little flag) make an army stronger, and ride along when at least half the army marches.</li>' +
-      '<li>Troops march once a season. Press <b>End turn</b> and the other kingdoms move.</li></ul><button class="gold" data-act="close">Start</button>');
+    modal('<h2>' + t('how') + '</h2><ul><li>' + t('h1', Math.ceil(game.ids.length * game.rules.winShare), game.ids.length) + '</li><li>' + t('h2') + '</li><li>' + t('h3') + '</li><li>' + t('h4') + '</li><li>' + t('h5') + '</li></ul><button class="gold" data-act="close">' + t('start') + '</button>');
   }
   function menu() {
-    modal('<h2>' + esc(scn.name) + '</h2>' + (scn.langs ? '<p>Names in</p><div class="seg" style="margin-bottom:12px">' + scn.langs.map(l => '<button data-act="lang" data-v="' + l.id + '" class="' + (W.lang === l.id ? 'on' : '') + '">' + l.label + '</button>').join('') + '</div>' : '') +
-      '<div class="row"><button data-act="help">How to play</button><button data-act="log">Chronicle</button><button data-act="fit">See whole map</button></div>' +
-      '<div class="row" style="margin-top:8px"><button class="plain" data-act="again">Start over</button><button class="plain" data-act="home">All wars</button><button class="gold" data-act="close">Back to the map</button></div>');
+    const n = nameSeg();
+    modal('<h2>' + nm(scn) + '</h2><p>' + t('language') + '</p><div style="margin-bottom:10px">' + uiSeg() + '</div>' + (n ? '<p>' + t('names') + '</p><div style="margin-bottom:10px">' + n + '</div>' : '') +
+      (W.Map3D && window.THREE ? '<p>' + t('map') + '</p><div style="margin-bottom:12px">' + seg('view', [['3d', t('v3')], ['2d', t('v2')]], is3d() ? '3d' : '2d') + '</div>' : '') +
+      '<div class="row"><button data-act="help">' + t('how') + '</button><button data-act="log">' + t('chronicle') + '</button><button data-act="fit">' + t('whole') + '</button></div>' +
+      '<div class="row" style="margin-top:8px"><button class="plain" data-act="again">' + t('over') + '</button><button class="plain" data-act="home">' + t('wars') + '</button><button class="gold" data-act="close">' + t('back') + '</button></div>');
   }
   function chronicle(list, title) {
-    const rows = list.slice().reverse().map(e => '<li><span class="dot" style="background:' + game.F[e.f].color + '"></span>' + (title ? '' : '<small>' + game.date(e.t) + ':</small> ') + txt(e.text) + '</li>').join('');
-    modal('<h2>' + (title || 'Chronicle') + '</h2>' + (rows ? '<ul style="list-style:none;padding-left:0">' + rows + '</ul>' : '<p>A quiet season. Nothing changed hands.</p>') + '<button class="gold" data-act="close">Continue</button>');
+    const rows = list.slice().reverse().map(e => '<li><span class="dot" style="display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;background:' + game.F[e.f].color + '"></span>' + (title ? '' : '<small>' + game.date(e.t) + ':</small> ') + esc(game.text(e.m)) + '</li>').join('');
+    modal('<h2>' + (title || t('chronicle')) + '</h2>' + (rows ? '<ul style="list-style:none;padding-left:0">' + rows + '</ul>' : '<p>' + t('quiet') + '</p>') + '<button class="gold" data-act="close">' + t('ok') + '</button>');
   }
 
   /* ---------- buttons ---------- */
@@ -248,7 +297,9 @@
     const a = b.dataset.act, v = b.dataset.v; if (b.tagName === 'A') e.preventDefault();
     if (a === 'scn') setup(v);
     else if (a === 'home') { $('modal').classList.remove('on'); home(); }
-    else if (a === 'lang') { setLang(v); if (game) { menu(); refresh(); } else setup(scn.id); }
+    else if (a === 'ui') { W.ui = v; store.set('ui', v); words(); if (game) { menu(); refresh(); } else if (scn) setup(scn.id); else home(); }
+    else if (a === 'lang') { W.lang = v; store.set('lang:' + scn.id, v); if (game) { menu(); refresh(); } else setup(scn.id); }
+    else if (a === 'view') { want3d = v === '3d'; store.set('view', v); if (want3d && !m3) { m3 = new W.Map3D($('map3'), scn); if (!m3.ok) m3 = null; } resize(); fit(false); refresh(); menu(); }
     else if (a === 'start') { store.del('save:' + scn.id); start(v); save(); }
     else if (a === 'continue') { const sv = store.get('save:' + scn.id); start(sv.player, sv); }
     else if (a === 'again') { $('modal').classList.remove('on'); store.del('save:' + scn.id); setup(scn.id); }
@@ -261,15 +312,15 @@
     else if (a === 'rec') { if (game.recruit(game.s.player, sel, +v)) { save(); refresh(); } }
     else if (a === 'go') {
       const ev = game.march(sel, target, sendN); if (!ev) return;
-      if (ev.kind === 'move') { sel = target; }
-      else { toast((ev.kind === 'win' ? 'Victory at ' : 'Beaten back at ') + W.nm(game.P[ev.to]) + '. You lost ' + ev.aLoss + ',000, they lost ' + ev.dLoss + ',000.'); if (ev.kind === 'win') sel = target; }
+      if (ev.kind === 'move') sel = target;
+      else { toast(t(ev.kind === 'win' ? 'won' : 'lost', W.nm(game.P[ev.to]), num(ev.aLoss), num(ev.dLoss))); if (ev.kind === 'win') sel = target; }
       target = null; save(); refresh(); showMarch(ev);
     }
     else if (a === 'end') {
-      const before = game.s.turn, r = game.endTurn(); sel = target = null; save(); refresh();
-      const news = r.log.filter(x => x.kind !== 'battle' || x.text.indexOf('{f:' + game.s.player + '}') >= 0);
-      if (!game.s.over && news.length) chronicle(news, 'What happened in ' + game.date(before));
-      else if (!game.s.over) toast(game.date() + '. Your move.');
+      const before = game.s.turn, r = game.endTurn(), me = 'f:' + game.s.player; sel = target = null; save(); refresh();
+      const news = r.log.filter(x => x.kind !== 'battle' || x.m.indexOf(me) >= 0);
+      if (!game.s.over && news.length) chronicle(news, t('happened', game.date(before)));
+      else if (!game.s.over) toast(t('yourMove', game.date()));
     }
   });
   window.addEventListener('resize', resize);

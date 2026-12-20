@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
@@ -9,7 +9,7 @@
 <style>
   :root { --ink:#2a2118; --paper:#f1e4c6; --paper2:#e3d2aa; --gold:#c99a2e; --red:#a8322a; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; height: 100%; background: var(--ink); color: var(--ink); font-family: Georgia, 'Times New Roman', serif; overscroll-behavior: none; }
+  html, body { margin: 0; height: 100%; background: var(--ink); color: var(--ink); font-family: Georgia, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'Times New Roman', serif; overscroll-behavior: none; }
   button { font: inherit; cursor: pointer; border: 0; border-radius: 8px; padding: 10px 14px; background: var(--ink); color: var(--paper); min-height: 42px; }
   button.gold { background: var(--gold); color: #1c1408; font-weight: bold; }
   button.red { background: var(--red); }
@@ -31,6 +31,8 @@
   .seg { display: flex; border-radius: 8px; overflow: hidden; border: 1px solid var(--gold); }
   .seg button { border-radius: 0; background: transparent; color: var(--paper); min-height: 38px; padding: 6px 12px; }
   .seg button.on { background: var(--gold); color: #1c1408; font-weight: bold; }
+  .seg.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); }
+  .seg.grid3 button { border: 1px solid rgba(201,154,46,.35); font-size: 14px; }
   .foot { text-align: center; font-size: 12px; opacity: .7; margin-top: 26px; }
 
   #game.on { display: flex; flex-direction: column; height: 100%; height: 100dvh; background: #7fa6b8; }
@@ -39,7 +41,8 @@
   #top .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #top button { min-height: 36px; padding: 6px 12px; }
   #wrap { position: relative; flex: 1; min-height: 0; }
-  #map { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  #wrap { touch-action: none; }
+  #map, #map3 { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #panel { background: var(--paper); border-top: 3px solid var(--gold); padding: 10px 12px; padding-bottom: max(10px, env(safe-area-inset-bottom)); min-height: 96px; max-height: 46vh; overflow: auto; }
   #panel h3 { margin: 0; font-size: 19px; }
   #panel .meta { font-size: 14px; margin: 3px 0 8px; line-height: 1.45; }
@@ -61,16 +64,17 @@
 <body>
 <div id="home" class="screen">
   <div class="page">
-    <p><a href="/games/">← All games</a></p>
+    <p><a href="/games/" data-t="allGames"></a></p>
     <h1>WARFARE</h1>
-    <p class="sub">Great wars of history, one map at a time. Pick a war.</p>
+    <p class="sub" data-t="sub"></p>
+    <div id="hoLang"></div>
     <div id="scnList"></div>
-    <p class="foot">© 2026 TM Hong. All rights reserved. Free to play for personal use.</p>
+    <p class="foot" data-t="foot"></p>
   </div>
 </div>
 <div id="setup" class="screen">
   <div class="page">
-    <p><a href="#" data-act="home">← All wars</a></p>
+    <p><a href="#" data-act="home" data-t="allWars"></a></p>
     <h1 id="suTitle"></h1>
     <p class="sub" id="suBlurb"></p>
     <div id="suLang"></div>
@@ -84,14 +88,16 @@
     <span class="stat grow" id="tDate"></span>
     <span class="stat" id="tGold"></span>
     <span class="stat" id="tArmy"></span>
-    <button class="gold" id="endBtn" data-act="end">End turn</button>
+    <button class="gold" id="endBtn" data-act="end" data-t="end"></button>
   </div>
-  <div id="wrap"><canvas id="map"></canvas><div id="toast"></div></div>
+  <div id="wrap"><canvas id="map3"></canvas><canvas id="map"></canvas><div id="toast"></div></div>
   <div id="panel"></div>
 </div>
 <div id="modal"><div id="box"></div></div>
 <script src="engine/core.js"></script>
 <script src="scenarios/three-kingdoms.js"></script>
+<script src="lib/three.min.js"></script>
+<script src="engine/map3d.js"></script>
 <script src="engine/ui.js"></script>
 </body>
 </html>
