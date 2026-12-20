@@ -154,6 +154,36 @@
   };
   G.say = function (f, m, kind) { const e = { t: this.s.turn, f: f, m: m, kind: kind || 'info' }; this.s.log.push(e); if (this.s.log.length > 200) this.s.log.shift(); return e; };
 
+  /* The council meets in spring. One kingdom plan plus two rotating alternatives.
+     Old v3 campaigns need no migration. An absent plan gives no bonus. */
+  G.plans = function () {
+    const s = this.s, personal = this.F[s.player].plan;
+    if (!personal || s.over || s.turn % 4 || this.plan()) return [];
+    const choices = ['scouts', 'treasury', 'walls'];
+    const i = (this.year() - s.year0) % choices.length;
+    return [personal, choices[i], choices[(i + 1) % choices.length]];
+  };
+  G.plan = function () {
+    const edict = this.s.edict;
+    return edict && edict.year === this.year() ? edict.id : null;
+  };
+  G.adopt = function (id) {
+    if (!this.plans().includes(id)) return false;
+    this.s.edict = { year: this.year(), id };
+    if (id === 'treasury') this.s.fac[this.s.player].gold += 10;
+    return true;
+  };
+  G.planBonus = function (from, to) {
+    const s = this.s, plan = this.plan();
+    if (this.owns(s.player, to)) return plan === 'walls' ? { a: 1, d: 1.2 } : { a: 1, d: 1 };
+    const dest = this.P[to].terrain || 'plain', origin = this.P[from].terrain || 'plain';
+    const active = this.owns(s.player, from) && (
+      (plan === 'cavalry' && [origin, dest].some(t => t === 'plain' || t === 'hills')) ||
+      (plan === 'passes' && (origin === 'mountain' || dest === 'mountain' || from === s.fac[s.player].capital)) ||
+      (plan === 'fleet' && (origin === 'river' || dest === 'river')));
+    return { a: active ? 1.25 : 1, d: 1 };
+  };
+
   /* ---- recruiting ---- */
   G.recruitMax = function (f) {
     return Math.max(0, Math.min(Math.floor(this.s.fac[f].gold / this.rules.recruitCost), this.supply(f) - this.troops(f)));
@@ -171,7 +201,9 @@
   /* the odds of an attack, before luck: above 1 the attackers should win */
   G.forecast = function (from, to, n) {
     const A = this.s.prov[from], D = this.s.prov[to], k = this.rules.starBonus;
-    return (n * (1 + k * this.bonus(from, A.owner).atk)) / (Math.max(1, D.troops) * this.defMult(to) * this.rules.homeGround * (1 + k * this.bonus(to, D.owner).def));
+    const bonus = this.planBonus(from, to);
+    const attack = n * 2 >= A.troops ? this.bonus(from, A.owner).atk : 0;
+    return (bonus.a * n * (1 + k * attack)) / (bonus.d * Math.max(1, D.troops) * this.defMult(to) * this.rules.homeGround * (1 + k * this.bonus(to, D.owner).def));
   };
   /* March n troops along a road. Into a friend's province it is a move. Into an enemy's it is a battle:
      settled at once by numbers and luck, or, with opts.fight, handed back as a battle to be fought round by round. */
@@ -234,6 +266,9 @@
     const s = this.s, A = s.prov[from], D = s.prov[to], f = A.owner, df = D.owner, ix = g => s.gens.indexOf(g);
     const gA = (n * 2 >= A.troops ? this.gensAt(from, f) : []).map(ix), gD = this.gensAt(to, df).map(ix);
     const b = { from: from, to: to, n: n, att: f, def: df, A: n, D: D.troops, A0: n, D0: D.troops, round: 0, gA: gA, gD: gD, modA: 1, modD: 1, log: [], over: null, peek: null, duel: false };
+    const bonus = this.planBonus(from, to);
+    b.modA = bonus.a; b.modD = bonus.d;
+    b.drums = false;
     b.fireA = this.has(gA, 'fire') || (f === s.player && s.fx.fire === s.turn); b.fireD = this.has(gD, 'fire') || (df === s.player && s.fx.fire === s.turn);
     b.aiNext = this.aiTactic(b, f === s.player ? 'D' : 'A'); this.setPeek(b);
     return b;
@@ -253,7 +288,9 @@
     const w = this.lean(b, side); if ((side === 'A' ? b.fireA : b.fireD) && this.rnd() < 0.45) return 'fire';
     let x = this.rnd() * (w.charge + w.hold + w.flank); for (const k of ['charge', 'hold', 'flank']) { x -= w[k]; if (x <= 0) return k; } return 'hold';
   };
-  G.setPeek = function (b) { const mine = b.att === this.s.player ? b.gA : b.gD; b.peek = this.has(mine, 'insight') && this.rnd() < 0.6 ? b.aiNext : null; };
+  G.setPeek = function (b) {
+    if (this.plan() === 'scouts' && !b.round) { b.peek = b.aiNext; return; }
+    const mine = b.att === this.s.player ? b.gA : b.gD; b.peek = this.has(mine, 'insight') && this.rnd() < 0.6 ? b.aiNext : null; };
   G.duel = function (b) {                              // champions meet between the lines; the loser's army loses heart
     if (b.duel || !b.gA.length || !b.gD.length) return null; b.duel = true;
     const top = l => l.map(i => this.s.gens[i]).sort((x, y) => y.atk - x.atk)[0], a = top(b.gA), d = top(b.gD);
@@ -261,13 +298,13 @@
     if (aw) b.modD *= 0.85; else b.modA *= 0.85; (aw ? a : d).wins = ((aw ? a : d).wins || 0) + 1;
     const res = { a: this.s.gens.indexOf(a), d: this.s.gens.indexOf(d), won: aw ? 'A' : 'D' }; b.log.push({ duel: res }); return res;
   };
-  G.round = function (b, mine) {                       // the player's tactic against the computer's; either side may be the player
+  G.round = function (b, mine, drums) {                       // the player's tactic against the computer's; either side may be the player
     if (b.over) return b; const s = this.s, pA = b.att === s.player; let tA = pA ? mine : b.aiNext, tD = pA ? b.aiNext : mine;
     const foe = pA ? b.gD : b.gA;                      // a commander with insight sometimes answers what he sees coming
-    if (this.has(foe, 'insight') && mine !== 'fire' && this.rnd() < 0.4) { const counter = Object.keys(BEATS).find(k => BEATS[k] === mine); if (pA) tD = counter; else tA = counter; }
-    return this.clash(b, tA, tD);
+    if (!b.peek && this.has(foe, 'insight') && mine !== 'fire' && this.rnd() < 0.4) { const counter = Object.keys(BEATS).find(k => BEATS[k] === mine); if (pA) tD = counter; else tA = counter; }
+    return this.clash(b, tA, tD, drums && !b.drums);
   };
-  G.clash = function (b, tA, tD) {
+  G.clash = function (b, tA, tD, drums) {
     const p = this.power(b), r = p.a / p.d, luck = () => 0.9 + 0.2 * this.rnd(); let dealA = 1, dealD = 1, lossA, lossD; b.round++;
     if (tA === 'fire') b.fireA = false; if (tD === 'fire') b.fireD = false;
     if (tA !== 'fire' && tD !== 'fire') { if (BEATS[tA] === tD) { dealA = 1.6; dealD = 0.5; } else if (BEATS[tD] === tA) { dealA = 0.5; dealD = 1.6; } }
@@ -279,8 +316,10 @@
     lossD = 0.22 * b.D * Math.pow(Math.min(2, r), 0.8) * dealA * luck(); lossA = 0.22 * b.A * Math.pow(Math.min(2, 1 / r), 0.8) * dealD * luck();
     if (tA === 'fire') { lossD = b.D * (this.has(b.gD, 'insight') ? 0.18 : 0.36) * (tD === 'hold' ? 0.7 : 1); lossA *= 0.6; }
     if (tD === 'fire') { lossA = b.A * (this.has(b.gA, 'insight') ? 0.18 : 0.36) * (tA === 'hold' ? 0.7 : 1); lossD *= 0.6; }
+    // Sounding the drums commits both lines. A good counter can rout a larger force.
+    if (drums) { b.drums = true; lossA *= 1.6; lossD *= 1.6; }
     lossA = Math.min(b.A, lossA); lossD = Math.min(b.D, lossD); b.A -= lossA; b.D -= lossD;
-    b.log.push({ round: b.round, tA: tA, tD: tD, lossA: lossA, lossD: lossD, edge: tA === 'fire' || tD === 'fire' ? 0 : BEATS[tA] === tD ? 1 : BEATS[tD] === tA ? -1 : 0 });
+    b.log.push({ round: b.round, drums: !!drums, tA: tA, tD: tD, lossA: lossA, lossD: lossD, edge: tA === 'fire' || tD === 'fire' ? 0 : BEATS[tA] === tD ? 1 : BEATS[tD] === tA ? -1 : 0 });
     const q = this.power(b);
     if (b.D <= 0.3 * b.D0 || b.D < 0.5) b.over = 'win'; else if (b.A <= 0.35 * b.A0 || b.A < 0.5) b.over = 'lose'; else if (b.round >= 3) b.over = q.a > q.d ? 'win' : 'lose';
     if (!b.over) { b.aiNext = this.aiTactic(b, b.att === this.s.player ? 'D' : 'A'); this.setPeek(b); }
