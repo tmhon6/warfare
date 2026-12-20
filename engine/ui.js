@@ -28,7 +28,7 @@
     h5: 'Troops march once a season. Press <b>End turn</b> and the other kingdoms move.',
     chronicle: 'Chronicle', whole: 'See whole map', over: 'Start over', back: 'Back to the map', map: 'Map', v3: '3D', v2: 'Flat',
     happened: 'What happened in $1', quiet: 'A quiet season. Nothing changed hands.', ok: 'Continue',
-    hSide: 'You are', youTag: 'YOU', youAre: 'You are $1, led by $2. Your lands and towns are this colour.', hDate: 'Season', hGold: 'Gold', hArmy: 'Army', brief: 'The situation', you: 'You', others: 'The others', yourGens: 'Your generals', who: 'Who is who',
+    perSeason: '+$1 a season', win: 'Victory!', lose: 'Beaten back', hSide: 'You are', youTag: 'YOU', youAre: 'You are $1, led by $2. Your lands and towns are this colour.', hDate: 'Season', hGold: 'Gold', hArmy: 'Army', brief: 'The situation', you: 'You', others: 'The others', yourGens: 'Your generals', who: 'Who is who',
     holds: '$1 provinces · $2 troops', capAt: 'Capital: $1', rulerIs: 'Ruler: $1', mine: 'Yours', foe: 'Rival', lord: 'Local lord', atPlace: 'at $1', noGens: 'No generals left.',
     foot: '© 2026 TM Hong. All rights reserved. Free to play for personal use.'
   });
@@ -53,13 +53,13 @@
     h5: '병사는 한 계절에 한 번 움직입니다. <b>턴 종료</b>를 누르면 다른 나라들이 움직입니다.',
     chronicle: '연대기', whole: '지도 전체 보기', over: '처음부터', back: '지도로 돌아가기', map: '지도', v3: '3D', v2: '평면',
     happened: '$1에 일어난 일', quiet: '조용한 계절이었습니다. 주인이 바뀐 땅이 없습니다.', ok: '계속',
-    hSide: '당신', youTag: '나', youAre: '당신은 $1의 $2입니다. 이 색이 당신의 땅과 성입니다.', hDate: '계절', hGold: '금', hArmy: '병력', brief: '상황', you: '당신', others: '다른 세력', yourGens: '당신의 장수들', who: '인물',
+    perSeason: '계절마다 +$1', win: '승리!', lose: '후퇴', hSide: '당신', youTag: '나', youAre: '당신은 $1의 $2입니다. 이 색이 당신의 땅과 성입니다.', hDate: '계절', hGold: '금', hArmy: '병력', brief: '상황', you: '당신', others: '다른 세력', yourGens: '당신의 장수들', who: '인물',
     holds: '영토 $1곳 · 병력 $2', capAt: '수도: $1', rulerIs: '군주: $1', mine: '내 영토', foe: '경쟁국', lord: '지방 호족', atPlace: '$1', noGens: '남은 장수가 없습니다.',
     foot: '© 2026 TM Hong. 모든 권리 보유. 개인적인 용도로 자유롭게 즐기세요.'
   });
   const t = W.t, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const nm = x => esc(W.nm(x)), num = n => t('num', n);
-  let scn = null, game = null, sel = null, target = null, sendN = 0, flash = null, m3 = null, want3d = store.get('view') !== '2d';
+  let scn = null, game = null, sel = null, target = null, sendN = 0, flash = null, m3 = null, busy = false, skip = false, lastGold = null, want3d = store.get('view') !== '2d';
   W.ui = store.get('ui') === 'en' ? 'en' : 'ko';
 
   function words() { document.documentElement.lang = W.ui; document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); }); }
@@ -72,7 +72,7 @@
 
   /* ---------- home and setup ---------- */
   function home() {
-    game = null; scn = null;
+    game = null; scn = null; if (m3) m3.stop();
     $('hoLang').innerHTML = pickers();
     $('scnList').innerHTML = W.order.map(id => {
       const s = W.scenarios[id];
@@ -81,7 +81,7 @@
     show('home');
   }
   function setup(id) {
-    scn = W.scenarios[id]; game = null;
+    scn = W.scenarios[id]; game = null; if (m3) m3.stop();
     if (scn.langs) { const l = store.get('lang:' + scn.id); W.lang = scn.langs.some(x => x.id === l) ? l : scn.langs[0].id; } else W.lang = null;
     $('suTitle').textContent = W.nm(scn);
     $('suBlurb').innerHTML = fill(scn.blurb, scn);
@@ -97,8 +97,8 @@
     show('setup');
   }
   function start(player, save) {
-    game = new W.Game(scn, player, save); sel = target = null; terrLayer = null;
-    if (want3d && !(m3 && m3.scn === scn)) { const c = $('map3'), fresh = c.cloneNode(false); c.parentNode.replaceChild(fresh, c); m3 = new W.Map3D(fresh, $('labels'), scn); if (!m3.ok) m3 = null; }
+    game = new W.Game(scn, player, save); sel = target = null; terrLayer = null; busy = false; lastGold = null;
+    if (want3d && !(m3 && m3.scn === scn)) { const c = $('map3'), fresh = c.cloneNode(false); c.parentNode.replaceChild(fresh, c); m3 = new W.Map3D(fresh, $('labels'), scn); if (!m3.ok) m3 = null; } W.view = m3;
     show('game'); fit(true); refresh();
     if (!save) brief(true);
   }
@@ -224,6 +224,7 @@
   function zoom(f, cx, cy) { if (is3d()) { m3.zoom(f); return; } const k0 = view.k; view.k = Math.max(minK, Math.min(2.4, k0 * f)); const r = view.k / k0; view.x = cx - (cx - view.x) * r; view.y = cy - (cy - view.y) * r; clamp(); draw(); }
   function tap(sx, sy) {
     if (!game) return;
+    if (busy) { skip = true; if (m3) m3.finish(); return; }
     let hit = null;
     if (is3d()) hit = m3.pick(sx, sy);
     else { const mx = (sx - view.x) / view.k, my = (sy - view.y) / view.k, lim = Math.max(40, 34 / view.k); let best = lim * lim;
@@ -275,8 +276,8 @@
     const s = game.s, me = s.player, F = s.fac[me];
     $('tMe').textContent = W.nm(game.F[me]); $('tSide').style.setProperty('--c', game.F[me].color); $('tSide').dataset.act = 'side'; $('tSide').dataset.v = me;
     $('tDate').textContent = game.date();
-    $('tGold').innerHTML = F.gold + ' <small>+' + game.income(me) + '</small>';
-    $('tArmy').innerHTML = game.troops(me) + '<small>/' + game.supply(me) + '</small>';
+    $('tGold').textContent = F.gold; $('tInc').textContent = t('perSeason', game.income(me)); $('tArmy').textContent = game.troops(me); $('tCap').textContent = '/ ' + game.supply(me);
+    if (lastGold !== null && lastGold !== F.gold) { const g = $('tGold'); g.classList.remove('bump'); void g.offsetWidth; g.classList.add('bump'); } lastGold = F.gold;
     $('endBtn').disabled = !!s.over;
     let h = '';
     if (s.over) h = '<h3>' + t(s.over.won ? 'victory' : 'defeat') + '</h3><div class="meta">' + esc(game.text(s.over.m)) + '</div><div class="row"><button class="btn gold" data-act="again">' + t('again') + '</button><button class="btn plain" data-act="home">' + t('wars') + '</button></div>';
@@ -326,6 +327,7 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if (!b) { if (e.target.id === 'modal') $('modal').classList.remove('on'); return; }
     const a = b.dataset.act, v = b.dataset.v; if (b.tagName === 'A') e.preventDefault();
+    if (busy) { skip = true; if (m3) m3.finish(); return; }           // any button during a replay skips it
     if (a === 'scn') setup(v);
     else if (a === 'home') { $('modal').classList.remove('on'); home(); }
     else if (a === 'ui') { W.ui = v; store.set('ui', v); words(); if (game) { menu(); refresh(); } else if (scn) setup(scn.id); else home(); }
@@ -345,18 +347,34 @@
     else if (a === 'cancel') { target = null; refresh(); }
     else if (a === 'rec') { if (game.recruit(game.s.player, sel, +v)) { save(); refresh(); } }
     else if (a === 'go') {
+      const was = {}; game.ids.forEach(id => { was[id] = game.s.prov[id].owner; });
       const ev = game.march(sel, target, sendN); if (!ev) return;
-      if (ev.kind === 'move') sel = target;
-      else { toast(t(ev.kind === 'win' ? 'won' : 'lost', W.nm(game.P[ev.to]), num(ev.aLoss), num(ev.dLoss))); if (ev.kind === 'win') sel = target; }
-      target = null; save(); refresh(); showMarch(ev);
+      const done = () => { busy = false; if (m3) m3.ownOv = null; sel = ev.from; if (ev.kind !== 'move') toast(t(ev.kind === 'win' ? 'won' : 'lost', W.nm(game.P[ev.to]), num(ev.aLoss), num(ev.dLoss))); if (ev.kind !== 'lose') sel = ev.to; target = null; save(); refresh(); };
+      if (is3d()) { busy = true; target = null; sel = null; m3.ownOv = was; $('panel').innerHTML = ''; draw(); play(ev, done); }   // the town changes hands when the squad arrives else { done(); showMarch(ev); }
     }
     else if (a === 'end') {
-      const before = game.s.turn, r = game.endTurn(), me = 'f:' + game.s.player; sel = target = null; save(); refresh();
-      const news = r.log.filter(x => x.kind !== 'battle' || x.m.indexOf(me) >= 0);
-      if (!game.s.over && news.length) chronicle(news, t('happened', game.date(before)));
-      else if (!game.s.over) toast(t('yourMove', game.date()));
+      const before = game.s.turn, owners = {}; game.ids.forEach(id => { owners[id] = game.s.prov[id].owner; });
+      const r = game.endTurn(), me = 'f:' + game.s.player; sel = target = null; save();
+      const finish = () => {
+        busy = false; if (m3) m3.ownOv = null; refresh();
+        const news = r.log.filter(x => x.kind !== 'battle' || x.m.indexOf(me) >= 0);
+        if (!game.s.over && news.length) chronicle(news, t('happened', game.date(before))); else if (!game.s.over) toast(t('yourMove', game.date()));
+      };
+      if (!is3d() || !r.marches.length) return finish();
+      busy = true; skip = false; m3.ownOv = owners; $('panel').innerHTML = ''; draw();       // replay what the other kingdoms did, one march at a time
+      const list = r.marches.slice(0, 12); let i = 0;
+      const next = () => {
+        if (skip || i >= list.length) return finish();
+        const ev = list[i++]; if (!m3.sees(ev.to)) m3.glide(game.P[ev.to].x, game.P[ev.to].y + 40);
+        setTimeout(() => play(ev, () => { if (ev.kind === 'win') owners[ev.to] = ev.att; draw(); setTimeout(next, 120); }), m3.goal ? 380 : 0);
+      };
+      next();
     }
   });
+  function play(ev, done) {
+    const texts = ev.kind === 'move' ? {} : { a: '−' + num(ev.aLoss), d: '−' + num(ev.dLoss), mid: ev.att === game.s.player ? t(ev.kind === 'win' ? 'win' : 'lose') : '' };
+    m3.flash(ev, game.F[ev.att].color, texts, done);
+  }
   window.addEventListener('resize', resize);
   home();
   const q = new URLSearchParams(location.search).get('war'); if (q && W.scenarios[q]) setup(q);

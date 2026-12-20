@@ -13,7 +13,7 @@ Play it at https://tmhon6.github.io/warfare/. It is listed on the games start pa
 - `index.html`: the page and its look.
 - `engine/core.js`: the rules (income, raising troops, marching, battles, generals, the computer's kingdoms). No drawing.
 - `engine/ui.js`: the screens, the flat map and touch controls, and all the words in Korean and English.
-- `engine/map3d.js`: the 3D map (mountains, rivers, a tower for each province). It uses three.js, kept in `lib/`.
+- `engine/map3d.js`: the 3D map (painted land, forests, a walled town and its soldiers for each province) and its animations (marching squads, battles, flags, clouds). It uses three.js, kept in `lib/`.
 - `scenarios/`: one file per war.
 
 The look follows Hollow Island: a dusk palette with lamp gold, Cinzel and Alegreya Sans (with Noto Serif KR and Noto Sans KR for Korean) loaded from Google Fonts, soft shadows and rim light.

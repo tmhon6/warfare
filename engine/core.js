@@ -126,7 +126,7 @@
     if (D.owner === f) {
       A.troops -= n; A.ready -= n; D.troops += n;
       lead.forEach(g => { g.at = to; });
-      return { kind: 'move', from: from, to: to, n: n };
+      return { kind: 'move', from: from, to: to, n: n, att: f };
     }
     const df = D.owner, luck = () => 0.85 + 0.3 * this.rnd();
     const r = this.forecast(from, to, n) * luck() / luck();

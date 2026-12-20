@@ -55,28 +55,37 @@
   .foot { text-align: center; font-size: 12px; color: var(--dim); opacity: .8; margin-top: 26px; }
 
   #game.on { display: flex; flex-direction: column; height: 100%; height: 100dvh; }
-  #top { display: flex; align-items: stretch; gap: 6px; padding: 6px 8px; padding-top: max(6px, env(safe-area-inset-top)); background: var(--deep); border-bottom: 1px solid var(--line); }
-  #top .btn { min-height: 40px; padding: 4px 12px; }
-  .hud { display: flex; gap: 6px; margin: 0; flex: 1; min-width: 0; }
-  .hud div { border: 1px solid var(--line); background: var(--panel); padding: 2px 9px; min-width: 0; flex: 0 1 auto; }
-  @media (max-width: 520px) { .hud div { flex: 1 1 auto; } }
-  @media (min-width: 521px) { .hud div { min-width: 96px; } }
-  .hud dt { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
-  .hud dd { margin: 0; font: 900 16px/1.2 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .hud dd small { font: 500 12px var(--body); color: var(--dim); }
-  #tGold { color: var(--lamp); }
-  #tSide { border-color: var(--lamp); border-left: 6px solid var(--c, var(--lamp)); cursor: pointer; }
-  #legend button.me::after { content: attr(data-me); font: 700 10px var(--body); letter-spacing: .08em; background: var(--lamp); color: #241800; border-radius: 3px; padding: 1px 5px; }
-  @media (max-width: 420px) { .hud div { padding: 2px 6px; } .hud dd { font-size: 14.5px; } #top .btn { padding: 4px 9px; } }
+  #top { display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 6px 8px; padding-top: max(6px, env(safe-area-inset-top)); background: var(--deep); border-bottom: 2px solid var(--lamp); }
+  #top .bar { display: flex; gap: 6px; align-items: stretch; flex: 1 1 300px; min-width: 0; }
+  #top .btn { min-height: 42px; padding: 4px 13px; font-size: 16px; }
+  #tSide { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 2px solid var(--line); border-radius: 9px; background: var(--panel); padding: 2px 10px; text-align: left; white-space: nowrap; overflow: hidden; }
+  #tSide i { width: 16px; height: 16px; border-radius: 50%; background: var(--c); border: 2px solid #fff; flex: none; }
+  #tSide b { font: 900 18px var(--display); color: #fff; }
+  #tSide span { color: #d9dbee; font-size: 15px; overflow: hidden; text-overflow: ellipsis; }
+  #top .res { display: flex; gap: 6px; flex: 1 1 300px; }
+  .chip { flex: 1; display: flex; align-items: center; gap: 7px; min-width: 0; border: 2px solid var(--line); border-radius: 9px; background: #0b0d18; padding: 5px 10px; white-space: nowrap; }
+  .chip span { font-size: 14px; font-weight: 700; color: #d9dbee; }
+  .chip b { font: 700 24px/1 var(--body); color: #fff; margin-left: auto; }
+  .chip small { font: 500 14px var(--body); color: #c3c6dc; }
+  .chip.gold { border-color: #8a6a1c; } .chip.gold b { color: #ffd45e; } .chip.gold small { color: #9be7b4; font-weight: 700; }
+  .coin { width: 20px; height: 20px; border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 30%, #fff3b0, #f5c451 45%, #b07d12); box-shadow: inset 0 0 0 2px #8a6a1c, 0 1px 0 #000; }
+  .helm { width: 18px; height: 20px; flex: none; background: linear-gradient(180deg, #dfe3f2, #8d93ad); border-radius: 9px 9px 3px 3px; box-shadow: inset 0 -6px 0 #5a607c, 0 1px 0 #000; }
+  .bump { animation: bump .5s ease-out; }
+  @keyframes bump { 0% { transform: scale(1); } 30% { transform: scale(1.35); color: #fff; } 100% { transform: scale(1); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes pop { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+  #modal.on #box { animation: pop .18s ease-out; }
+  #panel > * { animation: rise .2s ease-out; }
+  #legend button.me::after { content: attr(data-me); font: 700 11px var(--body); letter-spacing: .08em; background: var(--lamp); color: #241800; border-radius: 3px; padding: 1px 5px; }
   #wrap { position: relative; flex: 1; min-height: 0; touch-action: none; background: #17203f; overflow: hidden; }
   #map, #map3, #labels { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   #labels { pointer-events: none; }
   #legend { position: absolute; left: 8px; top: 8px; display: flex; gap: 6px; flex-wrap: wrap; max-width: calc(100% - 16px); }
-  #legend button { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 8px; background: rgba(17,19,31,.82); padding: 4px 9px; font: 700 13px var(--body); min-height: 30px; }
+  #legend button { display: flex; align-items: center; gap: 6px; border: 2px solid var(--line); border-radius: 8px; background: #0b0d18; padding: 4px 10px; font: 700 15px var(--body); color: #fff; min-height: 34px; }
   #legend button.me { border-color: var(--lamp); }
   #legend button.dead { opacity: .45; text-decoration: line-through; }
-  #legend i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 1px solid var(--edge); }
-  #legend b { font: 900 14px var(--display); color: #ffe9a8; }
+  #legend i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; border: 1px solid var(--edge); }
+  #legend b { font: 700 16px var(--body); color: #ffe9a8; }
   #panel { background: linear-gradient(180deg, var(--panel2), var(--panel)); border-top: 2px solid var(--lamp); padding: 10px 12px; padding-bottom: max(10px, env(safe-area-inset-bottom)); min-height: 96px; max-height: 46vh; overflow: auto; }
   #panel h3 { margin: 0; font: 900 19px/1.2 var(--display); color: #ffe9a8; }
   #panel h3 small { font: 500 14px var(--body); color: var(--dim); }
@@ -126,14 +135,15 @@
 </div>
 <div id="game" class="screen">
   <div id="top">
-    <button class="btn" id="menuBtn" data-act="menu" aria-label="Menu">☰</button>
-    <dl class="hud">
-      <div id="tSide"><dt data-t="hSide"></dt><dd id="tMe"></dd></div>
-      <div><dt data-t="hDate"></dt><dd id="tDate"></dd></div>
-      <div><dt data-t="hGold"></dt><dd id="tGold"></dd></div>
-      <div><dt data-t="hArmy"></dt><dd id="tArmy"></dd></div>
-    </dl>
-    <button class="btn gold" id="endBtn" data-act="end" data-t="end"></button>
+    <div class="bar">
+      <button class="btn" id="menuBtn" data-act="menu" aria-label="Menu">☰</button>
+      <button id="tSide"><i></i><b id="tMe"></b><span id="tDate"></span></button>
+      <button class="btn gold" id="endBtn" data-act="end" data-t="end"></button>
+    </div>
+    <div class="res">
+      <div class="chip gold"><i class="coin"></i><span data-t="hGold"></span><b id="tGold"></b><small id="tInc"></small></div>
+      <div class="chip"><i class="helm"></i><span data-t="hArmy"></span><b id="tArmy"></b><small id="tCap"></small></div>
+    </div>
   </div>
   <div id="wrap"><canvas id="map3"></canvas><canvas id="labels"></canvas><canvas id="map"></canvas><div id="legend"></div><div id="toast"></div></div>
   <div id="panel"></div>
