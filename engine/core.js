@@ -13,8 +13,13 @@
     starBonus: 0.08,       // each star of a general adds this much strength
     capitalDefence: 0.2,   // walls of a capital
     winShare: 0.66,        // share of the map that wins the game
-    aiCaution: 1.3,        // the odds a computer kingdom wants before it attacks
-    truceAt: 1.4,          // smaller kingdoms stop fighting each other when the biggest is this many times their size
+    aiCaution: 1.45,       // the odds a computer kingdom wants before it attacks
+    aiBribe: 0.05, aiTribute: 0.03,   // how often a computer kingdom tries to buy a general or a local lord, per season
+    lordCaution: 2.2,      // …and before it attacks a local lord: mostly it leaves them to history
+    truceAt: 1.4,          // smaller kingdoms ally against the biggest when it is this many times their size
+    pactTurns: 8,          // how long an alliance lasts, in seasons
+    truceTurns: 6,         // how long a bought truce lasts
+    oathTurns: 8,          // how long nobody trusts a kingdom that broke its word
     homeGround: 1.3,        // every defender's edge for fighting on its own ground
     stageShare: 3,         // the computer masses one new unit in this many for its next attack
     neutralGrowEvery: 3
@@ -44,36 +49,63 @@
     took: '$1 took $2 from $3.', held: '$1 held $2 against $3.', captured: '$1 was captured at $2.', fallen: '$1 has fallen.',
     court: '$1 lost its capital and moved the court to $2.', gone: '$1 is no more.',
     allFallen: 'Every rival kingdom has fallen. The realm is yours.', youHold: 'You hold most of the realm. The others bow to you.',
-    theyHold: '$1 holds most of the realm and claims the throne.'
+    theyHold: '$1 holds most of the realm and claims the throne.',
+    died: '$1 has died.', succeeds: '$1 now rules $2.', arrives: '$1 has joined $2.', defect: '$1 went over to $2.', bribeFail: '$1 refused the gold of $2.',
+    tribute: '$1 submitted to $2.', ransom: '$2 paid a ransom and $1 is free.', allied: '$1 and $2 have sworn an alliance.', truce: '$1 and $2 agreed a truce.',
+    broke: '$1 broke its word to $2.', pactOver: 'The pact between $1 and $2 has run out.'
   });
   Object.assign(STR.ko, {
     took: '$1{이/가} $3의 $2{을/를} 빼앗았습니다.', held: '$1{이/가} $3의 공격에서 $2{을/를} 지켜냈습니다.', captured: '$1{이/가} $2에서 사로잡혔습니다.', fallen: '$1{이/가} 멸망했습니다.',
     court: '$1{이/가} 수도를 잃고 조정을 $2에 새로 세웠습니다.', gone: '$1{은/는} 이제 없습니다.',
     allFallen: '경쟁하던 나라가 모두 무너졌습니다. 천하는 당신의 것입니다.', youHold: '천하의 대부분을 차지했습니다. 다른 나라들이 무릎을 꿇습니다.',
-    theyHold: '$1{이/가} 천하의 대부분을 차지하고 황제를 칭했습니다.'
+    theyHold: '$1{이/가} 천하의 대부분을 차지하고 황제를 칭했습니다.',
+    died: '$1{이/가} 세상을 떠났습니다.', succeeds: '$1{이/가} $2의 새 군주가 되었습니다.', arrives: '$1{이/가} $2에 합류했습니다.', defect: '$1{이/가} $2 편으로 넘어갔습니다.', bribeFail: '$1{이/가} $2의 금을 물리쳤습니다.',
+    tribute: '$1{이/가} $2에 복속했습니다.', ransom: '$2{이/가} 몸값을 내고 $1{을/를} 되찾았습니다.', allied: '$1{과/와} $2{이/가} 동맹을 맺었습니다.', truce: '$1{과/와} $2{이/가} 휴전했습니다.',
+    broke: '$1{이/가} $2{과/와}의 약속을 깼습니다.', pactOver: '$1{과/와} $2의 약속 기한이 끝났습니다.'
   });
   W.t = function (key) { const a = arguments; return W.josa(((STR[W.ui] || STR.en)[key] || STR.en[key] || key).replace(/\$(\d)/g, (m, i) => a[+i])); };
 
-  function Game(scn, player, save, rnd) {
+  /* A scenario may offer several starting years (scn.starts). A start can change who holds what, where the generals are, and the pacts in force. */
+  W.startOf = function (scn, id) { const st = scn.starts || []; return st.find(x => x.id === id) || st.find(x => x.main) || st[0] || { id: 'base', year: scn.startYear }; };
+  W.ownerAt = function (scn, st, p) { return (st.own && st.own[p.id]) || p.owner; };
+  W.gone = function (g) { return g.died !== undefined ? g.died : g.gone; };   // `gone` is for a man whose end came by the sword, not by the calendar: it only keeps him out of later starts
+  W.hereAt = function (g, year) { return (g.from || -1e9) <= year && (W.gone(g) === undefined || W.gone(g) > year); };   // is this general on the stage that year?
+  W.rulerAt = function (scn, st, fid) {                 // the general who rules a kingdom when a start begins
+    const f = scn.factions.find(x => x.id === fid), gs = scn.generals || [];
+    for (const id of f.line || []) { const g = gs.find(x => x.id === id); if (g && (g.died === undefined || g.died > st.year)) return g; }
+    return null;
+  };
+  function Game(scn, player, save, rnd, startId) {
     this.scn = scn;
     this.rules = Object.assign({}, RULES, scn.rules || {});
     this.terrain = Object.assign({}, TERRAIN, scn.terrain || {});
     this.rnd = rnd || Math.random;
-    this.P = {}; this.adj = {}; this.F = {};
+    this.P = {}; this.adj = {}; this.F = {}; this.GI = {};
     scn.provinces.forEach(p => { this.P[p.id] = p; this.adj[p.id] = []; });
     scn.links.forEach(l => { this.adj[l[0]].push(l[1]); this.adj[l[1]].push(l[0]); });
     scn.factions.forEach(f => { this.F[f.id] = f; });
+    (scn.generals || []).forEach((g, i) => { if (g.id) this.GI[g.id] = i; });
     this.ids = scn.provinces.map(p => p.id);
-    if (save) { this.s = save; return; }
-    const s = this.s = { v: 2, scn: scn.id, player: player, turn: 0, prov: {}, fac: {}, gens: [], log: [], over: null };
-    scn.provinces.forEach(p => { s.prov[p.id] = { owner: p.owner, troops: p.troops, ready: p.troops, start: p.troops }; });
-    scn.factions.forEach(f => { s.fac[f.id] = { gold: f.gold || 0, alive: true, capital: f.capital || null }; });
-    (scn.generals || []).forEach(g => { s.gens.push({ name: g.name, fac: g.fac, at: g.at, atk: g.atk, def: g.def, alive: true }); });
+    this.EV = {}; (scn.events || []).forEach(e => { this.EV[e.id] = e; });
+    if (save) { this.s = save; this.start = W.startOf(scn, save.start); Object.assign(this.rules, this.start.rules || {}); return; }
+    const st = this.start = W.startOf(scn, startId); Object.assign(this.rules, st.rules || {});
+    const s = this.s = { v: 3, scn: scn.id, start: st.id, year0: st.year || scn.startYear, player: player, turn: 0, prov: {}, fac: {}, gens: [], log: [], over: null, pacts: {}, block: {}, flags: {}, fired: {}, pending: [], offers: [] };
+    scn.provinces.forEach(p => { const n = st.troops && st.troops[p.id] !== undefined ? st.troops[p.id] : p.troops; s.prov[p.id] = { owner: W.ownerAt(scn, st, p), troops: n, ready: n, start: n }; });
+    scn.factions.forEach(f => { s.fac[f.id] = { gold: (st.gold && st.gold[f.id]) || f.gold || 0, alive: true, capital: (st.capital && st.capital[f.id]) || f.capital || null, ruler: null, oath: 0 }; });
+    scn.factions.forEach(f => { if (!f.neutral && !this.owned(f.id).length) s.fac[f.id].alive = false; });
+    (scn.generals || []).forEach(g => {
+      const fac = (st.fac && st.fac[g.id]) || g.fac, x = { name: g.name, fac: fac, at: (st.at && st.at[g.id]) || g.at, atk: g.atk, def: g.def, alive: W.gone(g) === undefined || W.gone(g) > s.year0, loyal: g.loyal === undefined ? 3 : g.loyal, held: null, away: (g.from || -1e9) > s.year0 };
+      if (x.alive && !x.away) this.seat(x);
+      s.gens.push(x);
+    });
+    scn.factions.forEach(f => { const g = W.rulerAt(scn, st, f.id); if (g) { const x = s.gens[this.GI[g.id]]; s.fac[f.id].ruler = this.GI[g.id]; if (x.away) { x.away = false; this.seat(x); } x.loyal = 5; } });
+    (st.pacts || []).forEach(p => { this.pactSet(p[0], p[1], p[2], p[3], true); });
   }
   const G = Game.prototype;
 
+  G.year = function (t) { return this.s.year0 + Math.floor((t == null ? this.s.turn : t) / 4); };
   G.date = function (t) {
-    t = t == null ? this.s.turn : t; const y = this.scn.startYear + Math.floor(t / 4);
+    t = t == null ? this.s.turn : t; const y = this.year(t);
     return W.ui === 'ko' ? y + '년 ' + ['봄', '여름', '가을', '겨울'][t % 4] : SEASONS[t % 4] + ' ' + y;
   };
   G.owned = function (f) { return this.ids.filter(id => this.s.prov[id].owner === f); };
@@ -82,7 +114,18 @@
   G.supply = function (f) { return this.income(f) * this.rules.supplyPerIncome; };
   G.isKingdom = function (f) { return !this.F[f].neutral; };
   G.kingdoms = function () { return this.scn.factions.filter(f => !f.neutral && this.s.fac[f.id].alive).map(f => f.id); };
-  G.gensAt = function (id, f) { return this.s.gens.filter(g => g.alive && g.at === id && (!f || g.fac === f)); };
+  G.active = function (g) { return g.alive && !g.held && !g.away; };
+  G.gensAt = function (id, f) { return this.s.gens.filter(g => this.active(g) && g.at === id && (!f || g.fac === f)); };
+  G.gensOf = function (f) { return this.s.gens.filter(g => this.active(g) && g.fac === f); };
+  G.gen = function (id) { const g = this.s.gens[this.GI[id]]; return g && this.active(g) ? g : null; };   // a general by his id, if he is alive and free
+  G.owns = function (f, id) { return this.s.prov[id].owner === f; };
+  G.rulerName = function (f) { const i = this.s.fac[f].ruler; return i !== null && i !== undefined ? W.nm(this.s.gens[i]) : (this.F[f].ruler ? W.nm(this.F[f].ruler) : ''); };
+  /* put a general somewhere his own side holds: where he is meant to be if they hold it, otherwise the capital */
+  G.seat = function (g) {
+    const s = this.s; if (s.prov[g.at] && s.prov[g.at].owner === g.fac) return;
+    const cap = s.fac[g.fac] && s.fac[g.fac].capital, own = this.owned(g.fac);
+    if (cap && s.prov[cap].owner === g.fac) g.at = cap; else if (own.length) g.at = own[0]; else g.alive = this.F[g.fac].neutral ? false : g.alive;
+  };
   G.bonus = function (id, f) {
     let a = 0, d = 0;
     this.gensAt(id, f).forEach(g => { a = Math.max(a, g.atk); d = Math.max(d, g.def); });
@@ -96,7 +139,14 @@
   };
   /* a message is kept as a key and ids, ['took', 'f:wei', 'p:hanzhong', 'f:shu'], so it follows the chosen language and spelling */
   G.tok = function (t) { const k = t[0], id = t.slice(2); return W.nm(k === 'f' ? this.F[id] : k === 'p' ? this.P[id] : this.s.gens[+id]); };
-  G.text = function (m) { return W.t.apply(null, [m[0]].concat(m.slice(1).map(t => this.tok(t)))); };
+  /* scenario text with names filled in: {f:wei} a kingdom, {r:wei} its ruler, {p:ye} a province, {g:guanyu} a general */
+  G.fill = function (text, rulers) {                 // rulers: who ruled when the text was written, for old news
+    return W.josa(W.tx(text).replace(/\{([frpg]):(\w+)\}/g, (m, k, id) => k === 'f' ? W.nm(this.F[id]) : k === 'r' ? (rulers && rulers[id] != null ? W.nm(this.s.gens[rulers[id]]) : this.rulerName(id)) : k === 'p' ? W.nm(this.P[id]) : W.nm(this.s.gens[this.GI[id]])));
+  };
+  G.text = function (m) {
+    if (m[0] === 'evt') { const e = this.EV[m[1]], o = e.options[m[2]] || {}; return this.fill(e.title, m[3]) + (o.news ? ': ' + this.fill(o.news, m[3]) : ''); }
+    return W.t.apply(null, [m[0]].concat(m.slice(1).map(t => this.tok(t))));
+  };
   G.say = function (f, m, kind) { const e = { t: this.s.turn, f: f, m: m, kind: kind || 'info' }; this.s.log.push(e); if (this.s.log.length > 200) this.s.log.shift(); return e; };
 
   /* ---- recruiting ---- */
@@ -122,6 +172,7 @@
     const s = this.s, A = s.prov[from], D = s.prov[to], f = A.owner;
     n = Math.min(n, this.maxSend(from));
     if (n <= 0 || this.adj[from].indexOf(to) < 0) return null;
+    if (D.owner !== f && this.pact(f, D.owner)) return { kind: 'pact', from: from, to: to, with: D.owner };   // a truce or alliance bars the road
     const lead = n * 2 >= A.troops ? this.gensAt(from, f) : [];   // generals ride with the main body
     if (D.owner === f) {
       A.troops -= n; A.ready -= n; D.troops += n;
@@ -138,7 +189,11 @@
       let left = D.troops - dLoss;
       const back = this.adj[to].filter(x => s.prov[x].owner === df).sort((a, b) => s.prov[b].troops - s.prov[a].troops)[0];
       if (back && left > 0) s.prov[back].troops += left; else left = 0;
-      this.gensAt(to, df).forEach(g => { if (back) g.at = back; else { g.alive = false; this.say(f, ['captured', 'g:' + s.gens.indexOf(g), 'p:' + to], 'general'); } });
+      this.gensAt(to, df).forEach(g => {             // defending generals fall back; with nowhere to go they are taken prisoner (a ruler always slips away)
+        if (back) g.at = back; else if (s.fac[df].ruler === s.gens.indexOf(g)) { g.at = to; }
+        else if (this.F[df].neutral) { if (g.loyal <= 2) { g.fac = f; this.say(f, ['defect', 'g:' + s.gens.indexOf(g), 'f:' + f], 'general'); } else g.alive = false; }   // a beaten local lord serves the victor or retires
+        else { g.held = f; this.say(f, ['captured', 'g:' + s.gens.indexOf(g), 'p:' + to], 'general'); }
+      });
       const wasCapital = s.fac[df].capital === to;
       D.owner = f; D.troops = n - aLoss; D.ready = 0;
       lead.forEach(g => { g.at = to; });
@@ -156,18 +211,122 @@
   };
   G.afterCapture = function (f, df, id, wasCapital) {
     const s = this.s, rest = this.owned(df);
-    if (!rest.length) {
+    if (!rest.length) {                               // a side with no land is finished: its less loyal generals take service with the victor
       s.fac[df].alive = false; s.fac[df].capital = null;
-      s.gens.forEach(g => { if (g.fac === df) g.alive = false; });
+      s.gens.forEach((g, i) => {
+        if (g.fac !== df || !g.alive || g.away) return;
+        if (g.loyal <= 2 && s.fac[df].ruler !== i) { g.fac = f; g.held = null; g.at = id; this.say(f, ['defect', 'g:' + i, 'f:' + f], 'general'); } else g.alive = false;
+      });
+      s.gens.forEach(g => { if (g.held === df) { g.held = null; this.seat(g); } });
+      Object.keys(s.pacts).forEach(k => { if (k.split('|').indexOf(df) >= 0) delete s.pacts[k]; });
       if (this.isKingdom(df)) this.say(df, ['fallen', 'f:' + df], 'fall');
-    } else if (wasCapital) {
-      const loot = Math.floor(s.fac[df].gold / 2);
-      s.fac[df].gold -= loot; s.fac[f].gold += loot;
-      s.fac[df].capital = rest.sort((a, b) => this.P[b].income - this.P[a].income || s.prov[b].troops - s.prov[a].troops)[0];
-      this.say(df, ['court', 'f:' + df, 'p:' + s.fac[df].capital], 'fall');
+    } else {
+      if (wasCapital) {
+        const loot = Math.floor(s.fac[df].gold / 2);
+        s.fac[df].gold -= loot; s.fac[f].gold += loot;
+        s.fac[df].capital = rest.sort((a, b) => this.P[b].income - this.P[a].income || s.prov[b].troops - s.prov[a].troops)[0];
+        if (this.isKingdom(df)) this.say(df, ['court', 'f:' + df, 'p:' + s.fac[df].capital], 'fall');
+      }
+      s.gens.forEach(g => { if (g.fac === df && this.active(g) && g.at === id) this.seat(g); });
     }
     this.checkOver();
   };
+
+  /* ---- pacts: a truce or an alliance between two sides, for a number of seasons ---- */
+  G.pkey = function (a, b) { return a < b ? a + '|' + b : b + '|' + a; };
+  G.pact = function (a, b) { const p = this.s.pacts[this.pkey(a, b)]; return p && p.until > this.s.turn ? p : null; };
+  G.pactSet = function (a, b, turns, ally, quiet) { this.s.pacts[this.pkey(a, b)] = { until: this.s.turn + turns, ally: !!ally }; if (!quiet) this.say(a, [ally ? 'allied' : 'truce', 'f:' + a, 'f:' + b], 'pact'); };
+  G.pactEnd = function (a, b) { delete this.s.pacts[this.pkey(a, b)]; };
+  G.blocked = function (a, b) { return (this.s.block[this.pkey(a, b)] || 0) > this.s.turn || this.s.fac[a].oath > this.s.turn || this.s.fac[b].oath > this.s.turn; };
+  G.truceCost = function (f, o) { return Math.round(5 + this.income(o) * 0.35 + Math.max(0, this.troops(f) - this.troops(o)) * 0.1); };
+  G.buyTruce = function (f, o) {                     // pay a rival for peace on that border
+    const cost = this.truceCost(f, o), s = this.s;
+    if (this.pact(f, o) || this.blocked(f, o) || s.fac[f].gold < cost || !s.fac[o].alive || !this.isKingdom(o)) return false;
+    s.fac[f].gold -= cost; s.fac[o].gold += cost; this.pactSet(f, o, this.rules.truceTurns, false); return true;
+  };
+  G.breakPact = function (f, o) { if (!this.pact(f, o)) return false; this.pactEnd(f, o); this.s.fac[f].oath = this.s.turn + this.rules.oathTurns; this.say(f, ['broke', 'f:' + f, 'f:' + o], 'pact'); return true; };
+
+  /* ---- gold instead of swords: bribes, tribute and ransom ---- */
+  G.touches = function (f, id) { return this.adj[id].some(x => this.s.prov[x].owner === f); };
+  G.bribeCost = function (g) { return Math.round((4 + 2 * (g.atk + g.def)) * (1 + g.loyal * 0.2)); };
+  G.bribeOdds = function (f, g) {                    // 0 means he cannot be bought at any price
+    if (g.loyal >= 5 || this.s.fac[g.fac].ruler === this.s.gens.indexOf(g)) return 0;
+    return Math.max(0.05, Math.min(0.9, 0.8 - 0.17 * g.loyal + (g.held === f ? 0.2 : 0) + (this.owned(f).length > this.owned(g.fac).length ? 0.08 : 0)));
+  };
+  G.canBribe = function (f, g) { return g.alive && !g.away && g.fac !== f && (g.held === f || (!g.held && this.touches(f, g.at))) && (g.asked || -9) + 4 <= this.s.turn; };
+  G.bribe = function (f, gi) {
+    const s = this.s, g = s.gens[gi], cost = this.bribeCost(g);
+    if (!this.canBribe(f, g) || s.fac[f].gold < cost) return null;
+    s.fac[f].gold -= cost; g.asked = s.turn;
+    if (this.rnd() < this.bribeOdds(f, g)) {
+      const home = g.held === f ? s.fac[f].capital : this.adj[g.at].filter(x => s.prov[x].owner === f).sort((a, b) => s.prov[b].troops - s.prov[a].troops)[0];
+      g.fac = f; g.held = null; g.at = home; g.loyal = Math.max(1, g.loyal - 1); this.seat(g);
+      this.say(f, ['defect', 'g:' + gi, 'f:' + f], 'general'); return { ok: true, cost: cost };
+    }
+    this.say(f, ['bribeFail', 'g:' + gi, 'f:' + f], 'general'); return { ok: false, cost: cost };
+  };
+  G.tributeCost = function (f, id) {
+    const p = this.s.prov[id]; let mine = 0; this.adj[id].forEach(x => { if (this.s.prov[x].owner === f) mine += this.s.prov[x].troops; });
+    return Math.round((4 + p.troops * 2 + this.P[id].income * 3) * (mine >= p.troops * 2 ? 0.65 : 1));
+  };
+  G.tribute = function (f, id) {                     // pay a local lord to join without a fight
+    const s = this.s, p = s.prov[id], cost = this.tributeCost(f, id);
+    if (!this.F[p.owner].neutral || !this.touches(f, id) || s.fac[f].gold < cost) return false;
+    const old = p.owner; s.fac[f].gold -= cost; p.owner = f; p.ready = 0;
+    this.gensAt(id, old).forEach(g => { g.fac = f; }); this.say(f, ['tribute', 'p:' + id, 'f:' + f], 'capture');
+    if (!this.owned(old).length) s.fac[old].alive = false;
+    this.checkOver(); return true;
+  };
+  G.ransomCost = function (g) { return 3 + 2 * (g.atk + g.def); };
+  G.captives = function (f, mine) { return this.s.gens.filter(g => g.alive && g.held && (mine ? g.fac === f : g.held === f)); };   // mine: my men in their hands; otherwise their men in mine
+  G.ransom = function (gi) {
+    const s = this.s, g = s.gens[gi], cost = this.ransomCost(g); if (!g.held || s.fac[g.fac].gold < cost || !s.fac[g.fac].alive) return false;
+    s.fac[g.fac].gold -= cost; if (s.fac[g.held]) s.fac[g.held].gold += cost; g.held = null; this.seat(g);
+    this.say(g.fac, ['ransom', 'g:' + gi, 'f:' + g.fac], 'general'); return true;
+  };
+
+  /* ---- lives and dated events ---- */
+  G.newRuler = function (f) {
+    const s = this.s, line = this.F[f].line || []; let pick = null;
+    for (const id of line) { const g = s.gens[this.GI[id]]; if (g && g.alive && !g.held) { pick = this.GI[id]; break; } }
+    if (pick === null) { const best = this.gensOf(f).sort((a, b) => b.atk + b.def - a.atk - a.def)[0]; pick = best ? s.gens.indexOf(best) : null; }
+    s.fac[f].ruler = pick;
+    if (pick !== null) { const g = s.gens[pick]; if (g.away) { g.away = false; } g.fac = f; g.loyal = 5; this.seat(g); this.say(f, ['succeeds', 'g:' + pick, 'f:' + f], 'life'); }
+  };
+  G.kill = function (id) { const i = typeof id === 'number' ? id : this.GI[id], g = this.s.gens[i]; if (!g || !g.alive) return; g.alive = false; g.held = null; if (this.s.fac[g.fac].ruler === i && this.s.fac[g.fac].alive) this.newRuler(g.fac); };
+  G.joins = function (id, f, at) { const i = this.GI[id], g = this.s.gens[i]; if (!g || !g.alive || !this.s.fac[f].alive) return; g.away = false; g.held = null; g.fac = f; if (at) g.at = at; this.seat(g); this.say(f, ['arrives', 'g:' + i, 'f:' + f], 'life'); };
+  G.setOwner = function (id, f, troops) {
+    const s = this.s, p = s.prov[id], old = p.owner; if (old === f) return;
+    const wasCap = s.fac[old].capital === id; this.gensAt(id, old).forEach(g => { if (this.F[old].neutral) g.fac = f; });
+    p.owner = f; if (troops !== undefined) p.troops = troops; p.ready = 0; this.afterCapture(f, old, id, wasCap);
+  };
+  G.addTroops = function (id, n) { const p = this.s.prov[id]; p.troops = Math.max(1, p.troops + n); p.ready = Math.min(p.ready, p.troops); };
+  /* a new season: the old die, the young arrive, pacts run out, and history knocks */
+  G.newSeason = function () {
+    const s = this.s, year = this.year(), season = s.turn % 4, gs = this.scn.generals || [];
+    gs.forEach((d, i) => {
+      const g = s.gens[i];
+      if (g.alive && !g.away && d.died !== undefined && (year > d.died || (year === d.died && season >= (d.diedIn || 0)))) { this.say(g.fac, ['died', 'g:' + i], 'life'); this.kill(i); }
+      else if (g.alive && g.away && (d.from || 0) <= year && s.fac[g.fac].alive) { g.away = false; this.seat(g); if (g.alive && !this.F[g.fac].neutral) this.say(g.fac, ['arrives', 'g:' + i, 'f:' + g.fac], 'life'); }
+    });
+    Object.keys(s.pacts).forEach(k => { if (s.pacts[k].until === s.turn) { const ab = k.split('|'); this.say(ab[0], ['pactOver', 'f:' + ab[0], 'f:' + ab[1]], 'pact'); delete s.pacts[k]; } });
+    (this.scn.events || []).forEach(e => {
+      if (s.fired[e.id] || e.year !== year || (e.season || 0) !== season) return;
+      if (e.starts && e.starts.indexOf(s.start) < 0) return;
+      if (e.when && !e.when(this)) return;
+      if (e.by && !s.fac[e.by].alive) return;
+      if (e.by === s.player && e.options.length > 1) s.pending.push(e.id); else this.choose(e.id, e.ai || 0);
+    });
+  };
+  G.choose = function (id, k) {                       // an event's choice is made, by the player or by history
+    const s = this.s, e = this.EV[id]; if (s.fired[id]) return; s.fired[id] = 1; s.pending = s.pending.filter(x => x !== id);
+    const o = e.options[k], who = {}; if (o.run) o.run(this); this.scn.factions.forEach(f => { who[f.id] = s.fac[f.id].ruler; });
+    this.say(e.by || s.player, ['evt', id, k, who], 'event'); this.checkOver();
+  };
+  G.answer = function (i, yes) {                      // an alliance offered to the player
+    const o = this.s.offers.splice(i, 1)[0]; if (o && yes && !this.pact(o.from, this.s.player) && this.s.fac[o.from].alive) this.pactSet(o.from, this.s.player, this.rules.pactTurns, true);
+  };
+
   G.checkOver = function () {
     const s = this.s; if (s.over) return s.over;
     const need = Math.ceil(this.ids.length * this.rules.winShare), ks = this.kingdoms();
@@ -189,7 +348,7 @@
   /* the player is done: every other side moves, then a new season starts. Returns what happened. */
   G.endTurn = function () {
     const s = this.s, from = s.log.length, shown = [];
-    if (s.over) return shown;
+    if (s.over) return { log: [], marches: [] };
     const order = this.scn.factions.map(f => f.id).filter(id => id !== s.player);
     for (const f of order) {
       if (!s.fac[f].alive || s.over) continue;
@@ -197,23 +356,39 @@
         if (s.turn % this.rules.neutralGrowEvery === 0) this.owned(f).forEach(id => { const p = s.prov[id]; if (p.troops < p.start + 2) p.troops++; });
       } else { this.startTurn(f); this.ai(f, shown); }
     }
-    if (!s.over) { s.turn++; this.startTurn(s.player); this.checkOver(); }
+    if (!s.over) { s.turn++; this.newSeason(); if (s.fac[s.player].alive) this.startTurn(s.player); this.checkOver(); }
     return { log: s.log.slice(from), marches: shown };
   };
 
   /* ---- the computer's kingdoms ---- */
   G.threat = function (id, f, skip) {
     let m = 0;
-    this.adj[id].forEach(x => { const o = this.s.prov[x]; if (o.owner !== f && x !== skip && this.isKingdom(o.owner)) m = Math.max(m, o.troops); });
+    this.adj[id].forEach(x => { const o = this.s.prov[x]; if (o.owner !== f && x !== skip && this.isKingdom(o.owner) && !this.pact(f, o.owner)) m = Math.max(m, o.troops); });
     return m;
   };
   G.ai = function (f, shown) {
     const s = this.s, me = this.owned(f);
     const border = me.filter(id => this.adj[id].some(x => s.prov[x].owner !== f));
+    // 0. diplomacy and gold: ally against a giant, buy back prisoners, now and then buy a general or a local lord
+    const big = this.kingdoms().sort((a, b) => this.owned(b).length - this.owned(a).length)[0];
+    if (big !== f && this.owned(big).length > me.length * this.rules.truceAt) this.kingdoms().forEach(o => {
+      if (o === f || o === big || this.pact(f, o) || this.blocked(f, o)) return;
+      if (o === s.player) { if ((s.fac[f].asked || -99) + 10 <= s.turn && !s.offers.some(x => x.from === f)) { s.fac[f].asked = s.turn; s.offers.push({ from: f, against: big }); } }
+      else this.pactSet(f, o, this.rules.pactTurns, true);
+    });
+    this.captives(f, true).forEach(g => { if (s.fac[f].gold >= this.ransomCost(g) + 4) this.ransom(s.gens.indexOf(g)); });
+    if (this.rnd() < this.rules.aiBribe) {
+      const cand = s.gens.filter(g => this.canBribe(f, g) && !this.pact(f, g.fac) && this.bribeOdds(f, g) >= 0.35 && s.fac[f].gold >= this.bribeCost(g) + 8).sort((a, b) => b.atk + b.def - a.atk - a.def)[0];
+      if (cand) this.bribe(f, s.gens.indexOf(cand));
+    }
+    if (this.rnd() < this.rules.aiTribute) {
+      const lord = this.ids.filter(id => this.F[s.prov[id].owner].neutral && this.touches(f, id) && s.fac[f].gold >= this.tributeCost(f, id) + 6)[0];
+      if (lord) this.tribute(f, lord);
+    }
     // 1. raise troops: half to hold the most threatened border, half massed for the most promising attack
     let room = this.recruitMax(f), stage = null, sv = 0;
     border.forEach(id => this.adj[id].forEach(t => {
-      const o = s.prov[t].owner; if (o === f) return;
+      const o = s.prov[t].owner; if (o === f || this.pact(f, o) || this.F[o].neutral) return;
       const v = this.forecast(id, t, Math.max(1, s.prov[id].troops - 1)) + this.P[t].income * 0.05 + this.rnd() * 0.1;
       if (v > sv) { sv = v; stage = id; }
     }));
@@ -224,13 +399,13 @@
       if (!best || !this.recruit(f, best, 1)) break;
     }
     // 2. attack where the odds are good; bring reserves up from the rear
-    const lead = this.kingdoms().sort((a, b) => this.owned(b).length - this.owned(a).length)[0];
-    const truce = lead !== f && this.owned(lead).length > me.length * this.rules.truceAt;
+    const lead = big;
     const todo = me.slice().sort((a, b) => s.prov[b].ready - s.prov[a].ready);
     for (const id of todo) {
       if (s.over) return;
       const p = s.prov[id]; if (p.owner !== f) continue;
       const targets = this.adj[id].filter(x => s.prov[x].owner !== f);
+      if (!this.adj[id].some(x => s.prov[x].owner !== f && !this.pact(f, s.prov[x].owner)) && targets.length) continue;   // only friends next door: stand guard
       if (!targets.length) {           // a rear province: walk towards the nearest front
         const step = this.towardFront(id, f), n = this.maxSend(id);
         if (step && n > 0) this.march(id, step, n);
@@ -242,8 +417,8 @@
         const n = Math.min(this.maxSend(id), p.troops - keep);
         if (n < 1) return;
         const r = this.forecast(id, t, n), o = s.prov[t].owner;
-        if (truce && o !== lead && this.isKingdom(o)) return;
-        if (r < this.rules.aiCaution) return;
+        if (this.pact(f, o)) return;
+        if (r < (this.F[o].neutral ? this.rules.lordCaution : this.rules.aiCaution)) return;
         const v = this.P[t].income * 2 + (s.fac[o].capital === t ? 6 : 0) + (o === lead && o !== f ? 2 : 0) + Math.min(r, 3) + this.rnd();
         if (v > bv) { bv = v; best = t; bn = n; }
       });

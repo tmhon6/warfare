@@ -6,7 +6,14 @@ Play it at https://tmhon6.github.io/warfare/. It is listed on the games start pa
 
 ## Wars so far
 
-- **Three Kingdoms** (China, AD 219): Wei, Shu and Wu. The game text is in Korean (the default) or English. Names can be shown six ways: Korean, Chinese or Japanese, each in its own script or in roman letters.
+- **Three Kingdoms** (China): Wei, Shu and Wu, starting in AD 208 (before Red Cliffs), 219 (the realm in three) or 228 (the northern expeditions), with 49 historical figures and 21 dated events. The game text is in Korean (the default) or English. Names can be shown six ways: Korean, Chinese or Japanese, each in its own script or in roman letters.
+
+## What the rules cover
+
+- **War:** each season provinces pay gold; gold raises troops; armies march along roads and fight, with terrain, capitals and generals counting.
+- **Gold instead of swords:** bribe an enemy general within reach (his loyalty decides the odds; some cannot be bought), pay a local lord to join, buy a truce, ransom a captured general.
+- **Pacts:** truces and alliances last a set number of seasons. Breaking one costs trust for a while. Smaller kingdoms ally against a giant.
+- **History:** a scenario can give several starting years, people who arrive and die on their dates with heirs who succeed them, and dated events. When an event is the player's to decide, the first option is what really happened; computer kingdoms follow history.
 
 ## How it is built
 
@@ -22,6 +29,6 @@ There is no build step. The files are served as they are by GitHub Pages, from t
 
 ## Adding a war
 
-Copy `scenarios/three-kingdoms.js`, change the data, and add a `<script>` line for it in `index.html`. A scenario lists its sides (`factions`), `provinces` (place on the map, owner, troops, income, terrain), the roads between them (`links`), `generals`, and the coastline and rivers to draw (`decor`). A name is a plain string, or one spelling per choice in `langs`. Other text is a plain string, or `{ en, ko }`.
+Copy `scenarios/three-kingdoms.js`, change the data, and add a `<script>` line for it in `index.html`. A scenario lists its sides (`factions`, each with its line of rulers), `provinces` (place on the map, owner, troops, income, terrain), the roads between them (`links`), `generals` (with loyalty and the years they arrive and die), optional `starts` and `events`, and the coastline and rivers to draw (`decor`). A name is a plain string, or one spelling per choice in `langs`. Other text is a plain string, or `{ en, ko }`.
 
 © 2026 TM Hong. All rights reserved. Free to play for personal use.
