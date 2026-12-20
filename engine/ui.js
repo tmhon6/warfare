@@ -28,6 +28,8 @@
     h5: 'Troops march once a season. Press <b>End turn</b> and the other kingdoms move.',
     chronicle: 'Chronicle', whole: 'See whole map', over: 'Start over', back: 'Back to the map', map: 'Map', v3: '3D', v2: 'Flat',
     happened: 'What happened in $1', quiet: 'A quiet season. Nothing changed hands.', ok: 'Continue',
+    hDate: 'Season', hGold: 'Gold', hArmy: 'Army', brief: 'The situation', you: 'You', others: 'The others', yourGens: 'Your generals', who: 'Who is who',
+    holds: '$1 provinces · $2 troops', capAt: 'Capital: $1', rulerIs: 'Ruler: $1', mine: 'Yours', foe: 'Rival', lord: 'Local lord', atPlace: 'at $1', noGens: 'No generals left.',
     foot: '© 2026 TM Hong. All rights reserved. Free to play for personal use.'
   });
   Object.assign(W.STR.ko, {
@@ -51,6 +53,8 @@
     h5: '병사는 한 계절에 한 번 움직입니다. <b>턴 종료</b>를 누르면 다른 나라들이 움직입니다.',
     chronicle: '연대기', whole: '지도 전체 보기', over: '처음부터', back: '지도로 돌아가기', map: '지도', v3: '3D', v2: '평면',
     happened: '$1에 일어난 일', quiet: '조용한 계절이었습니다. 주인이 바뀐 땅이 없습니다.', ok: '계속',
+    hDate: '계절', hGold: '금', hArmy: '병력', brief: '상황', you: '당신', others: '다른 세력', yourGens: '당신의 장수들', who: '인물',
+    holds: '영토 $1곳 · 병력 $2', capAt: '수도: $1', rulerIs: '군주: $1', mine: '내 영토', foe: '경쟁국', lord: '지방 호족', atPlace: '$1', noGens: '남은 장수가 없습니다.',
     foot: '© 2026 TM Hong. 모든 권리 보유. 개인적인 용도로 자유롭게 즐기세요.'
   });
   const t = W.t, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -60,11 +64,11 @@
 
   function words() { document.documentElement.lang = W.ui; document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); }); }
   function show(id) { ['home', 'setup', 'game'].forEach(s => $(s).classList.toggle('on', s === id)); words(); if (id === 'game') resize(); window.scrollTo(0, 0); }
-  function fill(text, s) { return esc(W.josa(W.tx(text).replace(/\{f:(\w+)\}/g, (m, id) => W.nm(s.factions.find(f => f.id === id))))); }
+  function fill(text, s) { return esc(W.josa(W.tx(text).replace(/\{([frp]):(\w+)\}/g, (m, k, id) => k === 'p' ? W.nm(s.provinces.find(p => p.id === id)) : k === 'r' ? W.nm(s.factions.find(f => f.id === id).ruler) : W.nm(s.factions.find(f => f.id === id))))); }
   function seg(act, list, cur) { return '<div class="seg">' + list.map(l => '<button data-act="' + act + '" data-v="' + l[0] + '" class="' + (cur === l[0] ? 'on' : '') + '">' + l[1] + '</button>').join('') + '</div>'; }
   const uiSeg = () => seg('ui', [['ko', '한국어'], ['en', 'English']], W.ui);
   const nameSeg = () => scn && scn.langs ? seg('lang', scn.langs.map(l => [l.id, esc(W.tx(l.label))]), W.lang).replace('class="seg"', 'class="seg grid3"') : '';
-  function pickers() { const n = nameSeg(); return '<div class="row" style="margin:0 0 16px;justify-content:center">' + uiSeg() + '</div>' + (n ? '<p class="sub" style="margin:0 0 6px">' + t('names') + '</p><div class="row" style="margin:0 0 18px;justify-content:center">' + n + '</div>' : ''); }
+  function pickers() { const n = nameSeg(); return '<div class="row" style="margin:0 0 16px;justify-content:center">' + uiSeg() + '</div>' + (n ? '<p class="label">' + t('names') + '</p><div class="row" style="margin:0 0 20px;justify-content:center">' + n + '</div>' : ''); }
 
   /* ---------- home and setup ---------- */
   function home() {
@@ -72,31 +76,31 @@
     $('hoLang').innerHTML = pickers();
     $('scnList').innerHTML = W.order.map(id => {
       const s = W.scenarios[id];
-      return '<button class="card" data-act="scn" data-v="' + id + '"><h2>' + nm(s) + '<span class="tag">' + esc(W.tx(s.place)) + ' · AD ' + s.startYear + '</span></h2><p>' + fill(s.blurb, s) + '</p></button>';
+      return '<button class="card hot" data-act="scn" data-v="' + id + '"><h2>' + nm(s) + '<span class="tag">' + esc(W.tx(s.place)) + ' · AD ' + s.startYear + '</span></h2><p>' + fill(s.blurb, s) + '</p></button>';
     }).join('') + '<div class="card soon"><h2>' + t('more') + '</h2><p>' + t('moreP') + '</p></div>';
     show('home');
   }
   function setup(id) {
     scn = W.scenarios[id]; game = null;
     if (scn.langs) { const l = store.get('lang:' + scn.id); W.lang = scn.langs.some(x => x.id === l) ? l : scn.langs[0].id; } else W.lang = null;
-    $('suTitle').textContent = W.nm(scn).toUpperCase();
+    $('suTitle').textContent = W.nm(scn);
     $('suBlurb').innerHTML = fill(scn.blurb, scn);
     $('suLang').innerHTML = pickers();
     const sv = store.get('save:' + scn.id);
-    $('suSave').innerHTML = sv && sv.v === 2 && sv.scn === scn.id && !sv.over ? '<button class="card" data-act="continue"><h2>' + t('cont') + '</h2><p>' +
+    $('suSave').innerHTML = sv && sv.v === 2 && sv.scn === scn.id && !sv.over ? '<button class="card hot" data-act="continue"><h2>' + t('cont') + '</h2><p class="who">' +
       nm(scn.factions.find(f => f.id === sv.player)) + ', ' + new W.Game(scn, null, sv).date() + '</p></button>' : '';
-    $('suFactions').innerHTML = '<p class="sub" style="margin-bottom:10px">' + t('choose') + '</p>' + scn.factions.filter(f => !f.neutral).map(f => {
+    $('suFactions').innerHTML = '<p class="label">' + t('choose') + '</p>' + scn.factions.filter(f => !f.neutral).map(f => {
       const n = scn.provinces.filter(p => p.owner === f.id).length;
-      return '<button class="card" data-act="start" data-v="' + f.id + '"><div class="bar" style="background:' + f.color + '"></div><h2>' + nm(f) +
-        '<span class="tag">' + t(f.level || 'medium') + '</span></h2><p>' + t('ruler') + ': ' + esc(W.nm(f.ruler)) + ' · ' + t('nprov', n) + '</p><p>' + esc(W.tx(f.about || '')) + '</p></button>';
+      return '<button class="card" style="--c:' + f.color + '" data-act="start" data-v="' + f.id + '">' + (f.emblem ? '<span class="mark">' + f.emblem + '</span>' : '') + '<h2>' + nm(f) +
+        '<span class="tag">' + t(f.level || 'medium') + '</span></h2><p class="who">' + t('ruler') + ': ' + esc(W.nm(f.ruler)) + ' · ' + t('nprov', n) + '</p><p>' + esc(W.tx(f.about || '')) + '</p></button>';
     }).join('');
     show('setup');
   }
   function start(player, save) {
     game = new W.Game(scn, player, save); sel = target = null; terrLayer = null;
-    if (want3d && !(m3 && m3.scn === scn)) { const c = $('map3'), fresh = c.cloneNode(false); c.parentNode.replaceChild(fresh, c); m3 = new W.Map3D(fresh, scn); if (!m3.ok) m3 = null; }
+    if (want3d && !(m3 && m3.scn === scn)) { const c = $('map3'), fresh = c.cloneNode(false); c.parentNode.replaceChild(fresh, c); m3 = new W.Map3D(fresh, $('labels'), scn); if (!m3.ok) m3 = null; }
     show('game'); fit(true); refresh();
-    if (!save) help();
+    if (!save) brief(true);
   }
   function save() { if (game) store.set('save:' + scn.id, game.s); }
   const is3d = () => !!(want3d && m3);
@@ -107,7 +111,7 @@
   function resize() {
     const r = $('wrap').getBoundingClientRect(); if (!r.width) return;
     dpr = Math.min(window.devicePixelRatio || 1, 2.5); cw = r.width; ch = r.height;
-    $('map').style.display = is3d() ? 'none' : 'block'; $('map3').style.display = is3d() ? 'block' : 'none';
+    $('map').style.display = is3d() ? 'none' : 'block'; $('map3').style.display = $('labels').style.display = is3d() ? 'block' : 'none';
     if (is3d()) { m3.resize(cw, ch, dpr); return; }
     cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
     if (scn) { minK = Math.min(cw / scn.map.w, ch / scn.map.h); clamp(); }
@@ -152,7 +156,7 @@
     if (is3d()) { m3.setState(game, sel, reachOf(), target); return; }
     const s = game.s, me = s.player, D = scn.decor || {};
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = '#7fa6b8'; ctx.fillRect(0, 0, cw, ch);
+    ctx.fillStyle = '#1d4a6b'; ctx.fillRect(0, 0, cw, ch);
     ctx.setTransform(dpr * view.k, 0, 0, dpr * view.k, dpr * view.x, dpr * view.y);
     ctx.lineJoin = ctx.lineCap = 'round';
     // land
@@ -235,33 +239,59 @@
   function oddsWord(r) { return r >= 1.6 ? ['odds4', '#1f7a3a'] : r >= 1.2 ? ['odds3', '#1f7a3a'] : r >= 0.9 ? ['odds2', '#9a6a00'] : r >= 0.65 ? ['odds1', '#a8322a'] : ['odds0', '#a8322a']; }
   function provInfo(id) {
     const s = game.s, p = game.P[id], st = s.prov[id], f = game.F[st.owner], cap = s.fac[st.owner].capital === id;
-    const gens = game.gensAt(id).map(g => nm(g) + ' <small>' + t('gen', stars(g.atk), stars(g.def)) + '</small>').join('<br>');
-    return '<h3><span class="dot" style="background:' + f.color + '"></span>' + nm(p) + (cap ? ' ★' : '') + ' <small style="font-weight:normal">· ' + nm(f) + '</small></h3>' +
+    const gens = game.gensAt(id).map(g => genLine(g)).join('');
+    const rel = st.owner === s.player ? ['mine', 'mine'] : f.neutral ? ['lord', ''] : ['foe', 'foe'];
+    return '<h3><span class="dot" style="background:' + f.color + '"></span>' + nm(p) + (cap ? ' ★' : '') + ' <small>· ' + nm(f) + '</small><span class="rel ' + rel[1] + '">' + t(rel[0]) + '</span></h3>' +
       '<div class="meta">' + t('troops', num(st.troops)) + (st.owner === s.player ? t('canMarch', num(game.maxSend(id))) : '') + ' · ' + t('income', p.income) + '<br>' +
-      esc(W.tx(game.terrain[p.terrain || 'plain'].name)) + (cap ? t('capital') : '') + ' · ' + t('defence', (game.defMult(id) * game.rules.homeGround).toFixed(2)) + (gens ? '<br>' + gens : '') + '</div>';
+      esc(W.tx(game.terrain[p.terrain || 'plain'].name)) + (cap ? t('capital') : '') + ' · ' + t('defence', (game.defMult(id) * game.rules.homeGround).toFixed(2)) + '</div>' + gens;
   }
+  function gbio(g) { const d = (scn.generals || [])[game.s.gens.indexOf(g)]; return d && d.bio ? d.bio : ''; }
+  function genLine(g, where) {
+    const b = gbio(g);
+    return '<p class="gen"><b>' + nm(g) + '</b> <em>' + t('gen', stars(g.atk), stars(g.def)) + '</em>' + (where ? ' <small>· ' + t('atPlace', nm(game.P[g.at])) + '</small>' : '') + (b ? '<br><small>' + fill(b, scn) + '</small>' : '') + '</p>';
+  }
+  function sideCard(fid, full) {
+    const f = game.F[fid], st = game.s.fac[fid], gens = game.s.gens.filter(g => g.alive && g.fac === fid);
+    return '<div class="side" style="--c:' + f.color + '"><b>' + nm(f) + '</b>' + (f.ruler ? ' <small>· ' + t('rulerIs', esc(W.nm(f.ruler))) + '</small>' : '') + (fid === game.s.player ? '<span class="rel mine">' + t('you') + '</span>' : '') +
+      '<br><small>' + t('holds', game.owned(fid).length, num(game.troops(fid))) + (st.capital ? ' · ' + t('capAt', nm(game.P[st.capital])) : '') + '</small>' +
+      (f.about ? '<p>' + esc(W.tx(f.about)) + '</p>' : '') + (full ? (gens.length ? gens.map(g => genLine(g, true)).join('') : '<p><small>' + t('noGens') + '</small></p>') : '') + '</div>';
+  }
+  function legend() {
+    const s = game.s;
+    $('legend').innerHTML = scn.factions.map(f => '<button data-act="side" data-v="' + f.id + '" class="' + (f.id === s.player ? 'me' : '') + (s.fac[f.id].alive ? '' : ' dead') + '"><i style="background:' + f.color + '"></i>' + nm(f) + ' <b>' + game.owned(f.id).length + '</b></button>').join('');
+  }
+  function brief(first) {
+    const s = game.s, me = s.player, f = game.F[me], others = scn.factions.filter(x => x.id !== me).map(x => sideCard(x.id, false)).join('');
+    modal('<h2>' + esc(game.date(0)) + ' · ' + t('brief') + '</h2>' + (scn.story ? '<p>' + fill(scn.story, scn) + '</p>' : '') +
+      '<h4>' + t('you') + '</h4><div class="side" style="--c:' + f.color + '"><b>' + nm(f) + '</b> <small>· ' + t('holds', game.owned(me).length, num(game.troops(me))) + '</small>' + (f.intro ? '<p>' + fill(f.intro, scn) + '</p>' : '') + '</div>' +
+      '<h4>' + t('others') + '</h4>' + others +
+      '<h4>' + t('yourGens') + '</h4>' + (s.gens.filter(g => g.alive && g.fac === me).map(g => genLine(g, true)).join('') || '<p><small>' + t('noGens') + '</small></p>') +
+      '<div class="row" style="margin-top:14px"><button class="btn gold" data-act="' + (first ? 'help' : 'close') + '">' + t(first ? 'how' : 'ok') + '</button>' + (first ? '<button class="btn plain" data-act="close">' + t('start') + '</button>' : '') + '</div>');
+  }
+  function who() { modal('<h2>' + t('who') + '</h2>' + scn.factions.map(f => sideCard(f.id, true)).join('') + '<button class="btn gold" data-act="close">' + t('ok') + '</button>'); }
   function refresh() {
     if (!game) return;
+    legend();
     const s = game.s, me = s.player, F = s.fac[me];
-    $('tDate').innerHTML = '<span class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:' + game.F[me].color + '"></span>' + game.date();
-    $('tGold').textContent = '💰 ' + F.gold + ' (+' + game.income(me) + ')';
-    $('tArmy').textContent = '⚔ ' + game.troops(me) + '/' + game.supply(me);
+    $('tDate').innerHTML = '<span class="dot" style="background:' + game.F[me].color + '"></span>' + esc(game.date());
+    $('tGold').innerHTML = F.gold + ' <small>+' + game.income(me) + '</small>';
+    $('tArmy').innerHTML = game.troops(me) + '<small>/' + game.supply(me) + '</small>';
     $('endBtn').disabled = !!s.over;
     let h = '';
-    if (s.over) h = '<h3>' + t(s.over.won ? 'victory' : 'defeat') + '</h3><div class="meta">' + esc(game.text(s.over.m)) + '</div><div class="row"><button class="gold" data-act="again">' + t('again') + '</button><button class="plain" data-act="home">' + t('wars') + '</button></div>';
+    if (s.over) h = '<h3>' + t(s.over.won ? 'victory' : 'defeat') + '</h3><div class="meta">' + esc(game.text(s.over.m)) + '</div><div class="row"><button class="btn gold" data-act="again">' + t('again') + '</button><button class="btn plain" data-act="home">' + t('wars') + '</button></div>';
     else if (!sel) h = '<h3>' + nm(game.F[me]) + '</h3><p class="hint">' + t('hintNone') + '</p>';
     else if (target) {
       const foe = s.prov[target].owner !== me, max = game.maxSend(sel); sendN = Math.max(1, Math.min(sendN, max));
       h = '<h3>' + nm(game.P[sel]) + ' → ' + nm(game.P[target]) + '</h3><div class="meta">' + t('send', num(sendN), num(max)) +
         (foe ? t('against', num(s.prov[target].troops)) + ' · <span class="odds" id="odds"></span>' : '') +
         '<input type="range" id="slider" min="1" max="' + max + '" value="' + sendN + '"></div>' +
-        '<div class="row"><button class="' + (foe ? 'red' : 'gold') + '" data-act="go">' + t(foe ? 'attack' : 'march') + '</button><button class="plain" data-act="cancel">' + t('cancel') + '</button></div>';
+        '<div class="row"><button class="btn ' + (foe ? 'red' : 'gold') + '" data-act="go">' + t(foe ? 'attack' : 'march') + '</button><button class="btn plain" data-act="cancel">' + t('cancel') + '</button></div>';
     } else {
       h = provInfo(sel);
       if (s.prov[sel].owner === me) {
         const m = game.recruitMax(me), c = game.rules.recruitCost;
-        h += '<div class="row"><button data-act="rec" data-v="1"' + (m < 1 ? ' disabled' : '') + '>' + t('raise1', c) + '</button>' +
-          '<button data-act="rec" data-v="5"' + (m < 5 ? ' disabled' : '') + '>' + t('raise5', c * 5) + '</button></div>' +
+        h += '<div class="row"><button class="btn" data-act="rec" data-v="1"' + (m < 1 ? ' disabled' : '') + '>' + t('raise1', c) + '</button>' +
+          '<button class="btn" data-act="rec" data-v="5"' + (m < 5 ? ' disabled' : '') + '>' + t('raise5', c * 5) + '</button></div>' +
           '<p class="hint">' + t(game.maxSend(sel) > 0 ? 'hintGo' : 'hintSpent') + (m < 1 ? t(F.gold < c ? 'noGold' : 'noFood') : '') + '</p>';
       }
     }
@@ -277,18 +307,18 @@
   function toast(x) { const e = $('toast'); e.textContent = x; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2800); }
   function modal(html) { $('box').innerHTML = html; $('modal').classList.add('on'); }
   function help() {
-    modal('<h2>' + t('how') + '</h2><ul><li>' + t('h1', Math.ceil(game.ids.length * game.rules.winShare), game.ids.length) + '</li><li>' + t('h2') + '</li><li>' + t('h3') + '</li><li>' + t('h4') + '</li><li>' + t('h5') + '</li></ul><button class="gold" data-act="close">' + t('start') + '</button>');
+    modal('<h2>' + t('how') + '</h2><ul><li>' + t('h1', Math.ceil(game.ids.length * game.rules.winShare), game.ids.length) + '</li><li>' + t('h2') + '</li><li>' + t('h3') + '</li><li>' + t('h4') + '</li><li>' + t('h5') + '</li></ul><button class="btn gold" data-act="close">' + t('start') + '</button>');
   }
   function menu() {
     const n = nameSeg();
-    modal('<h2>' + nm(scn) + '</h2><p>' + t('language') + '</p><div style="margin-bottom:10px">' + uiSeg() + '</div>' + (n ? '<p>' + t('names') + '</p><div style="margin-bottom:10px">' + n + '</div>' : '') +
-      (W.Map3D && window.THREE ? '<p>' + t('map') + '</p><div style="margin-bottom:12px">' + seg('view', [['3d', t('v3')], ['2d', t('v2')]], is3d() ? '3d' : '2d') + '</div>' : '') +
-      '<div class="row"><button data-act="help">' + t('how') + '</button><button data-act="log">' + t('chronicle') + '</button><button data-act="fit">' + t('whole') + '</button></div>' +
-      '<div class="row" style="margin-top:8px"><button class="plain" data-act="again">' + t('over') + '</button><button class="plain" data-act="home">' + t('wars') + '</button><button class="gold" data-act="close">' + t('back') + '</button></div>');
+    modal('<h2>' + nm(scn) + '</h2><h4>' + t('language') + '</h4><div>' + uiSeg() + '</div>' + (n ? '<h4>' + t('names') + '</h4><div>' + n + '</div>' : '') +
+      (W.Map3D && window.THREE ? '<h4>' + t('map') + '</h4><div>' + seg('view', [['3d', t('v3')], ['2d', t('v2')]], is3d() ? '3d' : '2d') + '</div>' : '') +
+      '<div class="row" style="margin-top:16px"><button class="btn" data-act="brief">' + t('brief') + '</button><button class="btn" data-act="who">' + t('who') + '</button><button class="btn" data-act="help">' + t('how') + '</button><button class="btn" data-act="log">' + t('chronicle') + '</button><button class="btn" data-act="fit">' + t('whole') + '</button></div>' +
+      '<div class="row" style="margin-top:8px"><button class="btn plain" data-act="again">' + t('over') + '</button><button class="btn plain" data-act="home">' + t('wars') + '</button><button class="btn gold" data-act="close">' + t('back') + '</button></div>');
   }
   function chronicle(list, title) {
-    const rows = list.slice().reverse().map(e => '<li><span class="dot" style="display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;background:' + game.F[e.f].color + '"></span>' + (title ? '' : '<small>' + game.date(e.t) + ':</small> ') + esc(game.text(e.m)) + '</li>').join('');
-    modal('<h2>' + (title || t('chronicle')) + '</h2>' + (rows ? '<ul style="list-style:none;padding-left:0">' + rows + '</ul>' : '<p>' + t('quiet') + '</p>') + '<button class="gold" data-act="close">' + t('ok') + '</button>');
+    const rows = list.slice().reverse().map(e => '<li><span class="dot" style="background:' + game.F[e.f].color + '"></span>' + (title ? '' : '<small>' + game.date(e.t) + ':</small> ') + esc(game.text(e.m)) + '</li>').join('');
+    modal('<h2>' + (title || t('chronicle')) + '</h2>' + (rows ? '<ul style="list-style:none;padding-left:0">' + rows + '</ul>' : '<p>' + t('quiet') + '</p>') + '<button class="btn gold" data-act="close">' + t('ok') + '</button>');
   }
 
   /* ---------- buttons ---------- */
@@ -299,13 +329,16 @@
     else if (a === 'home') { $('modal').classList.remove('on'); home(); }
     else if (a === 'ui') { W.ui = v; store.set('ui', v); words(); if (game) { menu(); refresh(); } else if (scn) setup(scn.id); else home(); }
     else if (a === 'lang') { W.lang = v; store.set('lang:' + scn.id, v); if (game) { menu(); refresh(); } else setup(scn.id); }
-    else if (a === 'view') { want3d = v === '3d'; store.set('view', v); if (want3d && !m3) { m3 = new W.Map3D($('map3'), scn); if (!m3.ok) m3 = null; } resize(); fit(false); refresh(); menu(); }
+    else if (a === 'view') { want3d = v === '3d'; store.set('view', v); if (want3d && !m3) { m3 = new W.Map3D($('map3'), $('labels'), scn); if (!m3.ok) m3 = null; } resize(); fit(false); refresh(); menu(); }
     else if (a === 'start') { store.del('save:' + scn.id); start(v); save(); }
     else if (a === 'continue') { const sv = store.get('save:' + scn.id); start(sv.player, sv); }
     else if (a === 'again') { $('modal').classList.remove('on'); store.del('save:' + scn.id); setup(scn.id); }
     else if (a === 'close') $('modal').classList.remove('on');
     else if (a === 'menu') menu();
     else if (a === 'help') help();
+    else if (a === 'brief') brief(false);
+    else if (a === 'who') who();
+    else if (a === 'side') modal('<h2>' + nm(game.F[v]) + '</h2>' + sideCard(v, true) + '<button class="btn gold" data-act="close">' + t('ok') + '</button>');
     else if (a === 'log') chronicle(game.s.log.slice(-60));
     else if (a === 'fit') { $('modal').classList.remove('on'); fit(false); draw(); }
     else if (a === 'cancel') { target = null; refresh(); }

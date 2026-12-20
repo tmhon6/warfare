@@ -16,6 +16,8 @@ Play it at https://tmhon6.github.io/warfare/. It is listed on the games start pa
 - `engine/map3d.js`: the 3D map (mountains, rivers, a tower for each province). It uses three.js, kept in `lib/`.
 - `scenarios/`: one file per war.
 
+The look follows Hollow Island: a dusk palette with lamp gold, Cinzel and Alegreya Sans (with Noto Serif KR and Noto Sans KR for Korean) loaded from Google Fonts, soft shadows and rim light.
+
 There is no build step. The files are served as they are by GitHub Pages.
 
 ## Adding a war
