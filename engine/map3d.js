@@ -243,7 +243,7 @@
     const T = this.T, v = new T.Vector3(); this.place();
     const k = Math.max(this.w > 700 ? 0.9 : 0.66, Math.min(1.3, 640 / this.d)), reach = Math.max(30, 26 * k);
     let hit = null, best = 1e9;
-    (this.rects || []).forEach(q => { if (sx > q.x - 6 && sx < q.x + q.w + 6 && sy > q.y - 6 && sy < q.y + q.h + 6) hit = q.id; });   // a tap on a label picks that label; the last drawn is on top
+    (this.rects || []).forEach(q => { if (sx > q.x - 4 && sx < q.x + q.w + 4 && sy > q.y - 3 && sy < q.y + q.h + 2) hit = q.id; });   // a tap on a label picks that label; the last drawn is on top
     if (hit) return hit;
     this.scn.provinces.forEach(p => {
       const t = this.town[p.id], y0 = t.g.position.y;
