@@ -28,7 +28,7 @@
     h5: 'Troops march once a season. Press <b>End turn</b> and the other kingdoms move.',
     chronicle: 'Chronicle', whole: 'See whole map', over: 'Start over', back: 'Back to the map', map: 'Map', v3: '3D', v2: 'Flat',
     happened: 'What happened in $1', quiet: 'A quiet season. Nothing changed hands.', ok: 'Continue',
-    hDate: 'Season', hGold: 'Gold', hArmy: 'Army', brief: 'The situation', you: 'You', others: 'The others', yourGens: 'Your generals', who: 'Who is who',
+    hSide: 'You are', youTag: 'YOU', youAre: 'You are $1, led by $2. Your lands and towns are this colour.', hDate: 'Season', hGold: 'Gold', hArmy: 'Army', brief: 'The situation', you: 'You', others: 'The others', yourGens: 'Your generals', who: 'Who is who',
     holds: '$1 provinces · $2 troops', capAt: 'Capital: $1', rulerIs: 'Ruler: $1', mine: 'Yours', foe: 'Rival', lord: 'Local lord', atPlace: 'at $1', noGens: 'No generals left.',
     foot: '© 2026 TM Hong. All rights reserved. Free to play for personal use.'
   });
@@ -53,7 +53,7 @@
     h5: '병사는 한 계절에 한 번 움직입니다. <b>턴 종료</b>를 누르면 다른 나라들이 움직입니다.',
     chronicle: '연대기', whole: '지도 전체 보기', over: '처음부터', back: '지도로 돌아가기', map: '지도', v3: '3D', v2: '평면',
     happened: '$1에 일어난 일', quiet: '조용한 계절이었습니다. 주인이 바뀐 땅이 없습니다.', ok: '계속',
-    hDate: '계절', hGold: '금', hArmy: '병력', brief: '상황', you: '당신', others: '다른 세력', yourGens: '당신의 장수들', who: '인물',
+    hSide: '당신', youTag: '나', youAre: '당신은 $1의 $2입니다. 이 색이 당신의 땅과 성입니다.', hDate: '계절', hGold: '금', hArmy: '병력', brief: '상황', you: '당신', others: '다른 세력', yourGens: '당신의 장수들', who: '인물',
     holds: '영토 $1곳 · 병력 $2', capAt: '수도: $1', rulerIs: '군주: $1', mine: '내 영토', foe: '경쟁국', lord: '지방 호족', atPlace: '$1', noGens: '남은 장수가 없습니다.',
     foot: '© 2026 TM Hong. 모든 권리 보유. 개인적인 용도로 자유롭게 즐기세요.'
   });
@@ -206,19 +206,19 @@
   function showMarch(ev) { if (ev && is3d()) { m3.flash(ev, ev.kind === 'move' ? '#ffffff' : game.F[ev.att].color); return; } if (ev) { flash = { from: ev.from, to: ev.to, t0: performance.now(), color: ev.kind === 'move' ? '#ffffff' : game.F[ev.att].color }; draw(); } }
 
   /* ---------- touch: drag to move the map, pinch to zoom, tap to choose ---------- */
-  const cv0 = $('wrap'), pts = new Map(); let moved = 0, pinch = 0;
-  cv0.addEventListener('pointerdown', e => { if (e.target.tagName !== 'CANVAS') return; cv0.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 1) moved = 0; pinch = 0; });
+  const cv0 = $('wrap'), pts = new Map(), SLOP = 14; let moved = 0, pinch = 0, sx0 = 0, sy0 = 0;   // SLOP: how far a finger may wobble and still count as a tap
+  cv0.addEventListener('pointerdown', e => { if (e.target.tagName !== 'CANVAS') return; cv0.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 1) { moved = 0; sx0 = e.clientX; sy0 = e.clientY; } pinch = 0; });
   cv0.addEventListener('pointermove', e => {
     const p = pts.get(e.pointerId); if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-    if (pts.size === 1) { moved += Math.abs(dx) + Math.abs(dy); if (moved > 8) { if (is3d()) m3.pan(dx, dy); else { view.x += dx; view.y += dy; clamp(); draw(); } } }
+    if (pts.size === 1) { const was = moved; moved = Math.max(moved, Math.hypot(e.clientX - sx0, e.clientY - sy0)); if (moved > SLOP) { const jx = was <= SLOP ? e.clientX - sx0 : dx, jy = was <= SLOP ? e.clientY - sy0 : dy; if (is3d()) m3.pan(jx, jy); else { view.x += jx; view.y += jy; clamp(); draw(); } } }
     else if (pts.size === 2) {
       const a = [...pts.values()], d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), r = cv0.getBoundingClientRect();
       if (pinch) zoom(d / pinch, (a[0].x + a[1].x) / 2 - r.left, (a[0].y + a[1].y) / 2 - r.top);
       pinch = d; moved = 99;
     }
   });
-  function up(e) { const had = pts.has(e.pointerId); pts.delete(e.pointerId); pinch = 0; if (had && e.type === 'pointerup' && moved <= 8 && !pts.size) { const r = cv0.getBoundingClientRect(); tap(e.clientX - r.left, e.clientY - r.top); } }
+  function up(e) { const had = pts.has(e.pointerId); pts.delete(e.pointerId); pinch = 0; if (had && e.type === 'pointerup' && moved <= SLOP && !pts.size) { const r = cv0.getBoundingClientRect(); tap(e.clientX - r.left, e.clientY - r.top); } }
   cv0.addEventListener('pointerup', up); cv0.addEventListener('pointercancel', up);
   cv0.addEventListener('wheel', e => { e.preventDefault(); const r = cv0.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
   function zoom(f, cx, cy) { if (is3d()) { m3.zoom(f); return; } const k0 = view.k; view.k = Math.max(minK, Math.min(2.4, k0 * f)); const r = view.k / k0; view.x = cx - (cx - view.x) * r; view.y = cy - (cy - view.y) * r; clamp(); draw(); }
@@ -226,7 +226,7 @@
     if (!game) return;
     let hit = null;
     if (is3d()) hit = m3.pick(sx, sy);
-    else { const mx = (sx - view.x) / view.k, my = (sy - view.y) / view.k, lim = Math.max(34, 30 / view.k); let best = lim * lim;
+    else { const mx = (sx - view.x) / view.k, my = (sy - view.y) / view.k, lim = Math.max(40, 34 / view.k); let best = lim * lim;
       scn.provinces.forEach(p => { const q = (p.x - mx) * (p.x - mx) + (p.y - my) * (p.y - my); if (q < best) { best = q; hit = p.id; } }); }
     const s = game.s;
     if (hit && sel && hit !== sel && !s.over && s.prov[sel].owner === s.player && game.maxSend(sel) > 0 && game.adj[sel].indexOf(hit) >= 0) { target = hit; sendN = game.maxSend(sel); }
@@ -258,7 +258,7 @@
   }
   function legend() {
     const s = game.s;
-    $('legend').innerHTML = scn.factions.map(f => '<button data-act="side" data-v="' + f.id + '" class="' + (f.id === s.player ? 'me' : '') + (s.fac[f.id].alive ? '' : ' dead') + '"><i style="background:' + f.color + '"></i>' + nm(f) + ' <b>' + game.owned(f.id).length + '</b></button>').join('');
+    $('legend').innerHTML = scn.factions.slice().sort((a, b) => (b.id === s.player) - (a.id === s.player)).map(f => '<button data-act="side" data-v="' + f.id + '" data-me="' + t('youTag') + '" class="' + (f.id === s.player ? 'me' : '') + (s.fac[f.id].alive ? '' : ' dead') + '"><i style="background:' + f.color + '"></i>' + nm(f) + ' <b>' + game.owned(f.id).length + '</b></button>').join('');
   }
   function brief(first) {
     const s = game.s, me = s.player, f = game.F[me], others = scn.factions.filter(x => x.id !== me).map(x => sideCard(x.id, false)).join('');
@@ -273,13 +273,14 @@
     if (!game) return;
     legend();
     const s = game.s, me = s.player, F = s.fac[me];
-    $('tDate').innerHTML = '<span class="dot" style="background:' + game.F[me].color + '"></span>' + esc(game.date());
+    $('tMe').textContent = W.nm(game.F[me]); $('tSide').style.setProperty('--c', game.F[me].color); $('tSide').dataset.act = 'side'; $('tSide').dataset.v = me;
+    $('tDate').textContent = game.date();
     $('tGold').innerHTML = F.gold + ' <small>+' + game.income(me) + '</small>';
     $('tArmy').innerHTML = game.troops(me) + '<small>/' + game.supply(me) + '</small>';
     $('endBtn').disabled = !!s.over;
     let h = '';
     if (s.over) h = '<h3>' + t(s.over.won ? 'victory' : 'defeat') + '</h3><div class="meta">' + esc(game.text(s.over.m)) + '</div><div class="row"><button class="btn gold" data-act="again">' + t('again') + '</button><button class="btn plain" data-act="home">' + t('wars') + '</button></div>';
-    else if (!sel) h = '<h3>' + nm(game.F[me]) + '</h3><p class="hint">' + t('hintNone') + '</p>';
+    else if (!sel) h = '<h3><span class="dot" style="background:' + game.F[me].color + '"></span>' + nm(game.F[me]) + '<span class="rel mine">' + t('you') + '</span></h3><div class="meta">' + t('youAre', nm(game.F[me]), esc(W.nm(game.F[me].ruler))) + '</div><p class="hint">' + t('hintNone') + '</p>';
     else if (target) {
       const foe = s.prov[target].owner !== me, max = game.maxSend(sel); sendN = Math.max(1, Math.min(sendN, max));
       h = '<h3>' + nm(game.P[sel]) + ' → ' + nm(game.P[target]) + '</h3><div class="meta">' + t('send', num(sendN), num(max)) +

@@ -239,15 +239,21 @@
   M.fitAll = function () { this.focus(this.scn.map.w / 2, this.scn.map.h / 2 + 55, this.maxD); };
   M.pan = function (dx, dy) { const u = 2 * this.d * Math.tan(FOV * Math.PI / 360) / this.h; this.tx -= dx * u; this.tz -= dy * u / Math.sin(PITCH); this.draw(); };
   M.zoom = function (f) { this.d /= f; this.draw(); };
-  M.pick = function (sx, sy) {                        // which province is under a tap
-    const T = this.T; this.place();
-    const v = new T.Vector3(sx / this.w * 2 - 1, -(sy / this.h) * 2 + 1, 0.5).unproject(this.cam).sub(this.cam.position).normalize();
+  M.pick = function (sx, sy) {                        // which province is under a tap: measured on the screen, from the town's foot up to its label
+    const T = this.T, v = new T.Vector3(); this.place();
+    const k = Math.max(this.w > 700 ? 0.9 : 0.66, Math.min(1.3, 640 / this.d)), reach = Math.max(30, 26 * k);
     let hit = null, best = 1e9;
-    this.scn.provinces.forEach(p => {                 // nearest town to the line of sight, measured at the tower's middle
-      const y = this.at(p.x, p.y) + 14, t = (y - this.cam.position.y) / v.y, x = this.cam.position.x + v.x * t, z = this.cam.position.z + v.z * t, q = Math.hypot(p.x - x, p.y - z);
+    (this.rects || []).forEach(q => { if (sx > q.x - 6 && sx < q.x + q.w + 6 && sy > q.y - 6 && sy < q.y + q.h + 6) hit = q.id; });   // a tap on a label picks that label; the last drawn is on top
+    if (hit) return hit;
+    this.scn.provinces.forEach(p => {
+      const t = this.town[p.id], y0 = t.g.position.y;
+      v.set(p.x, y0, p.y).project(this.cam); if (v.z > 1) return; const ax = (v.x + 1) / 2 * this.w, ay = (1 - v.y) / 2 * this.h;
+      v.set(p.x, y0 + t.top, p.y).project(this.cam); const bx = (v.x + 1) / 2 * this.w, by = (1 - v.y) / 2 * this.h - 22 * k;   // top of the troop badge
+      const dx = bx - ax, dy = by - ay, u = Math.max(0, Math.min(1, ((sx - ax) * dx + (sy - ay) * dy) / (dx * dx + dy * dy || 1)));
+      const q = Math.hypot((sx - ax - u * dx) * 0.8, sy - ay - u * dy);     // a little wider than tall, like the label
       if (q < best) { best = q; hit = p.id; }
     });
-    return best < Math.max(34, this.d * 0.055) ? hit : null;
+    return best < reach ? hit : null;
   };
   M.flash = function (ev, color) {                    // an army on the march
     const T = this.T; if (!this.ball) { this.ball = new T.Mesh(new T.SphereGeometry(6, 14, 10), new T.MeshBasicMaterial()); this.scene.add(this.ball); }
@@ -260,16 +266,17 @@
     const disp = css.getPropertyValue('--display') || 'Georgia,serif', body = css.getPropertyValue('--body') || 'sans-serif';
     const list = this.scn.provinces.map(p => { const t = this.town[p.id]; v.set(p.x, t.g.position.y + t.top, p.y).project(this.cam); return { p: p, x: (v.x + 1) / 2 * this.w, y: (1 - v.y) / 2 * this.h, z: v.z }; })
       .filter(o => o.z < 1 && o.x > -60 && o.x < this.w + 60 && o.y > -40 && o.y < this.h + 60).sort((a, b) => b.z - a.z);
-    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; this.rects = [];
     list.forEach(o => {
       const p = o.p, st = s.prov[p.id], f = game.F[st.owner], cap = s.fac[st.owner].capital === p.id, txt = (cap ? '★ ' : '') + st.troops, bh = 21 * k;
       c.font = '900 ' + 14.5 * k + 'px ' + disp; const bw = Math.max(bh * 1.5, c.measureText(txt).width + 15 * k), x = o.x - bw / 2, y = o.y - bh;
       c.beginPath(); if (c.roundRect) c.roundRect(x, y, bw, bh, bh / 2); else c.rect(x, y, bw, bh);
       c.fillStyle = f.color; c.shadowColor = 'rgba(8,6,16,.55)'; c.shadowBlur = 6 * k; c.shadowOffsetY = 2 * k; c.fill(); c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
-      c.lineWidth = (cap || p.id === this.sel ? 2.4 : 1.6) * k; c.strokeStyle = p.id === this.sel || cap ? '#f5c451' : '#0c0914'; c.stroke();
+      const mine = st.owner === me; c.lineWidth = (p.id === this.sel ? 3.4 : mine ? 2.4 : 1.4) * k; c.strokeStyle = p.id === this.sel ? '#ffffff' : mine ? '#f5c451' : '#0c0914'; c.stroke();   // your own towns wear a gold rim
       c.fillStyle = '#fff'; c.fillText(txt, o.x, y + bh / 2 + 0.5 * k);
       if (st.owner === me && game.maxSend(p.id) > 0 && !s.over) { c.beginPath(); c.arc(x + bw - 1 * k, y + 1 * k, 4.2 * k, 0, 7); c.fillStyle = '#f5c451'; c.fill(); c.lineWidth = 1.2 * k; c.strokeStyle = '#0c0914'; c.stroke(); }
       const name = W.nm(p); c.font = '700 ' + 12.5 * k + 'px ' + disp + ',' + body; c.lineWidth = 3.4 * k; c.strokeStyle = 'rgba(12,9,20,.92)'; c.strokeText(name, o.x, o.y + 9 * k); c.fillStyle = '#f6efdc'; c.fillText(name, o.x, o.y + 9 * k);
+      const nw = Math.max(bw, c.measureText(name).width); this.rects.push({ id: p.id, x: o.x - nw / 2, y: y, w: nw, h: bh + 17 * k });
     });
   };
   M.draw = function () {
