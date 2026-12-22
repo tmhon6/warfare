@@ -1131,3 +1131,9 @@ dialog#bookReader[open]>header .tongueKey[lang=zh-Hant]{font:700 18px/1 "Noto Se
 #box .guileIntro li b{display:block;color:#f8d79e}
 
 /* the breath bar over the duel buttons */
+
+/* Why an attack cannot be made, and what to do instead. */
+#panel .noWay{margin:8px 0;padding:10px 12px;border:1px solid #d08a5a;border-radius:7px;background:#33211a;color:#fbe9d6}
+#panel .noWay b{display:block;font:600 16px/1.25 var(--body);color:#ffc894}
+#panel .noWay p{margin:4px 0 0;font:400 15px/1.45 var(--body);color:#fbe9d6}
+#panel .noWay .btn{margin:9px 0 0;width:100%;justify-content:center}
