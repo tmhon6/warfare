@@ -374,7 +374,7 @@
       lead.forEach(g => { g.at = to; });
       return { kind: 'move', from: from, to: to, n: n, att: f };
     }
-    if (opts && opts.fight) return { kind: 'battle', b: this.fight(from, to, n) };
+    if (opts && opts.fight) return { kind: 'battle', b: Object.assign(this.fight(from, to, n), { full: true }) };
     if (opts?.field && f === s.player) {
       const b=this.fight(from,to,n);
       // The contest has its own troop counters. The board is untouched until one assault is settled.
@@ -391,7 +391,9 @@
         this.maxSend(b.from)<b.n || this.pact(b.att,b.def)) return null;
     b.settled=true;
     const won = !skip && !b.withdrew && b.over==='win';
-    const ev = this.assault(b.from,b.to,b.n,won);
+    // Leaving for the map rolls the map odds. A battle fought to the end decides the city by itself:
+    // the attackers still standing march in, or fall back to where they came from.
+    const ev = skip ? this.assault(b.from,b.to,b.n,false) : this.settle(b.from,b.to,b.n,won,b.A,won?b.D*.7:b.D);
     ev.trap=b.log?.find(r=>r.lure)?.lure;
     ev.field = won ? 'won' : skip ? 'skipped' : 'lost';
     ev.reward = won && ev.kind==='win' ? fieldGold : 0;
@@ -469,6 +471,9 @@
      Each round both sides pick a tactic. Charge beats flank, flank beats hold, hold beats charge. Fire is a special, once a battle.
      Generals' skills tilt it: charge, wall (hold), ambush (flank), fire, insight (reads the enemy), duel, rally, swift. */
   const BEATS = { charge: 'flank', flank: 'hold', hold: 'charge' };
+  // A full battle goes on after the duel: its winner's army fights with more heart (duelHeart).
+  const duelHeart = W.duelHeart = 1.25, engaged = b => b.duel.won === 'tie' || !!b.melee;
+  G.afterDuel = function (b) { const w = b.duel.won; if (w === 'A' || w === 'D') { b.melee = true; b['mod' + w] *= duelHeart; } return b; };
   G.has = function (list, skill) { return list.some(i => { const g = this.s.gens[i]; return g.alive && (g.skills || []).indexOf(skill) >= 0; }); };
   G.fight = function (from, to, n) {
     const s = this.s, A = s.prov[from], D = s.prov[to], f = A.owner, df = D.owner, ix = g => s.gens.indexOf(g);
@@ -525,26 +530,26 @@
     if(!remaining || Math.abs(diff)>remaining){
       d.won=diff>0?'A':diff<0?'D':'tie';
       b.log.push({duel:d});
-      if(d.won!=='tie')b.over=d.won==='A'?'win':'lose';
+      if(d.won!=='tie'){ if(b.full)this.afterDuel(b); else b.over=d.won==='A'?'win':'lose'; }
     }else d.intent=this.duelIntent();
     return pass;
   };
   // Ranged fire attrits a formation until the infantry engage. Cover and
   // friendly troops in the line of fire reduce a volley after the advance.
   G.volleyHit = function (b,side,open) {
-    if(b.over||b.duel.won!=='tie')return 0;
+    if(b.over||!engaged(b))return 0;
     const other=side==='A'?'D':'A';
     const loss=Math.min(b[other]*.24,b[side]*(open?.104:.053));
     b[other]-=loss;return loss;
   };
   G.round = function (b, mine, drums) {                       // the player's tactic against the computer's; either side may be the player
-    if (b.over || b.duel.won!=='tie') return b; const s = this.s, pA = b.att === s.player; let tA = pA ? mine : b.aiNext, tD = pA ? b.aiNext : mine;
+    if (b.over || !engaged(b)) return b; const s = this.s, pA = b.att === s.player; let tA = pA ? mine : b.aiNext, tD = pA ? b.aiNext : mine;
     const foe = pA ? b.gD : b.gA;                      // a commander with insight sometimes answers what he sees coming
     if (!b.lure && !b.peek && this.has(foe, 'insight') && mine !== 'fire' && this.rnd() < 0.4) { const counter = Object.keys(BEATS).find(k => BEATS[k] === mine); if (pA) tD = counter; else tA = counter; }
     return this.clash(b, tA, tD, drums && !b.drums);
   };
   G.clash = function (b, tA, tD, drums) {
-    if (b.over || b.duel.won!=='tie') return b;
+    if (b.over || !engaged(b)) return b;
     const p = this.power(b), r = p.a / p.d, luck = () => 0.9 + 0.2 * this.rnd(); let dealA = 1, dealD = 1, lossA, lossD; b.round++;
     if (tA === 'fire') b.fireA = false; if (tD === 'fire') b.fireD = false;
     if (tA !== 'fire' && tD !== 'fire') { if (BEATS[tA] === tD) { dealA = 1.6; dealD = 0.5; } else if (BEATS[tD] === tA) { dealA = 0.5; dealD = 1.6; } }
@@ -593,7 +598,7 @@
     if(b.campaignField)return this.finishField(b);
     if (!b.over || b.settled) return null;
     b.settled=true;
-    const single=b.duel.won==='A'||b.duel.won==='D';
+    const single=!b.melee&&(b.duel.won==='A'||b.duel.won==='D');
     const left=b.over==='win'&&!single ? b.D*(b.yield?.95:.7) : b.D;
     return this.settle(b.from,b.to,b.n,b.over==='win',b.A,left);
   };

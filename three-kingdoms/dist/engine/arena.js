@@ -11,7 +11,7 @@
    followCam:['Follow','따라가기'],onFoot:['Dismount','내리기'],rideHorse:['Mount','말 타기'],
    runHelp:['Move with WASD, arrows or the stick. Drag to look. Hide behind a wagon or your guards.','방향키나 스틱으로 이동하고 화면을 끌어 둘러보세요. 수레나 아군 뒤에 숨을 수 있습니다.'],
    mobileHelp:['Move with the stick. Drag to look. Hide behind carts or guards.','스틱으로 이동하고 화면을 끌어 보세요. 수레나 아군 뒤에 숨으세요.'],
-   first3:['First to 3','3점 선승'],blocks:['Blocks $1/3','막기 $1/3'],readyRun:['Move to begin','움직이면 시작'],
+   first3:['First to 3','3점 선승'],duelUp:['Duel won! Your army takes heart · +25%','일기토 승리! 아군의 사기가 오릅니다 · 전력 +25%'],duelDown:['Duel lost. The enemy takes heart · +25%','일기토 패배. 적군의 사기가 오릅니다 · 전력 +25%'],blocks:['Blocks $1/3','막기 $1/3'],readyRun:['Move to begin','움직이면 시작'],
    closeIn:['Move within spear reach','공격 거리까지 접근'],nearby:['In reach','공격 가능'],enemySwing:['Block or dodge!','막거나 피하세요!'],
    screen:['Behind your guards','아군 엄호'],inCover:['In cover','은폐 중'],dodge:['Dodge','회피'],guard:['Block','막기'],
    safe:['Evaded','피했습니다'],justBlocked:['Blocked','막았습니다'],recoil:['Strike now','지금 공격하세요'],touch:['Touch','득점'],
@@ -317,7 +317,11 @@
   lockSpears(){
    const {p,q}=this;
    const n=this.clashes++,gate=this.c.b.plan==='gate',duration=(n?1.84:2.32)+(gate?.18:0);
-   const middle=n?.5:.535,width=(n?.31:.41)+(gate?.03:0);
+   const middle=n?.5:.535;let width=(n?.31:.41)+(gate?.03:0);
+   if(this.c.b.campaignField){
+     const g=this.c.game.s.gens,d=this.c.b.duel,mine=g[d.A],theirs=g[d.D];
+     width=Math.max(.13,Math.min(.36,(n?.2:.27)*(1+.07*((mine?mine.atk:2)-(theirs?theirs.def:2)))));
+   }
    this.bind={t:0,duration,lo:middle-width,hi:middle+width};
    this.gauge.hidden=false;
    this.gauge.style.setProperty('--left',(middle-width)*100+'%');
@@ -557,6 +561,7 @@
    if(parry){this.parries++;this.message('justBlocked');W.play('steel');}
    else{
     d.score[which]++;c.showScore();
+    if(c.b.campaignField)document.querySelector('#box [data-act=duelBack]')?.remove();
     if(this.escort){
      this.escort.style.setProperty('--distance',(d.score.A*50)+'%');
      this.escort.classList.toggle('pursued',which==='D');
@@ -613,13 +618,13 @@
      d.trial={n,best:this.best,moves:[...this.techniques].map(k=>this.names[k]),words:this.words};
     }
     b.log.push({duel:d});
-    if(d.won!=='tie')b.over=d.won==='A'?'win':'lose';
+    if(d.won!=='tie'&&!b.campaignField)b.over=d.won==='A'?'win':'lose';
     if(b.campaignField){
       this.ink.innerHTML=d.won==='tie'?'':W.campaign.face(c.game.s.gens[d[d.won]]);
       this.ink.hidden=!this.ink.firstChild;
     }
     this.inkTime=.9;this.inkSide=d.won==='D'?1:0;this.inkAttack=false;
-    this.message(d.won==='tie'?'closeDraw':d.won==='A'?'bWin':'bLose',1.1);
+    this.message(d.won==='tie'?'closeDraw':b.campaignField?(d.won==='A'?'duelUp':'duelDown'):d.won==='A'?'bWin':'bLose',1.1);
     c.showScore();
   }
   resolve(){
@@ -630,8 +635,13 @@
       if(b.duel.won==='tie')b.over='lose';
       c.finish();return;
     }
+    if(b.campaignField&&b.role==='both'){
+     // The duel only opens a campaign battle. Its winner's army takes heart, then both armies fight for the city.
+     c.game.afterDuel(b);b.plan=null;
+     document.querySelector('#box [data-act=duelBack]')?.remove();
+     c.arena=null;c.field.roam=null;c.deploy();return;
+    }
     if(b.duel.won==='tie'&&b.role==='both'){
-     if(b.campaignField)b.plan=null; // Free command after the duel, without story reinforcements.
      c.arena=null;c.field.roam=null;c.deploy();return;
     }
     if(b.duel.won==='tie'){

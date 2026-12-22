@@ -1245,13 +1245,13 @@
         el.setAttribute('aria-label',el.title);
       }
     }
-    $('ratio').textContent = campaign?t('base')+' '+campaign.chance(r)+'  →  '+t('onVictory')+' '+campaign.chance(r*W.fieldBoost):t('boost') + ' ×' + r.toFixed(2);
+    $('ratio').textContent = campaign?t('base')+' '+campaign.chance(r)+'  ·  '+t('onVictory'):t('boost') + ' ×' + r.toFixed(2);
     $('balance').style.width = 100*r/(1+r) + '%'; o.textContent = t(w[0]); o.style.color = w[1];
     if(campaign){
       o.textContent=t('chance');o.style.color='#ededeb';
       $('balance').style.width=100*W.captureChance(r)+'%';
-      $('balance').parentElement.style.setProperty('--winChance',100*W.captureChance(r*W.fieldBoost)+'%');
-      const alert=W.captureChance(r*W.fieldBoost)===0;
+      $('balance').parentElement.style.setProperty('--winChance',100*W.captureChance(r)+'%');
+      const alert=r<.3;   // too few even for a well-fought battle
       const row=$('panel').querySelector('.rewardInfo');
       row.firstChild.textContent=t(alert?'noChance':'fieldBonus')+' ';
       row.classList.toggle('alert',alert);
