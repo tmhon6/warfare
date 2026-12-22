@@ -290,6 +290,17 @@
         ball(CLOTH,skin,0,0,0,.058,.061,.062);
         for(let j=-1;j<3;j++)ball(CLOTH,skin,-.026,-.013,j*.022-.009,.041,.035,.013);
       }),
+      // A broad curved blade on a long shaft, for the generals who fight with one.
+      glaive:joint(({tube,ball,add})=>{
+        tube(CLOTH,wood,0,0,.3,.018,.023,2.3,7,PI/2);
+        const edge=new T.Shape();edge.moveTo(-.03,0);edge.lineTo(.05,.02);edge.quadraticCurveTo(.2,.26,.13,.66);edge.quadraticCurveTo(.03,.42,-.02,.4);edge.lineTo(-.075,.47);edge.lineTo(-.05,.3);edge.closePath();
+        const g=new T.ExtrudeGeometry(edge,{depth:.018,bevelEnabled:true,bevelSize:.012,bevelThickness:.012,bevelSegments:1,curveSegments:7});
+        g.translate(0,0,-.009);g.rotateX(PI/2);g.rotateZ(-PI/2);add(g,METAL,0xf3fbff,0,0,1.44);
+        tube(METAL,0xffcc65,0,0,1.42,.05,.034,.09,7,PI/2);
+        tube(METAL,trim,0,0,-.86,.012,.034,.14,7,PI/2);
+        for(let j=-2;j<=2;j++)add(new T.TubeGeometry(new T.CatmullRomCurve3([vec(0,0,1.36),vec(.02*j,-.06,1.27),vec(.03*j,-.15,1.15+.02*j)]),5,.013,4,false),CLOTH,j%2?dye:black);
+        ball(CLOTH,skin,0,0,0,.058,.061,.062);
+      }),
       shield:joint(({add,tube,ball})=>{
         tube(CLOTH,0x412818,0,0,0,.323,.314,.052,28,PI/2);
         const face=new T.CircleGeometry(.32,lite?18:32,0,2*PI);
@@ -560,13 +571,14 @@
     const lift=u.style==='lance'?-.76*wind:u.style==='delay'?sin(PI*sat((u.wind-.53)/.9))*wind:0;
     return {rise,sweep,tiger,turn,wind,recoil,lift,arc};
   }
-  function trail(field,u,mesh,t){
+  function trail(field,u,mesh,t,tipAt=2.04){
     if(field.reduced)return;
     const geometry=u.ribbon||(u.ribbon=(()=>{
-      const g=new T.BufferGeometry(),xyz=new Float32Array(22*3),colors=[],idx=[];
-      for(let k=0;k<11;k++){
+      const n=u.tool?30:11,g=new T.BufferGeometry(),xyz=new Float32Array(n*6),colors=[],idx=[];
+      for(let k=0;k<n;k++){
         if(k){const i=k*2;idx.push(i-2,i-1,i,i,i-1,i+1);}
-        for(const a of [0,1])colors.push(.94,.98,1,(a?.79:.015)*((10-k)/10)**1.1);
+        // On foot the blade leaves a stroke of black ink. In the saddle it leaves a glint.
+        for(const a of [0,1])colors.push(...(u.tool?[.03,.03,.04,(a?.88:.04)*((n-1-k)/(n-1))**.7]:[.94,.98,1,(a?.79:.015)*((n-1-k)/(n-1))**1.1]));
       }
       g.setAttribute('position',new T.BufferAttribute(xyz,3));
       g.setAttribute('color',new T.Float32BufferAttribute(colors,4));g.setIndex(idx);
@@ -575,12 +587,20 @@
       (field.trails??=[]).push(line);u.points=[];return g;
     })());
     const m=new T.Matrix4();mesh.getMatrixAt(mesh.count-1,m);
-    const tip=vec(0,0,2.04).applyMatrix4(m),base=vec(0,0,u.motion?1.29:1.77).applyMatrix4(m);
+    const tip=vec(0,0,tipAt).applyMatrix4(m),base=vec(0,0,u.motion?1.29:u.slash?tipAt*(u.slash>1?.45:.62):1.77).applyMatrix4(m);
     const path=u.points;
     if(u.motion||u.cut||u.follow||u.slash||u.wind&&u.wind<=(u.style==='lance'?.69:.29)){
-      if(!path.length||t>path[0].t)path.unshift({tip,base,t});
+      if(!path.length||t>path[0].t){
+        // A blade crosses its whole arc in two or three frames. Fill the curve between them, turning about the shoulder.
+        const last=path[0];
+        if(u.tool&&last&&t-last.t<.09){
+          const c=vec(u.x,1.25+(u.y||0),u.z),bend=(p,q,k)=>{const a=p.clone().sub(c),b=q.clone().sub(c),r=mix(a.length(),b.length(),k);return a.lerp(b,k).setLength(r).add(c);};
+          for(let k=1;k<6;k++)path.unshift({tip:bend(last.tip,tip,k/6),base:bend(last.base,base,k/6),t:mix(last.t,t,k/6)});
+        }
+        path.unshift({tip,base,t});
+      }
     }
-    while(path.length&&(path.length>11||t-path[path.length-1].t>(u.motion?.18:u.slash?.16:.082)))path.pop();
+    while(path.length&&(path.length>(u.tool?30:11)||t-path[path.length-1].t>(u.motion?.18:u.tool?.17:.082)))path.pop();
     const pos=geometry.attributes.position;
     for(let i=0;i<path.length;i++){
       const {tip,base}=path[i];pos.setXYZ(i*2,base.x,base.y,base.z);pos.setXYZ(i*2+1,tip.x,tip.y,tip.z);
@@ -596,6 +616,11 @@
       arc.setPosition(pivot.clone().sub(pivot.clone().applyMatrix4(arc)).add(vec(.18*air,aerial.y,.19*air)));
       base=base.clone().multiply(arc);
     }
+    if(u.flip){                                   // a roll along the ground, or a turn in the air
+      const pivot=vec(0,.62,0),turn=new T.Matrix4().makeRotationX(u.flip);
+      turn.setPosition(pivot.clone().sub(pivot.clone().applyMatrix4(turn)).add(vec(0,(u.y?0:-.3)*abs(sin(u.flip/2)),0)));
+      base=base.clone().multiply(turn);
+    }
     const mounted=u.mounted,step=sin(beat)*run*(mounted?.17:1),breath=sin(t*2.8+i);
     const thrust=max(0,press),{rise,sweep,tiger,wind,turn,lift,recoil}=choreography(u);
     // A campaign duel hands over the exact place of hand and spear. A leap keeps its own choreography.
@@ -606,7 +631,7 @@
     const twist=tracking*.63+(rig?rig.twist+.02*breath+.15*step:arm*((mounted?-.22:-.44)+.61*thrust-.76*wind-.44*guard+.07*breath+.97*across-.29*recoil)+.15*step);
     const lean=.08+(mounted?.064*(u.ride?.load||0):0)+flight*(.222+.032*sin(beat-.55))+(mounted?-.91*pitch+.012*run*sin(beat-.7):0)+.34*thrust+.13*run+.12*guard-.36*rear-.21*wind-.25*upstroke+.22*tiger-.16*recoil+(rig?rig.lean:0);
     const shift=(mounted?.008:-.046)+.041*step+(mounted?.055*(u.ride?.bank||0):0)-.22*dodge+.13*across+.098*wind*arm;
-    const drop=flight*(.055-.005*cos(beat-1.41))+(mounted?.674-(.44+.32*flight)*bob+.003*run*sin(beat-1.18):-.074)-.055*guard-.12*thrust-.23*dodge-.029*abs(step)+(mounted?.006:.022)*breath+.18*upstroke-.115*tiger-.055*wind;
+    const drop=flight*(.055-.005*cos(beat-1.41))+(mounted?.674-(.44+.32*flight)*bob+.003*run*sin(beat-1.18):-.074)-.055*guard-.12*thrust-.23*dodge-.029*abs(step)+(mounted?.006:.022)*breath+.18*upstroke-.115*tiger-.055*wind-(rig?.sink||0);
     chest.rotation.set(lean,twist,.048*step+.32*dodge-.14*rear,'YXZ');
     chest.position.set(shift,drop,-.08-.84*lean+.21*thrust+(mounted?-.23*pitch+.009*run*cos(beat-.88):0));
     chest.updateMatrix();chest.matrix.premultiply(base);
@@ -626,9 +651,9 @@
         put(m.foot,base,a*(side+.011),knee-.405*cos(shin),kz-.405*sin(shin),.05+air,.24*a);
       }else{
         // Solve knee flexion between the moving pelvis and each planted ankle.
-        const x=a*(.172+.09*dodge+.036*guard),hip=.868+drop;
-        const foot=-a*(.207+.095*thrust+.078*guard)*(1-run)+.36*step*a;
-        const rise=max(0,cos(beat)*a)*run*.204,ankle=.084+rise+air*(.29+.12*a),len=Math.hypot(hip-ankle,foot);
+        const x=a*(.172+.09*dodge+.036*guard+(rig?.wide||0)),hip=.868+drop,lunge=rig?.lunge||0;
+        const foot=(rig?(a===arm?.2:-.24):-a*(.207+.095*thrust+.078*guard))*(1-run)+.36*step*a+(rig?a===arm?.5*lunge:-.34*lunge:0);
+        const rise=max(0,cos(beat)*a)*run*.204,ankle=.084+rise+air*(.29+.12*a)+(rig?.tuck||0)*(.34+.14*a),len=Math.hypot(hip-ankle,foot);
         const bend=sqrt(max(0,.41**2-len**2/4));
         const kz=foot/2+bend*(hip-ankle)/len,ky=(hip+ankle)/2+foot*bend/len;
         put(m.thigh,base,a*.121+shift,hip,0,-Math.atan2(kz,hip-ky),0,a*.14,1.09,Math.hypot(kz,hip-ky)/.349,1.14);
@@ -637,9 +662,14 @@
         if(!aerial)put(field.contact,base,x,.019,foot,-PI/2,0,0,.32,.48,1);
       }
       const hand=a===arm;
-      const hy=hand&&rig?rig.hy+.012*breath:hand?1.054+.135*thrust+.27*guard+.22*wind+.059*breath+.42*upstroke+.14*lift+.13*recoil:1.105+.16*guard-.085*step;
-      const hz=hand&&rig?rig.hz-.05*step:hand?.135+.51*thrust-.35*wind-.12*step-.125*recoil:.397-.14*thrust+.092*step;
-      const hx=hand&&rig?rig.hx:hand?arm*(.39-.18*thrust-.26*guard+.105*wind+.12*across):-arm*(.177+.166*thrust);
+      let hy=hand&&rig?rig.hy+.012*breath:hand?1.054+.135*thrust+.27*guard+.22*wind+.059*breath+.42*upstroke+.14*lift+.13*recoil:1.105+.16*guard-.085*step;
+      let hz=hand&&rig?rig.hz-.05*step:hand?.135+.51*thrust-.35*wind-.12*step-.125*recoil:.397-.14*thrust+.092*step;
+      let hx=hand&&rig?rig.hx:hand?arm*(.39-.18*thrust-.26*guard+.105*wind+.12*across):-arm*(.177+.166*thrust);
+      // Two hands on the shaft: the other hand finds its grip a little further along.
+      if(rig&&!hand&&!mounted){
+        const p=rig.pitch-lean,y=rig.yaw,g=rig.grip??.42;let gx=rig.hx+sin(y)*cos(p)*g,gy=rig.hy-sin(p)*g,gz=rig.hz+cos(y)*cos(p)*g;
+        const dx=gx-a*.254,dy=gy-1.308,far=Math.hypot(dx,dy,gz),k=far>.68?.68/far:1;hx=a*.254+dx*k;hy=1.308+dy*k;hz=gz*k;
+      }
       const elbow=vec(hx-a*.254,hy-1.308,hz);
       const reach=elbow.length(),along=elbow.clone().normalize();
       const pole=vec(a*.78,-.84,-.97);
@@ -660,9 +690,10 @@
         const pitch=rig?rig.pitch-lean:mix(rest,-Math.atan2(goal.y,Math.hypot(goal.x,goal.z)),attack)-1.76*upstroke-.29*recoil+.08*tiger;
         const yaw=rig?rig.yaw+.37*tracking:mix(-twist+arm*(.48+.52*wind-1.51*guard+.095*step),Math.atan2(goal.x,goal.z),attack)-arm*(2.21*across-.38*recoil);
         const length=u.locked?1.13:mix(1.17,min(1.41,max(.91,goal.length()/2.075)),attack);
-        put(m.spear,body,hx,hy,hz,pitch,yaw,0,1.18,1.16,length);
-        glint(field,body,hx,hy,hz,pitch,yaw,t,thrust);
-        trail(field,u,m.spear,t);
+        const tool=u.tool&&m[u.tool]||m.spear,size=u.tool==='dao'?1.32:1.18;
+        put(tool,body,hx,hy,hz,pitch,yaw,rig?.roll||0,size,size,u.tool==='dao'?1.4:length);
+        glint(field,body,hx,hy,hz,pitch,yaw,t,max(thrust,u.flare||0));
+        trail(field,u,tool,t,u.tool==='dao'?1.02:2.04);
       }
       if(mounted)bone(m.rein,saddle,-arm*.195,1.732-.43*air,.244,(u.bit.x||0)+a*.132,u.bit.y,u.bit.z);
     }
@@ -977,6 +1008,7 @@
   function rider(army,i,duel,t,field){
     const m=army.mesh,side=army.side,move=duel.move[i];
     const act=duel.arena,unit=act?.actors[i];
+    if(unit?.gone)return;
     const hit=duel.impact,lose=duel.point===-side;
     const close=unit?.locked ? .64+.075*sin(12*t+i*PI) : unit?max(sin(unit.cut/.48*PI),ease((unit.follow||0)/.305),unit.wind?ease(1-unit.wind/.28):0):ease((duel.closing-.39)/.61)*(1-ease(hit/1.04));
     const rear=unit?sin(PI*unit.stun/.73)*.72:lose?sin(sat(hit/1.08)*PI):0;
@@ -998,8 +1030,9 @@
     const bob=riding?.011*(1-run)*sin(t*2+i)+run*mix(-(.025-.009*walk)*cos(2*beat+.968),
         -(.046+.006*gallop)*cos(beat-2.35-.12*gallop),canter)-.024*abs(load)+.137*leap-.046*after:0;
     const travelYaw=unit?PI/2-(anim?anim.yaw:unit.yaw):side*PI/2+.083*close+.061*sin(t*1.4+i);
-    root.position.set(x,bob+.115*rear,z);
-    root.rotation.set(-.214*rear,travelYaw,0,'YXZ');
+    const down=unit?.fall||0;
+    root.position.set(x,bob+.115*rear+(unit?.y||0)+.17*down,z);
+    root.rotation.set(-.214*rear-1.5*down,travelYaw+(unit?.spin||0),0,'YXZ');
     root.scale.setScalar(1);root.updateMatrix();
     const base=root.matrix;
     if(riding){
@@ -1054,12 +1087,11 @@
       const motion=unit?choreography(unit):null;
       const slice=motion?motion.sweep*(motion.turn-.44):0,rise=motion?motion.rise*(motion.turn-.4):0;
       const extent=unit||move==='thrust'?close:0;
-      const eye=unit&&!unit.motion&&unit.eye||null;
-      const gx=eye?eye.gx+.033*gait:(low?.152:.31)+sweep*.08-.16*extent+.033*gait-.14*guard-.34*slice;
-      const gy=eye?eye.gy+.016*sin(t*2.1)+.013*run*cos(beat*2):(-.214+.169*guard)+.082*press+.298*rise+.016*sin(t*2.1)+.013*run*cos(beat*2);
-      const gz=eye?eye.gz:-.54-extent*.45;
+      const gx=(low?.152:.31)+sweep*.08-.16*extent+.033*gait-.14*guard-.34*slice;
+      const gy=(-.214+.169*guard)+.082*press+.298*rise+.016*sin(t*2.1)+.013*run*cos(beat*2);
+      const gz=-.54-extent*.45;
       bone(m.fore,view,gx+.15,gy-.159,gz+.3,gx,gy,gz);
-      const roll=eye?eye.tilt+.031*gait:-.055-.35*guard-.04*extent+.031*gait-1.32*rise,pointYaw=PI+(eye?eye.turn:.095+1.06*guard+.26*sweep-.044*extent+1.73*slice);
+      const roll=-.055-.35*guard-.04*extent+.031*gait-1.32*rise,pointYaw=PI+(.095+1.06*guard+.26*sweep-.044*extent+1.73*slice);
       const kit=army.general||(army.general=generalKit(field,army,i));
       put(kit.glove,view,gx,gy,gz,-.33,pointYaw-PI,0,1.04,1.04,1.04);
       put(m.spear,view,gx,gy,gz,roll,pointYaw,0,1.18,1.18,1.1);
@@ -1658,6 +1690,9 @@
       const spring=feint&&state.lure>.56&&other==='charge';
       const wing=!u.archer && !state.winner && ((tactic==='flank'&&!feint)||spring)&&wide;
       if(duel){
+        if(duel.arena?.ring){
+          duel.arena.ring(u,a,army.units.length,army.units.indexOf(u),t);u.waiting=true;continue;
+        }
         if(duel.arena){
           const posts=duel.arena.cover.filter(o=>o.kind==='guard'&&o.side===(a>0?0:1));
           const at=army.units.indexOf(u),post=posts[at],n=at-posts.length;
@@ -1836,11 +1871,6 @@
     });
   }
   function targetCue(field,arena){
-    if(arena.mark){
-      const {x,z}=arena.q,at=vec(x,2.02,z).project(field.cam),top=vec(x,3.55,z).project(field.cam);
-      if(at.z<1)arena.mark(50+at.x*50,50-at.y*50,Math.abs(top.y-at.y)*field.h*.5*2.05);
-      return;
-    }
     const el=document.getElementById('rivalCue');
     if(!el)return;
     const {x,z,wind}=arena.q;
@@ -2074,7 +2104,7 @@
       if(arena&&prev!==this.pov&&arena.p.points)arena.p.points.length=0;
       const pulse=arena&&!this.reduced?(arena.p.rush?5:arena.slow?-4:0):0;
       this.chargeLens=mix(this.chargeLens||0,pulse,1-Math.exp(-dt*10));
-      const fov=arena?(aspect<1?(this.pov?68:60):this.pov?(arena.mark?45:56):49)+this.chargeLens:this.chapter&&!duel?(aspect<1?59:38):this.pov&&this.r?(aspect<1?65:46):32;
+      const fov=arena?(aspect<1?(this.pov?68:60):this.pov?56:49)+this.chargeLens:this.chapter&&!duel?(aspect<1?59:38):this.pov&&this.r?(aspect<1?65:46):32;
       if(this.cam.fov!==fov){this.cam.fov=fov;this.cam.updateProjectionMatrix();}
       const yaw=this.orbit+(this.reduced?0:duel?.065*sin(t*.8)-.065:.155*sin(t*.43+.34));
       const dist=duel?(this.high?10.6:6.63)*max(1,1.72/max(.66,aspect))/this.zoom:
@@ -2083,7 +2113,8 @@
       const target=duel?1.34:1.43;
       this.cam.position.set(sin(yaw)*dist*cos(pitch),target+sin(pitch)*dist,cos(yaw)*dist*cos(pitch));
       this.cam.lookAt(0,target,0);
-      if(arena)freeCamera(this,arena);
+      if(arena?.film&&!arena.intro)arena.film(this.cam,this,dt);
+      else if(arena)freeCamera(this,arena);
       else if(this.chapter&&!duel){
         // Look down the flight of the arrows from just behind the rear rank.
         const a=(this.high?0:-.145)+this.orbit,d=(this.high?(aspect>2.1?26:22):13.8)*max(1,1.13/max(.70,aspect))/this.zoom;
@@ -2092,6 +2123,7 @@
         this.cam.position.set(x-d*cos(a)*cos(h),1.17+d*sin(h),z-d*sin(a)*cos(h));
         this.cam.lookAt(x,1.17,z);
       }
+      if(arena?.film&&!arena.intro&&this.cam.fov!==arena.lens){this.cam.fov=arena.lens;this.cam.updateProjectionMatrix();}
       if(arena?.intro)entrance(this.cam,arena);
       this.cam.updateMatrixWorld();
       this.riverPlate=!!arena?.escort;
@@ -2150,6 +2182,12 @@
             put(this.landing,null,q.x+cos(q.aim)*1.95+cos(a)*r,.063,q.z+sin(q.aim)*1.95+sin(a)*r,0,-a-PI/2,0,.11*r,.022,.04);
           }
         }
+        for(const b of arena.puffs||[]){             // dust thrown up by a roll, a landing or a fall
+          for(let j=0;j<b.n;j++){
+            const f=b.t/b.life,a=j*2.4+b.x,r=b.r*(.25+f)*(.6+.5*rand(j+7));
+            put(this.dust,null,b.x+cos(a)*r,.08+.42*f*rand(j+3)*b.r,b.z+sin(a)*r,0,Math.atan2(this.cam.position.x-b.x,this.cam.position.z-b.z),0,(1-f)*1.5*b.r,(1-f)*.8*b.r,1);
+          }
+        }
         if(arena.flash>0){
           const f=.31-arena.flash,{x,y,z}=arena.impact;
           for(let i=0;i<21;i++){
@@ -2175,8 +2213,9 @@
           if(u.concealed||!u.alive&&u.down>=1)continue;
           if(this.soft&&arena&&u.priority%4&&Math.abs(u.x)>10.5)continue;
           if(arena?.intro?.phase&&occludes(this.cam.position,arena.intro.phase===1?arena.p:arena.q,u,1.9))continue;
-          if(arena&&!arena.intro&&(u.x-arena.p.x)*cos(arena.yaw)+(u.z-arena.p.z)*sin(arena.yaw)<-2.85)continue;
-          if(arena&&!arena.intro&&(occludes(this.cam.position,arena.p,u,.51)||(this.compact&&u.priority%3===2&&Math.hypot(u.x-arena.p.x,u.z-arena.p.z)>9)))continue;
+          if(arena?.film&&!arena.intro){if(arena.blocks(u,this.cam))continue;}
+          else if(arena&&!arena.intro&&(u.x-arena.p.x)*cos(arena.yaw)+(u.z-arena.p.z)*sin(arena.yaw)<-2.85)continue;
+          if(arena&&!arena.film&&!arena.intro&&(occludes(this.cam.position,arena.p,u,.51)||(this.compact&&u.priority%3===2&&Math.hypot(u.x-arena.p.x,u.z-arena.p.z)>9)))continue;
           const archer=u.archer&&(!duel||!!arena);
           const draw=archer?(shot?1-ease((shot.age-.22*rand(u.id+24))/.3):.16+.12*sin(t*1.5+u.phase)):0;
           pose(army.mesh,u,t,this.shade,archer,draw);

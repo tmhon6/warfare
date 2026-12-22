@@ -1,11 +1,11 @@
-/* The duel on screen. bout.js decides what happens; this file rides the horses, swings the spears and reads the player's hand.
-   It borrows the challenge scene and the ending from the story duel in arena.js. */
+/* The duel on screen: a fighting game in a ring of soldiers. bout.js decides what happens; this file moves the bodies,
+   follows them with a camera and reads the player's hand. The challenge scene and the ending come from arena.js. */
 (function (W) {
   'use strict';
   const L = W.local, t = W.t, $ = id => document.getElementById(id);
-  const { sin, cos, PI, abs, min, max, hypot, atan2, exp } = Math;
-  const sat = x => max(0, min(1, x)), ease = x => { x = sat(x); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k;
-  const SIDES = W.boutSides, SEEN = 'warfare:strategy:duels';
+  const { sin, cos, PI, abs, min, max, hypot, atan2, exp, tan } = Math;
+  const sat = x => max(0, min(1, x)), ease = x => { x = sat(x); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k, wrap = a => atan2(sin(a), cos(a));
+  const SEEN = 'warfare:strategy:fights';
   const seen = () => { try { return +localStorage.getItem(SEEN) || 0; } catch { return 0; } };
 
   /* ---- who fights how, in words ---- */
@@ -25,58 +25,66 @@
     const id = g.id || W.game?.scn?.generals.find(x => x.id && g.name && x.name && x.name.hanja === g.name.hanja)?.id;
     const kind = W.boutArt(g.skills), n = NAMED[id] || KIND[kind];
     return { kind, name: n ? L(...n) : W.tigerName(), does: {
-      crush: L('one crushing blow', '강력한 일격', '一記重擊', '強烈な一撃'), storm: L('knocks him wide open', '상대를 무방비로 만듦', '令敵門戶大開', '相手を無防備にする'),
-      circle: L('restores breath and strength', '호흡과 체력 회복', '恢復氣息與體力', '呼吸と体力を回復'), ruse: L('his next attack misses', '상대의 다음 공격이 빗나감', '敵下一擊落空', '次の攻撃を外させる')
+      crush: L('leaps in for one crushing blow', '뛰어들어 내리치는 강력한 일격', '躍起重擊', '跳び込んで叩きつける一撃'), storm: L('whirls through him, four cuts', '회전하며 네 번 벱니다', '旋身四連斬', '回転しながら四度斬る'),
+      circle: L('sweeps all round and restores strength', '사방을 휩쓸고 체력을 되찾습니다', '橫掃四方並恢復體力', '周囲を薙ぎ払い、体力を回復'), ruse: L('vanishes and strikes from behind', '사라졌다가 뒤에서 공격합니다', '隱身後從背後出擊', '姿を消し、背後から斬る')
     }[kind] };
   };
+  const GLAIVE = ['guanyu', 'xuhuang', 'weiyan', 'caozhang', 'guohuai', 'menghuo', 'dingfeng', 'huanggai'], SWORD = ['liubei', 'caocao', 'sunquan', 'zhouyu', 'zhugeliang', 'luxun', 'simayi', 'xunyu', 'pangtong', 'lusu', 'caopi', 'caorui', 'simazhao', 'zhonghui', 'shixie', 'liushan', 'zhugeke', 'sunliang', 'liuzhang', 'zhanglu'];
+  const idOf = g => g.id || W.game?.scn?.generals.find(x => x.id && g.name && x.name && x.name.hanja === g.name.hanja)?.id;
+  W.duelArm = g => { const id = idOf(g); return GLAIVE.includes(id) ? 'glaive' : SWORD.includes(id) ? 'sword' : 'spear'; };
+  W.duelArmName = g => ({ glaive: L('Glaive: wide, heavy, slow', '언월도: 넓고 무겁고 느림', '長刀：寬而重，較慢', '偃月刀：広く重いが遅い'), sword: L('Sword: quick, short reach', '검: 빠르지만 짧음', '劍：迅捷但較短', '剣：速いが短い'), spear: L('Spear: long reach', '창: 긴 사거리', '長槍：攻擊距離長', '槍：間合いが長い') })[W.duelArm(g)];
   W.duelStyle = wits => ({
-    bold: L('Long, hard runs of blows. He is open for longer when they end.', '길고 거센 연속 공격을 합니다. 공격이 끝나면 빈틈이 깁니다.', '連攻又長又猛，攻罷破綻也久。', '長く激しい連撃。終わると大きな隙ができる。'),
-    wary: L('Short attacks. He punishes a cut into his guard and learns the side you favour.', '짧게 공격합니다. 방어한 곳을 치면 되받아치고, 자주 노리는 쪽을 외워 둡니다.', '攻勢短促。砍中他的防守必遭反擊，還會記住你慣用的方向。', '攻撃は短い。守りを打てば反撃し、よく狙う側を覚える。'),
-    sly: L('He feints. A blow may change sides at the last moment.', '속임수를 씁니다. 공격 방향을 막판에 바꾸기도 합니다.', '擅長虛招，出手後可能變向。', '虚を突く。攻撃の向きが直前に変わることがある。'),
-    plain: L('A soldier’s duel: steady and honest.', '정석대로 침착하게 싸웁니다.', '穩紮穩打，招式正直。', '正攻法で堅実に戦う。')
+    bold: L('Walks straight in and swings hard. Make him miss, then strike.', '곧장 다가와 세게 휘두릅니다. 피한 뒤 공격하세요.', '直逼而來，出手沉重。先讓他落空，再出擊。', 'まっすぐ迫り、強く振るう。かわしてから打て。'),
+    wary: L('Keeps his distance, guards well and punishes a careless attack. Break his guard with heavy blows.', '거리를 두고 잘 막으며 섣부른 공격을 응징합니다. 강타로 방어를 무너뜨리세요.', '保持距離，善守，專懲莽攻。用重擊破防。', '間合いを保ち、よく防ぎ、軽率な攻めを罰する。強打で守りを崩せ。'),
+    sly: L('Circles, dodges and feints. Wait for the real blow.', '빙빙 돌며 피하고 속임수를 씁니다. 진짜 공격을 기다리세요.', '遊走、閃避、虛招。等他真正出手。', '回り込み、かわし、惑わす。本当の一撃を待て。'),
+    plain: L('A soldier’s fighter: solid, with no bad habits.', '빈틈없이 정석대로 싸웁니다.', '穩健紮實，沒有壞習慣。', '堅実で、癖のない戦い方。')
   })[wits] || '';
-
-  // The whole duel in four lines, for the first ride and for Help.
+  // The whole fight in five lines, for the first duel and for Help.
   W.duelRules = () => [
-    [L('He strikes', '상대가 공격할 때', '敵攻時', '相手の攻撃'), L('Swipe or tap toward the side it comes from to parry. Each parry opens him wider.', '공격이 오는 쪽으로 밀거나 눌러 받아내세요. 받아낼수록 빈틈이 커집니다.', '向來招方向滑動或點擊即可招架。招架越多，破綻越大。', '攻撃が来る側へスワイプかタップで受け流す。受けるほど隙が広がる。')],
-    [L('He is open', '빈틈이 보일 때', '敵露破綻', '隙が見えたら'), L('Cut where his guard is not. Three different sides in a row land a heavy blow.', '방어하지 않는 쪽을 베세요. 세 방향을 차례로 다르게 베면 큰 피해를 줍니다.', '砍他沒防守的一側。連續三個不同方向可打出重擊。', '守っていない側を斬る。三方向を続けて打てば重い一撃。')],
-    [L('A red blow', '붉은 공격', '紅色攻擊', '赤い攻撃'), L('It cannot be stopped. Swipe down to evade.', '막을 수 없습니다. 아래로 밀어 피하세요.', '無法格擋。向下滑動閃避。', '防げない。下へスワイプしてかわす。')],
-    [L('In trouble', '위험할 때', '危急時', '危ない時'), L('Hold to guard. It is safe but costs breath and wins no opening.', '길게 눌러 막으세요. 안전하지만 호흡을 쓰고 빈틈은 생기지 않습니다.', '長按格擋。安全但耗氣息，也不會造成破綻。', '長押しで防御。安全だが呼吸を使い、隙は生まれない。')]
+    [L('Strike', '공격', '攻擊', '攻撃'), L('Tap up to three times. End with Heavy for a sweep or a leaping blow. Running at him, it becomes a lunge.', '세 번까지 이어집니다. 강타로 끝내면 휩쓸기나 도약 공격, 달려가며 누르면 돌진 찌르기입니다.', '可連擊三次。以重擊收尾是橫掃或躍擊；奔向對手時是突刺。', '三回まで続く。強打で締めると薙ぎ払いか跳び込み、走り込みながらだと突進になる。')],
+    [L('Heavy', '강타', '重擊', '強打'), L('Slow, but it breaks a guard. Move toward him for a leap, sideways for a sweep.', '느리지만 방어를 깨뜨립니다. 앞으로 움직이면 도약, 옆으로 움직이면 휩쓸기입니다.', '較慢，但能破防。向前是躍擊，向側是橫掃。', '遅いが守りを崩す。前へで跳び込み、横へで薙ぎ払い。')],
+    [L('Guard', '방어', '格擋', '防御'), L('Hold it to stop strikes. Raise it at the last moment to turn the blow and stagger him.', '누르고 있으면 공격을 막습니다. 마지막 순간에 올리면 튕겨 내어 상대가 비틀거립니다.', '按住可擋攻擊。最後一刻舉起可彈開，令他踉蹌。', '押し続けて攻撃を防ぐ。直前に上げれば弾き、相手がよろめく。')],
+    [L('Dodge', '회피', '閃避', '回避'), L('Rolls the way you are moving, and no blow can touch you. Then hit back while he recovers.', '움직이는 방향으로 구르며 맞지 않습니다. 상대가 자세를 되찾기 전에 반격하세요.', '朝移動方向翻滾，期間不會被擊中。趁他收招時反擊。', '動いている方向へ転がり、その間は当たらない。相手が立て直す前に反撃しよう。')],
+    [L('Breath', '호흡', '氣息', '呼吸'), L('Every blow and dodge spends it. Swing without rest and your arms turn to lead.', '공격하고 피할 때마다 줄어듭니다. 쉬지 않고 휘두르면 팔이 무거워집니다.', '出招與閃避都會消耗。不停揮擊，手臂會越來越沉。', '攻撃や回避で減る。休まず振ると腕が鉛になる。')]
   ];
 
-  /* ---- poses. `s` is the side as the player sees it: -1 left, 0 high, 1 right ---- */
-  const at = side => ({ left: -1, high: 0, right: 1 })[side];
-  // Third person, in the rider's own frame. `h` is his spear hand and `s` is already turned to his side of the field.
-  const body = {
-    rest: h => ({ hx: .38 * h, hy: 1.06, hz: .15, pitch: -.6, yaw: .42 * h, twist: -.2 * h, lean: 0 }),
-    lance: (h, s) => ({ hx: .3 * h, hy: 1.12, hz: .3, pitch: s ? -.12 : -.5, yaw: .55 * s, twist: .2 * s, lean: .16 }),
-    wind: (h, s) => s ? { hx: (s === h ? .5 : .22) * s, hy: 1.24, hz: .02, pitch: -.42, yaw: 1.28 * s, twist: .55 * s, lean: -.1 } : { hx: .16 * h, hy: 1.62, hz: .06, pitch: -1.95, yaw: 0, twist: 0, lean: -.2 },
-    cut: (h, s) => s ? { hx: -.2 * s, hy: 1.12, hz: .52, pitch: .02, yaw: -.75 * s, twist: -.4 * s, lean: .2 } : { hx: .08 * h, hy: 1.02, hz: .58, pitch: .5, yaw: 0, twist: 0, lean: .36 },
-    ward: (h, s) => s ? { hx: .34 * s, hy: 1.16, hz: .44, pitch: -1.12, yaw: .62 * s, twist: .18 * s, lean: .05 } : { hx: -.52 * h, hy: 1.66, hz: .34, pitch: -.1, yaw: 1.5 * h, twist: 0, lean: .03 },
-    hurt: h => ({ hx: .5 * h, hy: .98, hz: .02, pitch: -1.25, yaw: .9 * h, twist: -.5 * h, lean: -.34 }),
-    slack: h => ({ hx: .44 * h, hy: .92, hz: .12, pitch: .22, yaw: .7 * h, twist: -.34 * h, lean: .2 })
+  /* ---- poses. `h` is the side of the weapon hand. Coiling is +h, letting go is -h. ---- */
+  const P = {
+    idle: h => ({ hx: .33 * h, hy: 1.0, hz: .2, pitch: -.34, yaw: -.12 * h, twist: .3 * h, lean: .07, sink: .06, wide: .03, lunge: .12, grip: .44 }),
+    walk: h => ({ hx: .33 * h, hy: 1.0, hz: .18, pitch: -.5, yaw: -.05 * h, twist: .2 * h, lean: .1, sink: .03, wide: 0, lunge: 0, grip: .44 }),
+    chopA: h => ({ hx: .3 * h, hy: 1.58, hz: -.04, pitch: -2.15, yaw: .2 * h, twist: .4 * h, lean: -.12, sink: .02, wide: .03, lunge: .1, grip: .34 }),
+    chopB: h => ({ hx: .08 * h, hy: 1.06, hz: .52, pitch: .34, yaw: -.1 * h, twist: -.4 * h, lean: .3, sink: .12, wide: .04, lunge: .6, grip: .4 }),
+    riseA: h => ({ hx: .06 * h, hy: .84, hz: .2, pitch: .8, yaw: -.7 * h, twist: -.55 * h, lean: .28, sink: .16, wide: .04, lunge: .3, grip: .36 }),
+    riseB: h => ({ hx: .26 * h, hy: 1.5, hz: .4, pitch: -1.15, yaw: .35 * h, twist: .3 * h, lean: -.04, sink: .02, wide: .04, lunge: .55, grip: .36 }),
+    thrustA: h => ({ hx: .36 * h, hy: 1.12, hz: -.34, pitch: -.04, yaw: -.6 * h, twist: .72 * h, lean: -.06, sink: .1, wide: .04, lunge: .05, grip: .52 }),
+    thrustB: h => ({ hx: .06 * h, hy: 1.2, hz: .66, pitch: -.02, yaw: .5 * h, twist: -.52 * h, lean: .34, sink: .17, wide: .03, lunge: .95, grip: .2 }),
+    overA: h => ({ hx: .16 * h, hy: 1.74, hz: -.1, pitch: -2.6, yaw: 0, twist: .22 * h, lean: -.32, sink: .06, wide: .06, lunge: 0, grip: .3 }),
+    overB: h => ({ hx: .03 * h, hy: .9, hz: .58, pitch: .62, yaw: 0, twist: -.16 * h, lean: .56, sink: .24, wide: .07, lunge: .8, grip: .36 }),
+    sweepA: h => ({ hx: .46 * h, hy: .98, hz: -.02, pitch: .04, yaw: 1.25 * h, twist: .85 * h, lean: .12, sink: .2, wide: .09, lunge: .1, grip: .3 }),
+    sweepB: h => ({ hx: -.14 * h, hy: .96, hz: .46, pitch: .1, yaw: -1.2 * h, twist: -.95 * h, lean: .2, sink: .22, wide: .09, lunge: .45, grip: .3 }),
+    leapA: h => ({ hx: .14 * h, hy: 1.72, hz: -.06, pitch: -2.5, yaw: 0, twist: .2 * h, lean: -.2, sink: 0, wide: .05, lunge: .1, grip: .3, tuck: 1 }),
+    leapB: h => ({ hx: .03 * h, hy: .92, hz: .56, pitch: .6, yaw: 0, twist: -.16 * h, lean: .6, sink: .26, wide: .07, lunge: .75, grip: .36 }),
+    spinA: h => ({ hx: .44 * h, hy: 1.1, hz: .1, pitch: .02, yaw: 1.1 * h, twist: .6 * h, lean: .1, sink: .16, wide: .09, lunge: .1, grip: .3 }),
+    spinB: h => ({ hx: .44 * h, hy: 1.12, hz: .16, pitch: .03, yaw: 1.0 * h, twist: .3 * h, lean: .12, sink: .12, wide: .1, lunge: .2, grip: .3 }),
+    guard: h => ({ hx: .2 * h, hy: 1.02, hz: .42, pitch: -1.02, yaw: -.62 * h, twist: .12 * h, lean: .02, sink: .13, wide: .06, lunge: .16, grip: .5 }),
+    block: h => ({ hx: .22 * h, hy: 1.0, hz: .3, pitch: -1.1, yaw: -.7 * h, twist: .2 * h, lean: -.2, sink: .16, wide: .06, lunge: .1, grip: .48 }),
+    parry: h => ({ hx: .34 * h, hy: 1.44, hz: .4, pitch: -.9, yaw: .85 * h, twist: .35 * h, lean: -.06, sink: .06, wide: .05, lunge: .3, grip: .4 }),
+    hit: h => ({ hx: .46 * h, hy: .96, hz: -.02, pitch: -.5, yaw: .8 * h, twist: .4 * h, lean: -.4, sink: .1, wide: .05, lunge: -.3, grip: .3 }),
+    stagger: h => ({ hx: .44 * h, hy: .76, hz: .16, pitch: .55, yaw: .6 * h, twist: .24 * h, lean: .42, sink: .18, wide: .08, lunge: .1, grip: .3 }),
+    down: h => ({ hx: .5 * h, hy: 1.2, hz: .0, pitch: -.5, yaw: 1.2 * h, twist: .1 * h, lean: -.1, sink: 0, wide: .08, lunge: 0, grip: .1 }),
+    roll: h => ({ hx: .26 * h, hy: .98, hz: .22, pitch: -.8, yaw: -.2 * h, twist: .1 * h, lean: .7, sink: .3, wide: .02, lunge: 0, grip: .4, tuck: .9 }),
+    win: h => ({ hx: .34 * h, hy: 1.66, hz: .12, pitch: -1.62, yaw: 0, twist: .1 * h, lean: -.08, sink: 0, wide: .06, lunge: .1, grip: -.4 })
   };
-  // First person, in the camera's frame: hand position, tilt, and how far the point swings left.
-  const eye = {
-    rest: w => ({ gx: w ? .16 : .31, gy: -.21, gz: -.54, tilt: -.06, turn: .1 }),
-    lance: (w, s) => ({ gx: (w ? .14 : .27) + .05 * s, gy: -.19, gz: -.6, tilt: s ? -.05 : -.22, turn: .08 - .2 * s }),
-    wind: (w, s) => s ? { gx: s < 0 ? -.12 : (w ? .24 : .42), gy: -.13, gz: -.46, tilt: -.3, turn: -1.15 * s } : { gx: w ? .1 : .2, gy: .02, gz: -.42, tilt: -1.35, turn: .1 },
-    cut: (w, s) => s ? { gx: s < 0 ? (w ? .2 : .32) : -.06, gy: -.17, gz: -.86, tilt: .02, turn: .8 * s } : { gx: w ? .08 : .14, gy: -.25, gz: -.84, tilt: .34, turn: .06 },
-    ward: (w, s) => s ? { gx: s < 0 ? (w ? -.13 : -.2) : (w ? .19 : .33), gy: -.17, gz: -.58, tilt: -1.08, turn: s < 0 ? .5 : -.42 } : { gx: w ? .2 : .36, gy: .12, gz: -.6, tilt: -.16, turn: 1.32 },
-    hurt: w => ({ gx: w ? .24 : .42, gy: -.34, gz: -.4, tilt: -.5, turn: -.7 }),
-    slack: w => ({ gx: w ? .2 : .34, gy: -.33, gz: -.46, tilt: .3, turn: -.3 })
-  };
+  const toward = (a, b, k) => { for (const i in b) a[i] = a[i] == null ? b[i] : a[i] + (b[i] - a[i]) * k; if (!('tuck' in b)) a.tuck = (a.tuck || 0) * (1 - k); return a; };
   const rider = (x, z, yaw) => ({ x, z, yaw, r: .78, mounted: true, run: 0, step: 0, cut: 0, cool: 0, guard: 0, stun: 0, dodge: 0, evade: 0, wind: 0, follow: 0, bounce: 0, motion: 0 });
-  const blend = (a, b, k) => { for (const i in b) a[i] = a[i] == null ? b[i] : a[i] + (b[i] - a[i]) * k; return a; };
 
   class Duel extends W.Arena {
     constructor(c) {
       super(c, true);
-      const g = c.game, d = c.b.duel; this.mine = g.s.gens[d[c.me]]; this.his = g.s.gens[d[c.foe]]; this.wits = g.wits?.(this.his) || 'plain'; this.art = W.duelArt(this.mine);
+      const g = c.game, d = c.b.duel; this.mine = g.s.gens[d[c.me]]; this.his = g.s.gens[d[c.foe]]; this.wits = g.wits?.(this.his) || 'plain'; this.art = W.duelArt(this.mine); this.hisArt = W.duelArt(this.his);
       this.first = seen() < 1; this.p = rider(-6.52, -.85, 0); this.q = rider(5.62, .92, PI); this.actors = [this.p, this.q]; for (const u of this.actors) W.advanceMount?.(u, 0);
-      this.cover = []; this.yaw = .1; this.pitch = .19; this.guided = true; this.finished = false; this.hide = null; this.bind = null; this.slow = 0; this.flash = 0; this.hold = 0; this.mid = { x: 0, z: 0 }; this.face = 0; this.gap = 11; this.spin = .1; this.shove = 0;
-      this.events = new AbortController(); this.taught = { parry: 0, cut: 0, red: 0, lance: 0 }; this.inkTime = 0; this.inkSide = 0; this.ghost = { me: 100, foe: 100 }; this.fade = 0;
-      c.firstPerson = true; c.field.roam = this; c.field.endGesture(); c.field.host.classList.add('free');
+      this.cover = []; this.yaw = .1; this.pitch = .19; this.guided = true; this.finished = false; this.hide = null; this.bind = null; this.slow = 0; this.flash = 0; this.hold = 0; this.lens = 42; this.puffs = []; this.shaking = 0; this.cheer = 0; this.fade = 0; this.ghost = { me: 100, foe: 100 }; this.stick = { x: 0, y: 0 }; this.keys = new Set(); this.inkTime = 0; this.inkSide = 0;
+      this.events = new AbortController(); c.firstPerson = false; c.field.roam = this; c.field.endGesture(); c.field.host.classList.add('free');
       this.stage = $('field').parentElement; this.stage.classList.add('arena', 'bout'); $('box').classList.add('boutBox');
       this.build(); this.hands();
       if (!c.field.reduced && !c.b.rematch) this.callOut(); else queueMicrotask(() => { if (!c.closed) this.muster(); });
@@ -84,247 +92,172 @@
 
     /* ---- the page ---- */
     build() {
-      const arc = (side, a) => { const r = 80, p = d => (r * cos((a + d) * PI / 180)).toFixed(1) + ' ' + (r * sin((a + d) * PI / 180)).toFixed(1), path = 'M' + p(-36) + 'A' + r + ' ' + r + ' 0 0 1 ' + p(36);
-        return '<g data-side="' + side + '"><path class="base" d="' + path + '"/><path class="fill" pathLength="100" d="' + path + '"/><path class="tip" transform="rotate(' + (a + 180) + ')" d="M-62 -13L-38 0L-62 13L-56 0Z"/></g>'; };
-      this.stage.insertAdjacentHTML('beforeend', '<div id="brush" aria-hidden="true"></div><div class="boutTop"><div class="life mine" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="' + L('Your strength', '내 체력', '我方體力', '自分の体力') + '"><em></em><i></i></div><b class="boutTime"></b>' +
-        '<div class="life his" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="' + L('His strength', '상대 체력', '敵方體力', '相手の体力') + '"><em></em><i></i></div><div class="wind" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="' + L('Breath', '호흡', '氣息', '呼吸') + '"><span>' + L('Breath', '호흡', '氣息', '呼吸') + '</span><div><i></i></div></div></div>' +
-        '<svg class="dial" viewBox="-100 -100 200 200" aria-hidden="true">' + arc('left', 180) + arc('high', -90) + arc('right', 0) + '</svg><p class="duelSay" role="status"></p><div class="artName" aria-hidden="true" hidden></div>');
-      const q = s => this.stage.querySelector(s); this.ink = q('#brush'); this.dial = q('.dial'); this.arcs = Object.fromEntries(SIDES.map(s => [s, this.dial.querySelector('[data-side=' + s + ']')])); this.sayBox = q('.duelSay'); this.artBox = q('.artName');
-      this.bars = { me: q('.life.mine'), foe: q('.life.his') }; this.windBar = q('.wind'); this.timeBox = q('.boutTime');
-      const arrow = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-      const key = (id, art, name, k, cls = '') => '<button type="button" data-duel="' + id + '" class="' + cls + '">' + art + '<b>' + name + '</b><kbd>' + k + '</kbd></button>';
-      $('tactical').innerHTML = '<div class="duelPad"><div class="padSides">' + key('left', arrow('M20 12H5M11 5L4 12L11 19'), L('Left', '왼쪽', '左', '左'), '←') + key('high', arrow('M12 20V5M5 11L12 4L19 11'), L('High', '위', '上', '上'), '↑') + key('right', arrow('M4 12H19M13 5L20 12L13 19'), L('Right', '오른쪽', '右', '右'), '→') + '</div><div class="padMore">' +
-        key('guard', W.icon('parry'), L('Hold to guard', '눌러서 방어', '長按格擋', '長押しで防御'), L('Space', '스페이스', '空白鍵', 'スペース')) + '<button type="button" data-duel="art" class="artKey"><i></i><b>' + this.art.name + '</b><small>' + this.art.does + '</small><kbd>Enter</kbd></button>' + key('evade', W.icon('feint'), L('Evade', '피하기', '閃避', 'かわす'), '↓') + '</div></div>';
-      this.keysUI = Object.fromEntries([...$('tactical').querySelectorAll('[data-duel]')].map(b => [b.dataset.duel, b]));
-      W.markNames?.($('tactical'));
+      const bar = (who, label) => '<div class="side ' + who + '"><div class="life" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="' + label + '"><em></em><i></i></div><div class="wind" aria-hidden="true"><i></i></div><div class="soul" aria-hidden="true"><i></i></div></div>';
+      this.stage.insertAdjacentHTML('beforeend', '<div id="brush" aria-hidden="true"></div><div class="boutTop">' + bar('mine', L('Your strength', '내 체력', '我方體力', '自分の体力')) + '<b class="boutTime"></b>' + bar('his', L('His strength', '상대 체력', '敵方體力', '相手の体力')) + '</div>' +
+        '<div class="combo mine" aria-hidden="true"></div><div class="combo his" aria-hidden="true"></div><p class="duelSay" role="status"></p><div class="cry" aria-live="assertive" hidden></div>');
+      const q = s => this.stage.querySelector(s); this.ink = q('#brush'); this.sayBox = q('.duelSay'); this.cryBox = q('.cry'); this.timeBox = q('.boutTime'); this.combos = { me: q('.combo.mine'), foe: q('.combo.his') };
+      this.bars = Object.fromEntries([['me', '.side.mine'], ['foe', '.side.his']].map(([k, s]) => { const e = q(s); return [k, { life: e.querySelector('.life'), wind: e.querySelector('.wind'), soul: e.querySelector('.soul') }]; }));
+      const key = (id, art, name, k) => '<button type="button" data-duel="' + id + '">' + art + '<b>' + name + '</b><kbd>' + k + '</kbd></button>', svg = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      $('tactical').innerHTML = '<div class="fightPad"><div class="padStick" role="group" aria-label="' + L('Move', '이동', '移動', '移動') + '"><i></i><kbd>WASD</kbd></div><div class="padKeys">' +
+        '<button type="button" data-duel="art" class="artKey"><i></i><b>' + this.art.name + '</b><kbd>I</kbd></button>' + key('guard', W.icon('parry'), L('Guard', '방어', '格擋', '防御'), 'L') + key('heavy', svg('M5 19L15 9M12 4C18 4 21 8 20 13C17 13 13 10 12 4ZM4 16L8 20'), L('Heavy', '강타', '重擊', '強打'), 'K') + key('dodge', W.icon('feint'), L('Dodge', '회피', '閃避', '回避'), 'Space') + key('strike', svg('M4 20L17 7M14 4L20 4L20 10M7 13L11 17'), L('Strike', '공격', '攻擊', '攻撃'), 'J') + '</div></div>';
+      this.bar = $('command').querySelector('.commandBar'); this.barHome = this.bar.parentElement; this.barNext = this.bar.nextSibling; this.stage.append(this.bar);      // level with Help while the fight lasts
+      this.keysUI = Object.fromEntries([...$('tactical').querySelectorAll('[data-duel]')].map(b => [b.dataset.duel, b])); this.pad = $('tactical').querySelector('.padStick'); W.markNames?.($('tactical'));
     }
-    // The first duel explains itself on one card. After that you simply ride.
     muster() {
-      if (this.released || this.bout) return;
-      if (!this.first) return this.ride();
-      const card = this.card = document.createElement('div'), row = (a, b) => '<li><b>' + a + '</b><span>' + b + '</span></li>'; card.className = 'duelCard';
-      card.innerHTML = '<h3>' + L('How to duel', '일기토 방법', '單挑要訣', '一騎討ちの心得') + '</h3><ul>' +
-        W.duelRules().map(([a, b]) => row(a, b)).join('') + '</ul><button type="button" class="btn gold">' + L('Ride out', '출전', '出戰', '出陣') + '</button>';
+      if (this.released || this.bout) return; this.dismount(); if (!this.first) return this.ride();
+      const card = this.card = document.createElement('div'); card.className = 'duelCard';
+      card.innerHTML = '<h3>' + L('How to fight', '싸우는 법', '戰鬥要訣', '戦い方') + '</h3><ul>' + W.duelRules().map(([a, b]) => '<li><b>' + a + '</b><span>' + b + '</span></li>').join('') + '</ul><button type="button" class="btn gold">' + L('Fight', '대결 시작', '開戰', '勝負') + '</button>';
       this.stage.append(card); const go = card.querySelector('button'); go.addEventListener('click', e => { e.stopPropagation(); this.ride(); }, { signal: this.events.signal }); go.focus({ preventScroll: true });
     }
+    // Both men leave their horses and meet in the middle.
+    dismount() { for (const [i, u] of this.actors.entries()) { Object.assign(u, { mounted: false, ride: null, x: i ? 2.6 : -2.6, z: 0, yaw: i ? PI : 0, run: 0, tool: { glaive: 'glaive', sword: 'dao' }[W.duelArm(i ? this.his : this.mine)] || 'spear', rig: P.idle(i ? 1 : -1) }); u.ribbon?.setDrawRange(0, 0); u.ribbon = null; u.points = []; } this.az = null; this.wipe(); }
+    wipe() { const s = this.stage; if (this.c.field.reduced) return; s.classList.remove('wipe'); void s.offsetWidth; s.classList.add('wipe'); }
     ride() {
       this.card?.remove(); this.card = null; const c = this.c, d = this.mine, h = this.his;
-      this.bout = new W.Bout({ mine: d, his: { atk: h.atk, def: h.def, skills: h.skills, wits: this.wits }, gentle: this.first });
-      c.live = true; c.frameAt = 0; c.sync(); this.say(this.first ? '' : W.nm(h) + ' · ' + W.duelStyle(this.wits), 3); W.play('march'); this.cutTo('charge');
+      this.bout = new W.Bout({ mine: { atk: d.atk, def: d.def, skills: d.skills, arm: W.duelArm(d) }, his: { atk: h.atk, def: h.def, skills: h.skills, wits: this.wits, arm: W.duelArm(h) }, gentle: this.first });
+      c.live = true; c.frameAt = 0; c.sync(); this.cry(L('Ready', '준비', '準備', '用意'), 1.4); W.play('drums');
     }
     endIntro() { const was = this.intro; super.endIntro(); if (was) this.muster(); }
 
     /* ---- the player's hand ---- */
-    blocked() { return !!this.intro || !this.bout || this.c.paused || this.c.panelOpen || this.finished || this.c.closed || !!this.finale; }
-    clearInputs() { this.touch = null; clearTimeout(this.pressing); this.bout?.input('guard', false); }
-    send(what, side) {
-      if (this.blocked()) return; if (what === 'guard') { this.bout.input('guard', side); return; }
-      if (SIDES.includes(what)) this.bout.input('side', what); else this.bout.input(what);
-      this.react(); this.c.field.dirty = true;
+    blocked() { return !!this.intro || !this.bout || this.c.paused || this.c.panelOpen || this.finished || this.c.closed || !!this.bout.over; }
+    clearInputs() { this.stick.x = this.stick.y = 0; this.thumb = null; this.holding = false; this.keys.clear(); if (this.pad) this.pad.firstChild.style.transform = ''; if (this.bout) this.bout.me.want.guard = false; }
+    send(what) { if (this.blocked()) return; this.steer(); this.bout.me.press(what); this.c.field.dirty = true; }
+    guard(on) { this.holding = on; if (on && this.blocked()) return; if (this.bout) this.bout.me.want.guard = on; }
+    // The stick and the keys move him as the camera sees it.
+    steer() {
+      const k = this.keys, x = this.stick.x + (k.has('right') ? 1 : 0) - (k.has('left') ? 1 : 0), y = this.stick.y + (k.has('up') ? 1 : 0) - (k.has('down') ? 1 : 0), n = max(1, hypot(x, y)), w = this.bout.me.want, a = (this.az ?? PI / 2) + PI;      // `a` is where the camera looks
+      w.x = (cos(a) * y - sin(a) * x) / n; w.z = (sin(a) * y + cos(a) * x) / n;
     }
     hands() {
-      const host = this.c.field.host, on = (el, n, f) => el.addEventListener(n, f, { signal: this.events.signal });
+      const host = this.c.field.host, on = (el, n, f, o) => el.addEventListener(n, f, { signal: this.events.signal, ...o });
       for (const name of ['onpointerdown', 'onpointermove', 'onpointerup', 'onpointercancel', 'onlostpointercapture']) host[name] = null;
-      on(host, 'pointerdown', e => {
-        if (this.blocked() || this.touch || e.button > 0) return; host.setPointerCapture(e.pointerId); this.touch = { id: e.pointerId, x: e.clientX, y: e.clientY, at: performance.now() };
-        this.pressing = setTimeout(() => { if (this.touch && !this.touch.moved) { this.touch.held = true; this.send('guard', true); } }, 190);
-      });
-      on(host, 'pointermove', e => {
-        const s = this.touch; if (!s || s.id !== e.pointerId) return; const x = e.clientX - s.x, y = e.clientY - s.y;
-        if (hypot(x, y) < (s.way ? 46 : e.pointerType === 'touch' ? 24 : 30)) return; const way = abs(x) > abs(y) ? (x < 0 ? 'left' : 'right') : y < 0 ? 'high' : 'evade';
-        s.x = e.clientX; s.y = e.clientY; if (way === s.way) return;            // one long stroke is one blow; a new direction is a new one
-        clearTimeout(this.pressing); if (s.held) { s.held = false; this.send('guard', false); }      // from guard straight into a stroke
-        s.moved = true; s.way = way; this.send(way);
-      });
-      const lift = e => { const s = this.touch; if (!s || s.id !== e.pointerId) return; clearTimeout(this.pressing); this.touch = null; if (s.held) return this.send('guard', false); if (s.moved || e.type !== 'pointerup') return;
-        // A tap: which side of the rival was it on?
-        const r = host.getBoundingClientRect(), x = e.clientX - r.left - (this.spot?.x ?? r.width / 2), y = e.clientY - r.top - (this.spot?.y ?? r.height * .45); this.send(y < 0 && abs(x) < abs(y) * 1.1 ? 'high' : x < 0 ? 'left' : 'right'); };
-      for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) on(host, n, lift);
-      on(host, 'contextmenu', e => e.preventDefault());
+      const grab = (e, el, base) => { this.thumb = { id: e.pointerId, x: base ? base.x : e.clientX, y: base ? base.y : e.clientY }; el.setPointerCapture(e.pointerId); slide(e); };
+      const slide = e => { const s = this.thumb; if (!s || s.id !== e.pointerId) return; let x = e.clientX - s.x, y = e.clientY - s.y; const far = hypot(x, y), R = 46; if (far > R) { const k = 1 - R / far; if (!s.fixed) { s.x += x * k * .6; s.y += y * k * .6; } x *= R / far; y *= R / far; } this.stick.x = far < 7 ? 0 : x / R; this.stick.y = far < 7 ? 0 : -y / R; this.pad.firstChild.style.transform = 'translate(' + x * .8 + 'px,' + y * .8 + 'px)'; };
+      const drop = e => { if (this.thumb?.id === e.pointerId) { this.thumb = null; this.stick.x = this.stick.y = 0; this.pad.firstChild.style.transform = ''; } };
+      on(this.pad, 'pointerdown', e => { e.preventDefault(); const r = this.pad.getBoundingClientRect(); grab(e, this.pad, { x: r.left + r.width / 2, y: r.top + r.height / 2 }); }); on(this.pad, 'pointermove', slide);
+      // Anywhere on the left half is the stick, too. The right half strikes. A mouse strikes with one button and hits hard with the other.
+      on(host, 'pointerdown', e => { if (e.pointerType === 'mouse') return this.send(e.button === 2 ? 'heavy' : 'strike'); const r = host.getBoundingClientRect(); if (e.clientX - r.left < r.width / 2 && !this.thumb) grab(e, host); else this.send('strike'); }); on(host, 'pointermove', slide);
+      for (const el of [host, this.pad]) for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) on(el, n, drop);
+      on(this.stage, 'contextmenu', e => e.preventDefault()); on($('tactical'), 'contextmenu', e => e.preventDefault());
       for (const [id, b] of Object.entries(this.keysUI)) {
-        on(b, 'pointerdown', e => { if (e.button > 0) return; e.preventDefault(); if (id === 'guard') { b.setPointerCapture(e.pointerId); this.send('guard', true); } else this.send(id); });
-        if (id === 'guard') for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) on(b, n, () => this.send('guard', false));
+        on(b, 'pointerdown', e => { if (e.button > 0) return; e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('held'); if (id === 'guard') this.guard(true); else this.send(id); });
+        for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) on(b, n, () => { b.classList.remove('held'); if (id === 'guard') this.guard(false); });
         on(b, 'click', e => { if (e.detail || id === 'guard') return; this.send(id); });
-        on(b, 'contextmenu', e => e.preventDefault());
       }
-      const keys = { ArrowLeft: 'left', KeyA: 'left', KeyJ: 'left', ArrowUp: 'high', KeyW: 'high', KeyI: 'high', ArrowRight: 'right', KeyD: 'right', KeyL: 'right', ArrowDown: 'evade', KeyS: 'evade', KeyK: 'evade', Enter: 'art', KeyF: 'art' };
+      const walk = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down' }, act = { KeyJ: 'strike', KeyK: 'heavy', Space: 'dodge', KeyI: 'art', Enter: 'art' };
       on(document, 'keydown', e => {
-        if (e.metaKey || e.ctrlKey || e.altKey || this.blocked()) return; const own = e.target.closest?.('button,select,a'); if (own && !own.dataset.duel && (e.code === 'Space' || e.code === 'Enter')) return;
-        if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) this.send('guard', true); return; } if (!keys[e.code]) return; e.preventDefault(); if (!e.repeat) this.send(keys[e.code]);
+        if (e.metaKey || e.ctrlKey || e.altKey || !this.bout || this.c.panelOpen) return; const own = e.target.closest?.('button,select,a'); if (own && !own.dataset.duel && (e.code === 'Space' || e.code === 'Enter')) return;
+        if (walk[e.code]) { e.preventDefault(); this.keys.add(walk[e.code]); return; } if (e.code === 'KeyL' || e.code === 'ShiftLeft') { e.preventDefault(); if (!e.repeat) this.guard(true); return; } if (act[e.code]) { e.preventDefault(); if (!e.repeat) this.send(act[e.code]); }
       });
-      on(document, 'keyup', e => { if (e.code === 'Space') this.send('guard', false); }); on(window, 'blur', () => this.clearInputs());
+      on(document, 'keyup', e => { if (walk[e.code]) this.keys.delete(walk[e.code]); if (e.code === 'KeyL' || e.code === 'ShiftLeft') this.guard(false); }); on(window, 'blur', () => this.clearInputs());
     }
     action() {}
 
-    /* ---- what the rules report, turned into blows and sounds ---- */
-    say(line, life = 1.1, tone = '') { this.line = line; this.lineLife = life; if (this.sayBox.textContent !== line) { this.sayBox.textContent = line; if (line) W.markNames?.(this.sayBox); } this.sayBox.dataset.tone = tone; this.sayBox.classList.toggle('on', !!line); }
-    word(kind, at) { this.c.impactWord(kind, at); }
-    spark(k = .6, y = 2, life = .31) { const { p, q } = this; this.impact = { x: mix(p.x, q.x, k), y, z: mix(p.z, q.z, k) }; this.flash = this.c.field.reduced ? 0 : life; return this.impact; }
-    shake(ms) { if (!this.c.field.reduced) this.hold = max(this.hold, ms); }
+    /* ---- what the rules report ---- */
+    say(line, life = 1.1, tone = '') { this.lineLife = life; if (this.sayBox.textContent !== line) { this.sayBox.textContent = line; if (line) W.markNames?.(this.sayBox); } this.sayBox.dataset.tone = tone; this.sayBox.classList.toggle('on', !!line); }
+    cry(word, life = .9, tone = '') { const c = this.cryBox; c.hidden = true; void c.offsetWidth; c.textContent = word; c.dataset.tone = tone.split(' ')[0]; c.classList.toggle('name', tone.endsWith('art')); c.hidden = false; W.markNames?.(c); this.cryLife = life; }
+    man(who) { return who === 'me' ? this.p : this.q; }
+    puff(u, r = 1, n = 8, life = .55) { if (this.c.field.reduced) return; this.puffs.push({ x: u.x, z: u.z, r, n, life, t: 0 }); if (this.puffs.length > 7) this.puffs.shift(); }
+    spark(who, y = 1.25, k = .72) { const a = this.man(who === 'me' ? 'foe' : 'me'), b = this.man(who); this.impact = { x: mix(a.x, b.x, k), y: y + (b.y || 0), z: mix(a.z, b.z, k) }; this.flash = this.c.field.reduced ? 0 : .31; return this.impact; }
+    stop(s, shake = 0) { if (this.c.field.reduced) return; this.hold = max(this.hold, s); this.shaking = max(this.shaking, shake); }
     react() {
-      const b = this.bout, { p, q } = this, side = { left: L('the left', '왼쪽', '左側', '左'), high: L('above', '위', '上方', '上'), right: L('the right', '오른쪽', '右側', '右') };
+      const b = this.bout;
       for (const e of b.events.splice(0)) {
-        if (e.k === 'wind') { this.swing = null; if (!e.red) W.play('swish'); if (e.red) { W.play('drums'); if (this.taught.red++ < 2 || this.first) this.say(L('Unstoppable! Evade!', '막을 수 없습니다! 피하세요!', '無法格擋！快閃避！', '防げない！かわせ！'), 1.1, 'bad'); } }
-        else if (e.k === 'turn') { this.feinted = true; }
-        else if (e.k === 'parry') { this.taught.parry++; this.answer = { side: e.side, t: .2 }; this.word(e.sharp ? 'counter' : 'turned', this.spark(.5, 2.05)); W.play('steel'); if (e.sharp) W.play('cue'); this.shake(e.sharp ? .1 : .05); this.shove = .5; if (e.sharp) { this.slow = max(this.slow, .3); this.say(L('Perfect parry!', '완벽한 방어!', '完美招架！', '見事な受け流し！'), .8, 'good'); } }
-        else if (e.k === 'block') { this.word('guard', this.spark(.42, 1.95)); W.play('steel'); this.shake(.05); this.shove = -.35; if (this.first) this.say(L('Safe, but it wins no opening. Parry instead!', '안전하지만 빈틈은 없습니다. 받아쳐 보세요!', '安全，但沒有破綻。試著招架！', '安全だが隙は生まれない。受け流そう！'), 1.5); }
-        else if (e.k === 'evade' || e.k === 'wide') { W.play('cue'); this.slow = max(this.slow, e.red ? .42 : .15); if (e.red) this.say(L('Clean away!', '깔끔하게 피했습니다!', '漂亮閃過！', '見事にかわした！'), .8, 'good'); if (e.k === 'wide') this.say(L('He strikes at nothing!', '허공을 칩니다!', '他撲了個空！', '空を切った！'), .9, 'good'); }
-        else if (e.k === 'dodge') { p.dodge = .42; p.dashSide = e.side === 'right' ? -1 : 1; p.dash = this.face + p.dashSide * PI / 2; this.lane = { from: this.face, to: this.face - p.dashSide * .5, t: 0 }; }
-        else if (e.k === 'winded') { W.play('drums'); this.say(L('Out of breath!', '숨이 찼습니다!', '氣力耗盡！', '息切れ！'), 1.2, 'bad'); }
-        else if (e.k === 'tired') this.say(L('Not enough breath to evade', '피할 호흡이 모자랍니다', '氣息不足，無法閃避', '呼吸が足りずかわせない'), .9, 'bad');
-        else if (e.k === 'ready') { W.play('cue'); this.say(this.art.name + L(' is ready', ' 준비 완료', ' 已就緒', ' 準備完了'), 1.3, 'good'); }
-        else if (e.k === 'open') { this.swing = null; if (this.first && this.taught.cut < 3) this.say(L('He is open! Cut where his guard is not.', '빈틈입니다! 방어하지 않는 쪽을 베세요.', '破綻！砍他沒防守的一側。', '隙あり！守っていない側を斬れ。'), 2.2, 'good'); }
-        else if (e.k === 'clang') { this.myCut = { side: e.side, t: 0, stop: true }; this.answer = { side: e.side, t: .3, his: true }; this.word('turned', this.spark(.62, 2)); W.play('steel'); this.shove = -.4; this.say(L('His guard was there', '방어에 막혔습니다', '砍中了他的防守', '守りに阻まれた'), .8, 'bad'); }
-        else if (e.k === 'answer') this.say(L('He strikes back!', '되받아칩니다!', '他立刻反擊！', '反撃してくる！'), .8, 'bad');
-        else if (e.k === 'aim') { W.play('select'); }
-        else if (e.k === 'clash') { this.word('melee', this.spark(.5, 2.1)); W.play('steel'); this.shake(.12); this.slow = max(this.slow, .5); this.say(L('Lances cross on the same side', '같은 쪽에서 창이 부딪칩니다', '雙槍在同一側相撞', '同じ側で槍がぶつかる'), 1.2); }
-        else if (e.k === 'wheel') { W.play('drums'); this.say(L('He wheels round to charge again!', '말을 돌려 다시 돌진합니다!', '他勒馬回頭，再次衝鋒！', '馬首を返し、再び突撃！'), 1.6); }
-        else if (e.k === 'charge') { W.play('charge'); this.cutTo('charge'); if (this.taught.lance++ < 1 || this.first) this.say(L('Watch his lance. Aim yours at another side!', '상대의 창끝을 보고 다른 쪽을 겨누세요!', '看準他的長槍，瞄準另一側！', '相手の槍を見て、別の側を狙え！'), 2.4); }
-        else if (e.k === 'art') this.perform(e);
-        else if (e.k === 'hit') this.struck(e, side);
+        const mine = e.who === 'me', u = e.who && this.man(e.who);
+        if (e.k === 'fight') { this.cry(L('Fight!', '대결!', '開戰！', '勝負！'), .8); W.play('march'); this.cheer = 1; }
+        else if (e.k === 'move') { const m = W.boutMoves[e.id]; if (!m.art) W.play('swish'); if (m.slow) u.flareTime = m.start * .8; }
+        else if (e.k === 'art') { const a = mine ? this.art : this.hisArt; this.eyes(mine ? this.mine : this.his); this.cry(a.name, 1, (mine ? 'good' : 'bad') + ' art'); W.play('charge'); this.puff(u, 1.6, 10, .8); this.cheer = 1; }
+        else if (e.k === 'dodge') { u.rolling = { dir: wrap(e.dir - u.yaw) }; this.puff(u, .9, 6); W.play('swish'); }
+        else if (e.k === 'slip') { this.slow = max(this.slow, .3); W.play('cue'); if (mine) this.say(L('Clean away!', '깔끔하게 피했습니다!', '漂亮閃過！', '見事にかわした！'), .7, 'good'); }
+        else if (e.k === 'appear') { this.puff(u, 1.5, 10, .7); W.play('swish'); }
+        else if (e.k === 'parry') { this.c.impactWord('counter', this.spark(e.who, 1.4, .5)); W.play('steel'); W.play('cue'); this.stop(.12, .5); this.slow = max(this.slow, .4); u.turned = .3; if (mine) this.say(L('Turned aside! Strike!', '튕겨 냈습니다! 공격하세요!', '彈開了！快攻！', '弾いた！今だ、打て！'), .9, 'good'); else this.say(L('He turned your blow', '공격이 튕겨 나갔습니다', '你的攻擊被彈開', '攻撃を弾かれた'), .9, 'bad'); }
+        else if (e.k === 'block') { this.c.impactWord('guard', this.spark(e.who, 1.3, .58)); W.play('steel'); this.stop(e.heavy ? .09 : .04, e.heavy ? .5 : .15); }
+        else if (e.k === 'broken') { this.cry(L('Guard broken!', '방어가 깨졌다!', '破防！', '守りが崩れた！'), .9, mine ? 'bad' : 'good'); W.play('break'); this.stop(.16, .8); this.cheer = 1; }
+        else if (e.k === 'spent' && mine) this.say(L('Out of breath! Step back and recover', '숨이 찼습니다! 물러나 숨을 고르세요', '氣力耗盡！後退調息', '息切れ！下がって整えよう'), 1.2, 'bad');
+        else if (e.k === 'tired') this.say(L('Not enough breath to dodge', '피할 호흡이 모자랍니다', '氣息不足，無法閃避', '呼吸が足りずかわせない'), .9, 'bad');
+        else if (e.k === 'wall') { this.puff(u, 1.2, 8); this.c.impactWord('shield', this.spark(e.who, 1.2, 1)); W.play('break'); this.stop(.08, .6); this.cheer = 1; }
+        else if (e.k === 'hit') this.struck(e, u, mine);
         else if (e.k === 'over') this.closing(e.who);
       }
     }
-    struck(e, side) {
-      const mine = e.who === 'foe', u = mine ? this.q : this.p, fatal = e.left <= 0;
-      if (mine) {
-        this.taught.cut++; if (!e.art && !e.lance) this.myCut = { side: e.side, t: 0 }; this.word(e.art ? W.boutArts[this.art.kind].special : e.finish ? 'finish' : e.lance ? 'break' : 'thrust', this.spark(.8, 2)); W.play(e.finish || e.art ? 'break' : 'hit'); this.shake(e.finish || e.art || e.lance ? .13 : .05); this.shove = e.finish ? .9 : .3;
-        u.flinch = .3; if (e.finish || e.art || e.lance) { u.stun = .6; this.slow = max(this.slow, e.lance ? .55 : .4); }
-        if (e.finish) this.say(L('Three sides! A heavy blow', '세 방향 연속! 강력한 일격', '三面連擊！重創！', '三方向！重い一撃'), 1.1, 'good'); else if (e.lance) this.say(L('Your lance strikes home!', '창이 명중했습니다!', '長槍命中！', '槍が命中！'), 1.2, 'good');
-        if (!this.raged && this.bout.raging && !fatal) { this.raged = true; this.eyes(this.his); this.after = L('He is hurt and fights harder now', '상처를 입고 더 거세게 싸웁니다', '他負傷後攻勢更猛', '手負いとなり、攻めが激しくなる'); }
-      } else {
-        this.word(e.red ? 'break' : 'strike', this.spark(.14, 1.95)); W.play('hit'); this.shake(.09); this.shove = -.8; u.flinch = .34; if (e.red || e.lance) u.stun = .55; this.stage.classList.remove('hurt'); void this.stage.offsetWidth; this.stage.classList.add('hurt');
-        this.say(e.lance ? L('His lance finds you', '상대의 창에 맞았습니다', '你中了一槍', '相手の槍を受けた') : e.red ? L('That one must be evaded', '붉은 공격은 피해야 합니다', '紅色攻擊必須閃避', '赤い攻撃はかわすしかない') : this.feinted ? L('A feint! It came from ' + side[e.side], '속임수! ' + side[e.side] + '에서 왔습니다', '虛招！實從' + side[e.side] + '來', '虚を突かれた！' + side[e.side] + 'から') : e.wrong ? L('It came from ' + side[e.side], side[e.side] + '에서 왔습니다', '他從' + side[e.side] + '攻來', side[e.side] + 'からの攻撃だった') : this.first ? L('Parry toward ' + side[e.side], side[e.side] + '으로 받아내세요', '向' + side[e.side] + '招架', side[e.side] + 'へ受け流そう') : '', 1.2, 'bad');
-      }
-      this.feinted = false;
-    }
-    // A signature move leaves the saddle. The rules wait while it is in the air.
-    perform(e) {
-      const { p } = this; p.special = e.special; p.motion = .58; this.air = 1.15; p.cut = .48; this.slow = 0; this.swing = null; this.eyes(this.mine); W.play('charge');
-      this.artBox.textContent = this.art.name; this.artBox.hidden = false; W.markNames?.(this.artBox); this.say('', 0);
+    struck(e, u, mine) {
+      const big = e.fall || e.art; this.c.impactWord(e.left <= 0 ? 'finish' : e.id === 'sweep' ? 'sweep' : big ? 'break' : e.id === 's3' || e.id === 'dash' ? 'strike' : e.counter ? 'counter' : 'thrust', this.spark(e.who, e.id === 'sweep' ? .8 : 1.3)); W.play(big ? 'break' : 'hit'); this.stop(big ? .13 : .055, big ? .9 : .3); if (big) { this.cheer = 1; this.puff(u, 1.1, 7); } if (e.counter && !big) this.slow = max(this.slow, .12);
+      if (mine) { this.stage.classList.remove('hurt'); void this.stage.offsetWidth; this.stage.classList.add('hurt'); }
+      const box = this.combos[mine ? 'foe' : 'me']; if (e.combo > 1) { box.innerHTML = '<b>' + e.combo + '</b> ' + L('hits', '연타', '連擊', '連撃'); box.classList.remove('on'); void box.offsetWidth; box.classList.add('on'); }
+      if (e.counter && !mine) this.say(L('Caught him mid-swing!', '빈틈을 찔렀습니다!', '搶先一擊！', '出ばなを捉えた！'), .8, 'good');
     }
     eyes(g) { if (this.c.field.reduced) return; const art = W.campaign.face(g); if (!art) return; this.glance?.remove(); const el = this.glance = document.createElement('div'); el.className = 'inkGlance flash'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<i>' + art + '</i>'; el.dataset.side = g === this.mine ? 'shu' : 'wei'; this.stage.insertBefore(el, this.ink); el.addEventListener('animationend', () => el.remove(), { once: true }); setTimeout(() => el.remove(), 1200); }
-    closing(who) {
-      if (who === 'tie') return this.settle(); const { p, q } = this;
-      this.finale = { t: 0, who, art: this.air > 0 || q.wind > 0 || p.motion > 0, hit: false }; this.say('', 0); this.swing = null;
-      if (this.finale.art) return; if (this.scene === 'charge') { this.cutTo('ring'); this.gap = 3.6; this.place(); }
-      if (who === 'me') { p.special = W.boutArts[this.art.kind].special; p.motion = .58; p.cut = .48; this.air = 1.5; } else { q.style = 'lance'; q.duration = 1.3; q.wind = .69; this.dive = true; }
-    }
+    closing(who) { this.finale = 0; this.clearInputs(); this.stage.classList.add('ko'); $('box').classList.add('koBox'); this.say('', 0); if (who === 'tie') { this.cry(L('Neither yields', '승부가 나지 않는다', '不分勝負', '引き分け'), 1.4); return; } this.slow = .95; this.stop(.2, 1); this.cry('K.O.', 1.5, who === 'me' ? 'good' : 'bad'); W.play('break'); W.play('drums'); this.cheer = 1; }
 
-    /* ---- staging: where the two horses are ---- */
-    cutTo(scene) {                      // a hard cut, covered by a stroke of ink
-      const s = this.stage; if (!this.c.field.reduced) { s.classList.remove('wipe'); void s.offsetWidth; s.classList.add('wipe'); }
-      this.scene = scene; this.passing = 0; const { p, q } = this;
-      if (scene === 'charge') { this.face = 0; this.mid = { x: 0, z: 0 }; this.gap = 22; this.side = .8; } else { this.face = -.25 + .5 * Math.random(); this.gap = 5; this.side = 0; }
-      this.place(); for (const u of this.actors) { u.run = 0; u.ride = null; u.stun = u.flinch = 0; W.advanceMount?.(u, 0); if (u.points) u.points.length = 0; } this.yaw = this.face; this.spin = Math.random() < .5 ? .09 : -.09;
-    }
-    place() {
-      const { p, q } = this, c = cos(this.face), s = sin(this.face), g = this.gap / 2, w = this.side || 0;
-      p.x = this.mid.x - g * c - w * s; p.z = this.mid.z - g * s + w * c; q.x = this.mid.x + g * c + w * s; q.z = this.mid.z + g * s - w * c; p.yaw = w ? this.face : atan2(q.z - p.z, q.x - p.x); q.yaw = p.yaw + PI;
-    }
-    move(dt) {
-      const b = this.bout, { p, q } = this;
-      if (this.scene === 'charge') {
-        const u = sat(b.t / b.span), h = u < .3 ? u * u / .6 / .85 : (u - .15) / .85; if (b.phase === 'charge') { this.gap = mix(22, 2.9, h); p.rush = q.rush = 1; }
-        else if (this.passing < .34) { this.passing += dt; this.gap -= dt * 8.5; p.rush = q.rush = 0; } else return this.cutTo('ring');
-        this.place();
-      } else {
-        const want = this.finale ? 3.2 : b.phase === 'open' ? 3.05 : b.phase === 'face' ? 4.3 : this.dive ? 3.6 : 3.35 - (this.swing ? .3 : 0), lunge = this.myCut && this.myCut.t < .26 ? -.25 : 0;
-        this.gap += (want + lunge - this.gap) * (1 - exp(-dt * (b.phase === 'assault' ? 4.6 : 6))) + this.shove * dt * 5; this.shove *= exp(-dt * 7); this.gap = max(2.7, this.gap);
-        if (this.lane) { this.lane.t += dt / .4; this.face = mix(this.lane.from, this.lane.to, ease(this.lane.t)); if (this.lane.t >= 1) this.lane = null; } else this.face += this.spin * dt * (b.phase === 'face' ? 2.2 : this.finale ? 0 : 1);
-        // The ring drifts back to the middle of the field, away from the ranks.
-        this.mid.x *= exp(-dt * .3); this.mid.z *= exp(-dt * .3); p.rush = q.rush = 0; this.place();
-      }
-      const turn = atan2(sin(this.face - this.yaw), cos(this.face - this.yaw)); this.yaw += turn * (1 - exp(-dt * 7));
-      for (const u of this.actors) { const d = hypot(u.x - (u.ox ?? u.x), u.z - (u.oz ?? u.z)), v = d / max(dt, .001); u.ox = u.x; u.oz = u.z; if (v > 30) continue; const len = 1.64 + 1.96 * min(1, v / 5.65); u.strideMetres = mix(u.strideMetres || len, len, 1 - exp(-dt * 12)); u.step += d * 2 * PI / u.strideMetres; u.run += (min(1, v / 2.05) - u.run) * min(1, dt * 13); W.advanceMount?.(u, dt, u === p); }
-    }
-
-    /* ---- where each spear is ---- */
+    /* ---- bodies ---- */
     pose(dt) {
-      const b = this.bout, { p, q } = this, w = this.c.field.cam.aspect < 1, turn = i => i ? -1 : 1;       // left on screen is the rider's own left, and the rival's right
-      const set = (u, i, name, side, k) => { const s = side == null ? 0 : -at(side) * turn(i), h = i ? 1 : -1; u.rig = blend(u.rig || {}, body[name](h, s), k); if (!i) p.eye = blend(p.eye || {}, eye[name](w, side == null ? 0 : at(side)), k); };
-      const fast = 1 - exp(-dt * 22), calm = 1 - exp(-dt * 11);
-      // The rival.
-      q.slash = false; const blow = b.blow;
-      const end = this.finished && b.over !== 'tie' ? b.over : null;      // the winner lifts his spear, the loser sags in the saddle
-      if (end) set(q, 1, end === 'foe' ? 'wind' : 'slack', end === 'foe' ? 'high' : null, calm);
-      else if (this.dive || q.wind > 0) { /* the leap has its own pose */ }
-      else if (q.flinch > 0) set(q, 1, 'hurt', null, fast);
-      else if (this.answer?.his) set(q, 1, 'ward', this.answer.side, fast);
-      else if (this.scene === 'charge') set(q, 1, 'lance', b.lance.side, calm);
-      else if (this.swing) { this.swing.t += dt; q.slash = true; set(q, 1, 'cut', this.swing.side, 1 - exp(-dt * 26)); if (this.swing.t > .3) this.swing = null; }
-      else if (blow) { set(q, 1, 'wind', blow.shown, 1 - exp(-dt * (blow.left < .3 ? 20 : 13))); if (blow.left < .11 && !blow.red) this.swing = { side: blow.side, t: 0 }; }
-      else if (b.phase === 'open') set(q, 1, this.bout.window < .3 ? 'ward' : 'ward', b.ward, 1 - exp(-dt * 15));
-      else if (b.phase === 'face') set(q, 1, 'ward', b.ward, calm); else set(q, 1, 'rest', null, calm);
-      // You.
-      p.slash = false;
-      if (end) set(p, 0, end === 'me' ? 'wind' : 'slack', end === 'me' ? 'high' : null, calm);
-      else if (p.flinch > 0) set(p, 0, 'hurt', null, fast);
-      else if (this.myCut) { const m = this.myCut; m.t += dt; if (m.t < .07) set(p, 0, 'wind', m.side, 1 - exp(-dt * 40)); else { p.slash = true; set(p, 0, m.stop ? 'ward' : 'cut', m.side, 1 - exp(-dt * 24)); } if (m.t > .3) this.myCut = null; }
-      else if (this.answer && !this.answer.his) set(p, 0, 'ward', this.answer.side, fast);
-      else if (this.scene === 'charge') set(p, 0, 'lance', b.lance.choice, calm);
-      else if (b.stance) set(p, 0, 'ward', b.stance.side, 1 - exp(-dt * 30));
-      else if (b.guarding) set(p, 0, 'ward', 'high', fast);
-      else if (b.winded > 0) set(p, 0, 'slack', null, calm); else set(p, 0, 'rest', null, calm);
-      if (this.answer && (this.answer.t -= dt) <= 0) this.answer = null;
-      for (const u of this.actors) { for (const k of ['stun', 'dodge', 'follow', 'flinch', 'bounce']) u[k] = max(0, (u[k] || 0) - dt); }
+      const b = this.bout; for (const [i, u] of this.actors.entries()) {
+        const f = i ? b.foe : b.me, h = i ? 1 : -1, r = u.rig, m = f.move, K = v => 1 - exp(-dt * v); let run = 0; u.slash = false; u.flip = 0; u.spin = 0; u.gone = f.gone; u.flare = 0; if (u.flareTime > 0) { u.flareTime -= dt; u.flare = sat(1.4 * sin(PI * sat(u.flareTime / .4))); }
+        const dx = f.x - u.x, dz = f.z - u.z, far = hypot(dx, dz); u.x = f.x; u.z = f.z; u.y = f.y; u.yaw += wrap(f.yaw - u.yaw) * K(26); u.turned = max(0, (u.turned || 0) - dt); u.bank = 0;
+        const end = this.finished && b.over !== 'tie' ? b.over : null, falling = f.state === 'down';
+        u.fall = falling ? min(1, (u.fall || 0) + dt / .3) : max(0, (u.fall || 0) - dt / .34); if (falling && !u.lay && u.fall > .95) { u.lay = true; this.puff(u, 1.3, 9, .7); } if (!falling) u.lay = false; if (falling && u.fall < 1) u.y = sin(PI * u.fall) * .55;
+        if (end && f.state !== 'down') toward(r, P.win(h), K(7));
+        else if (falling || f.state === 'rise') toward(r, P.down(h), K(12));
+        else if (u.turned > 0) toward(r, P.parry(h), K(34));
+        else if (f.state === 'act' && m) {
+          const a = m.start / f.pace, v = f.t / a, set = { chop: 'chop', rise: 'rise', thrust: 'thrust', over: 'over', sweep: 'sweep', leap: 'leap', spin: 'spin' }[m.pose];
+          if (v < .74) toward(r, P[set + 'A'](h), K(m.start > .3 ? 13 : 30)); else { toward(r, P[set + 'B'](h), K(v < 1.9 ? 34 : 14)); if (f.t < a + m.live / f.pace + .07) u.slash = m.slow || m.art ? 2 : 1; }
+          if (m.pose === 'spin' && v > .9) { const s = sat((f.t - a * .9) / (m.live / f.pace)); u.spin = s < 1 ? h * s * PI * 2 * m.hits : 0; } if (m.pose === 'sweep' && m.art) { const s = sat((f.t - a * .8) / (m.live / f.pace + a * .2)); u.spin = s < 1 ? -h * s * PI * 2 : 0; } if (m.art && m.pose === 'leap' && v < 1) u.flip = ease(v) * PI * 2;
+          if (m.leap && f.t >= a && !u.landed) { u.landed = true; this.puff(u, 1.4, 10); this.stop(0, .5); }
+        } else if (f.state === 'dodge') { toward(r, P.roll(h), K(30)); const d = u.rolling?.dir ?? 0, s = ease(f.t / W.boutRules.dodge.time); if (abs(d) < 1) u.flip = s * PI * 2; else if (abs(d) > 2.2) u.flip = -s * PI * 2; else { u.dodge = .42 * (1 - s); } }
+        else if (f.state === 'block') toward(r, P.block(h), K(30));
+        else if (f.state === 'hit') toward(r, P.hit(h), K(30));
+        else if (f.state === 'stagger') toward(r, P.stagger(h), K(16));
+        else { run = min(1, far / max(dt, .001) / 3.6); toward(r, f.guarding ? P.guard(h) : run > .35 ? P.walk(h) : P.idle(h), K(f.guarding ? 28 : 13)); }
+        if (f.state !== 'dodge') u.dodge = 0; if (f.state !== 'act') u.landed = false; const back = dx * cos(f.yaw) + dz * sin(f.yaw) < -.001; u.step += far * 3.3 * (back ? -1 : 1); u.run += (run - u.run) * K(13); u.stun = 0;
+      }
     }
+
+    /* ---- the camera: from the side on a wide screen, over your shoulder on a tall one ---- */
+    film(cam, field) {
+      const { p, q } = this, dt = min(.1, this.lastDt || .016), tall = cam.aspect < 1, line = atan2(q.z - p.z, q.x - p.x), gap = hypot(q.x - p.x, q.z - p.z), over = tall ? .56 : 1.36, options = this.finished && this.bout.over !== 'tie' ? [(this.bout.over === 'foe' ? q : p).yaw + .62] : [line + PI - over, line + PI + over];      // at the end, look the winner in the face
+      if (this.az == null) this.az = options[0]; const best = options.sort((a, b) => abs(wrap(a - this.az)) - abs(wrap(b - this.az)))[0]; this.az += wrap(best - this.az) * (1 - exp(-dt * (tall ? 3.4 : 2.6)));
+      const ko = this.finale != null && !this.finished, end = this.finished && this.bout?.over !== 'tie', w = this.bout?.over === 'foe' ? q : p, lens = this.lens = tall ? 50 : 38, half = tan(lens * PI / 360), wide = (gap / 2 * abs(sin(this.az - line)) + (tall ? 1.02 : 1.7)) / (half * cam.aspect), deep = gap / 2 * abs(cos(this.az - line));
+      let d = max(tall ? 4.3 : 5, wide + deep * (tall ? .8 : .4)) * (ko ? .78 : 1), x = mix(p.x, q.x, tall ? .45 : .5), z = mix(p.z, q.z, tall ? .45 : .5), y = tall ? 1.0 : 1.12; if (end) { x = w.x; z = w.z; d = tall ? 4.1 : 4.4; }
+      const s = this.view ||= { d, x, z, y }; const k = 1 - exp(-dt * 6); s.d = mix(s.d, d, k * .8); s.x = mix(s.x, x, k); s.z = mix(s.z, z, k); s.y = mix(s.y, y + .3 * max(p.y || 0, q.y || 0), k);
+      const shake = this.shaking > 0 ? this.shaking * .09 : 0, j = field.t * 71, rise = tall ? .34 : .17, foot = tall ? .3 : .13;
+      cam.position.set(s.x + cos(this.az) * s.d + shake * sin(j), max(.6, s.y + s.d * rise + shake * sin(j * 1.3)), s.z + sin(this.az) * s.d + shake * cos(j * .9)); cam.lookAt(s.x, s.y - s.d * half * foot, s.z); this.yaw = this.az + PI;
+    }
+    // The ring of soldiers, half of them yours.
+    ring(u, side, count, n, time) {
+      const inner = Math.ceil(count * .56), row = n < inner ? 0 : 1, k = row ? n - inner : n, all = row ? count - inner : inner, a = (side > 0 ? PI / 2 : -PI / 2) + (k + .5 + (row ? .3 : 0)) / all * PI, r = W.boutRules.ring + 1.15 + row * 1.15;
+      u.back = row; u.odd = k % 2; u.x = cos(a) * r; u.z = sin(a) * r; u.yaw = atan2(-cos(a), -sin(a)) + .2 * u.stance; u.run = 0; const roar = this.cheer * abs(sin(time * 8 + u.phase)); u.attack = -.35 * roar; u.brace = row ? 0 : .35 * (1 - roar);
+    }
+    blocks(u, cam) { const field = this.c.field; if (u.back && (field.soft || field.compact && u.odd)) return true; const x = u.x - cam.position.x, z = u.z - cam.position.z; if (hypot(x, z) < 2.2) return true; const vx = this.view.x - cam.position.x, vz = this.view.z - cam.position.z, l = hypot(vx, vz) || 1, f = (x * vx + z * vz) / l; return f < l - .5 && abs(x * vz - z * vx) / l < 3.4 || f < 0; }
 
     /* ---- time ---- */
     tick(real) {
-      const b = this.bout, { p, q } = this; if (this.released || !b) return; let dt = real; this.fade = real;
-      if (this.finished) { this.renderDelta = dt * .5; this.recover -= dt; this.inkTime = max(0, this.inkTime - dt); this.flash = max(0, this.flash - dt); this.pose(dt * .5); for (const u of this.actors) if (u.motion) u.motion = max(0, u.motion - dt * .5); this.hud(); if (this.recover <= 0) this.resolve(); return; }
-      if (this.slow > 0) { this.slow = max(0, this.slow - dt); dt *= this.c.field.reduced ? .7 : .34 + .66 * (1 - min(1, this.slow / .16)); }
-      if (this.hold > 0) { const h = min(dt, this.hold); this.hold -= h; dt -= h * .92; }
-      // While you learn, he waits for you a little.
-      if (this.first && !this.finale) { if (b.blow && !b.stance && this.taught.parry < 3 && b.blow.left < .75) dt *= .5; else if (b.phase === 'open' && this.taught.cut < 4) dt *= .55; else if (b.phase === 'charge' && !b.lance.choice && b.t > 1.2) dt *= .6; }
-      this.renderDelta = dt; this.flash = max(0, this.flash - dt); if (this.lineLife > 0 && (this.lineLife -= real) <= 0) { this.say(this.after || '', this.after ? 1.5 : 0); this.after = ''; }
-      if (this.air > 0) { this.air -= dt; const long = this.finale ? 1.5 : 1.15; p.motion = max(0, .58 * this.air / long); p.cut = max(0, p.motion - .1); if (this.air <= 0) { p.motion = p.cut = 0; p.special = null; this.artBox.hidden = true; } }
-      if (!this.finale) { b.tick(dt); this.react(); }
-      // The blow that cannot be stopped is a leap from the saddle.
-      if (!this.finale) { const red = b.blow?.red ? b.blow : null; if (red) { q.style = 'lance'; q.duration = red.total; q.wind = max(.001, red.left); this.dive = true; } else if (this.dive) { this.dive = false; q.wind = 0; q.follow = .3; q.rig = null; } }
-      this.pose(dt); if (!this.released) this.move(dt); this.finish(dt); if (!this.released) this.hud();
-    }
-    finish(dt) {
-      const f = this.finale; if (!f || this.finished) return; f.t += dt; const { q } = this; if (this.dive && !f.art) q.wind = max(0, q.wind - dt * .8);
-      if (!f.hit && f.t > (f.art ? .05 : f.who === 'me' ? .8 : .82)) {
-        f.hit = true; if (!f.art) { this.word('finish', this.spark(f.who === 'me' ? .82 : .15, 2)); W.play('break'); this.shake(.2); (f.who === 'me' ? q : this.p).stun = .7; (f.who === 'me' ? q : this.p).flinch = 1.4; } this.slow = .8; this.dive = false; q.wind = 0;
-      }
-      if (f.t > (f.art ? .9 : 1.45)) this.settle();
+      const b = this.bout; if (this.released || !b) return; let dt = real; this.fade = real; this.lastDt = real; this.shaking = max(0, this.shaking - real * 3.4); this.cheer = max(0, this.cheer - real * .7); if (this.cryLife > 0 && (this.cryLife -= real) <= 0) this.cryBox.hidden = true; if (this.lineLife > 0 && (this.lineLife -= real) <= 0) this.say('', 0);
+      if (this.slow > 0) { this.slow = max(0, this.slow - dt); dt *= this.c.field.reduced ? .7 : .3 + .7 * (1 - min(1, this.slow / .16)); } if (this.hold > 0) { const h = min(dt, this.hold); this.hold -= h; dt -= h * .95; }
+      this.renderDelta = dt; this.flash = max(0, this.flash - dt); for (const x of this.puffs) x.t += dt; this.puffs = this.puffs.filter(x => x.t < x.life);
+      if (!b.over && !this.blocked()) { this.steer(); if (this.holding) b.me.want.guard = true; } b.tick(dt); this.react(); this.pose(dt);
+      if (this.finished) { this.recover -= real; this.inkTime = max(0, this.inkTime - real); if (this.recover <= 0) { this.hud(); return this.resolve(); } } else if (this.finale != null) { this.finale += dt; if (this.finale > (b.over === 'tie' ? .8 : 1.1)) this.settle(); }
+      this.hud();
     }
     settle() {
-      if (this.finished) return; const { c, bout } = this, b = c.b, d = b.duel, s = bout.score(); this.finished = true; this.recover = 2.3; this.clearInputs(); this.stage.classList.add('done'); if (bout.over === 'me') { c.firstPerson = false; c.field.dirty = true; }
+      if (this.finished) return; const { c, bout } = this, b = c.b, d = b.duel, s = bout.score(); this.finished = true; this.recover = 2.6; this.clearInputs(); this.stage.classList.add('done'); this.cryBox.hidden = true; if (bout.over !== 'tie') { this.az = this.view = null; this.wipe(); }
       d.score[c.me] = s.A; d.score[c.foe] = s.D; d.won = bout.over === 'tie' ? 'tie' : bout.over === 'me' ? c.me : c.foe; b.log.push({ duel: d }); try { localStorage.setItem(SEEN, String(seen() + 1)); } catch {}
-      const won = d.won === c.me; this.ink.innerHTML = d.won === 'tie' ? '' : W.campaign.face(c.game.s.gens[d[d.won]]) || ''; this.ink.hidden = !this.ink.firstChild; this.inkTime = 1.8; this.inkSide = won ? 0 : 1;
-      this.say(d.won === 'tie' ? t('closeDraw') : (pct => won ? L('Duel won! Your army fights ' + pct + '% stronger.', '일기토 승리! 아군이 ' + pct + '% 강해집니다.', '單挑得勝！我軍戰力 +' + pct + '%。', '一騎討ちに勝利！自軍の戦力 +' + pct + '%。') : L('Duel lost. Their army fights ' + pct + '% stronger.', '일기토 패배. 적군이 ' + pct + '% 강해집니다.', '單挑落敗。敵軍戰力 +' + pct + '%。', '一騎討ちに敗北。敵軍の戦力 +' + pct + '%。'))(Math.round(100 * W.duelEdge(b))), 9, won ? 'good' : d.won === 'tie' ? '' : 'bad'); W.play(won ? 'win' : d.won === 'tie' ? 'select' : 'lose'); c.showScore(); this.hud();
-    }
-
-    /* ---- the marks on screen ---- */
-    mark(x, y, size) {                  // called by the 3D view with the rival's chest in per cent of the stage
-      const h = this.c.field.host; this.spot = { x: h.clientWidth * x / 100, y: h.clientHeight * y / 100 }; const s = max(150, min(size, h.clientWidth * .74, h.clientHeight * .7)); this.dial.style.width = this.dial.style.height = s + 'px'; this.dial.style.transform = 'translate(' + (this.spot.x - s / 2) + 'px,' + (this.spot.y - s / 2) + 'px)';
+      const won = d.won === c.me, pct = Math.round(100 * W.duelEdge(b)); this.ink.innerHTML = d.won === 'tie' ? '' : W.campaign.face(c.game.s.gens[d[d.won]]) || ''; this.ink.hidden = !this.ink.firstChild; this.inkTime = 2.5; this.inkSide = won ? 0 : 1;
+      this.say(d.won === 'tie' ? t('closeDraw') : won ? L('Duel won! Your army fights ' + pct + '% stronger.', '일기토 승리! 아군이 ' + pct + '% 강해집니다.', '單挑得勝！我軍戰力 +' + pct + '%。', '一騎討ちに勝利！自軍の戦力 +' + pct + '%。') : L('Duel lost. Their army fights ' + pct + '% stronger.', '일기토 패배. 적군이 ' + pct + '% 강해집니다.', '單挑落敗。敵軍戰力 +' + pct + '%。', '一騎討ちに敗北。敵軍の戦力 +' + pct + '%。'), 9, won ? 'good' : d.won === 'tie' ? '' : 'bad'); W.play(won ? 'win' : d.won === 'tie' ? 'select' : 'lose'); c.showScore(); this.hud();
     }
     hud() {
-      const b = this.bout; if (this.released) return; const show = !!b && !this.finished && !this.finale && !this.intro && !(this.air > 0) && this.scene; this.dial.classList.toggle('on', !!show);
+      const b = this.bout; if (this.released) return;
       if (b) {
-        const blow = b.blow, charge = b.phase === 'charge'; let lit = null, k = 0, mode = '';
-        if (charge) { lit = b.lance.side; k = sat(b.t / b.span); mode = 'lance'; } else if (blow) { lit = blow.shown; k = 1 - blow.left / blow.total; mode = blow.red ? 'red' : 'blow'; }
-        for (const s of SIDES) {
-          const g = this.arcs[s], ward = !charge && !blow && (b.phase === 'open' || b.phase === 'face') && b.ward === s, cls = [lit === s || mode === 'red' ? mode : '', ward ? 'ward' : '', b.phase === 'open' && !ward ? 'gap' : '', b.stance?.side === s || charge && b.lance.choice === s ? 'mine' : '', lit === s && mode === 'blow' && blow.left < W.boutRules.parry ? 'now' : ''].join(' ').trim();
-          if (g.getAttribute('class') !== cls) g.setAttribute('class', cls); g.style.setProperty('--k', lit === s || mode === 'red' ? (100 - 100 * k).toFixed(0) : 100);
-        }
-        for (const who of ['me', 'foe']) { const v = b.hp[who], el = this.bars[who]; this.ghost[who] = max(v, this.ghost[who] - this.fade * (this.finale || this.finished ? 90 : 26)); el.lastChild.style.width = v + '%'; el.firstChild.style.width = this.ghost[who] + '%'; el.setAttribute('aria-valuenow', Math.round(v)); }
-        this.windBar.querySelector('i').style.width = b.breath + '%'; this.windBar.setAttribute('aria-valuenow', Math.round(b.breath)); this.windBar.classList.toggle('low', b.breath < 28 || b.winded > 0);
-        const left = Math.ceil(max(0, W.boutRules.span - b.time)); if (this.timeBox.textContent !== String(left)) this.timeBox.textContent = left;
-        const art = this.keysUI.art, full = b.spirit >= 100; art.style.setProperty('--charge', b.spirit + '%'); art.classList.toggle('full', full); art.disabled = !full || this.blocked() && !this.c.paused; this.keysUI.guard.classList.toggle('held', b.guarding);
+        for (const who of ['me', 'foe']) { const f = b[who], x = this.bars[who]; this.ghost[who] = f.combo > 0 && f.comboAge < .5 ? max(f.hp, this.ghost[who]) : max(f.hp, this.ghost[who] - this.fade * 60); x.life.lastChild.style.width = f.hp + '%'; x.life.firstChild.style.width = this.ghost[who] + '%'; x.life.setAttribute('aria-valuenow', Math.round(f.hp)); x.wind.firstChild.style.width = f.breath + '%'; x.wind.classList.toggle('low', f.breath < 22 || !!f.spent); x.soul.firstChild.style.width = f.spirit + '%'; x.soul.classList.toggle('full', f.spirit >= 100); }
+        const left = Math.ceil(max(0, W.boutRules.span - b.time)); if (this.timeBox.textContent !== String(left)) this.timeBox.textContent = left; const art = this.keysUI.art, full = b.me.spirit >= 100; art.style.setProperty('--charge', b.me.spirit + '%'); art.classList.toggle('full', full); if (full && !this.told) { this.told = true; if (!b.over) this.say(this.art.name + L(' is ready', ' 준비 완료', ' 已就緒', ' 準備完了'), 1.4, 'good'); } if (!full) this.told = false;
+        for (const k of ['me', 'foe']) if (b[k === 'me' ? 'foe' : 'me'].combo === 0) this.combos[k].classList.remove('on');
       }
-      this.stage.classList.toggle('fought', !!b && (b.exchanges > 0 || !!this.finale || this.finished));
-      this.ink.className = (this.finished && this.inkTime > 0 ? 'visible ' : '') + (this.inkSide ? 'jiang' : 'zhao');
-      this.stage.classList.toggle('takingBreak', this.c.paused);
+      this.stage.classList.toggle('fought', !!b && (b.time > 1 || this.finished)); this.ink.className = (this.finished && this.inkTime > 0 ? 'visible ' : '') + (this.inkSide ? 'jiang' : 'zhao'); this.stage.classList.toggle('takingBreak', this.c.paused);
     }
     release() {
-      if (this.released) return; this.intro && (this.dialogue.remove(), $('box')?.classList.remove('mustering'), this.intro = null); this.released = true; clearTimeout(this.pressing); this.events.abort();
-      this.stage.classList.remove('arena', 'bout', 'fought', 'done', 'wipe', 'hurt', 'takingBreak'); $('box')?.classList.remove('boutBox');
-      for (const el of [this.ink, this.dial, this.sayBox, this.artBox, this.card, this.glance, this.stage.querySelector('.boutTop')]) el?.remove(); this.c.field.host.classList.remove('free', 'riding'); this.c.field.controls();
+      if (this.released) return; if (this.bar) this.barHome.insertBefore(this.bar, this.barNext); if (this.intro) { this.dialogue.remove(); $('box')?.classList.remove('mustering'); this.intro = null; } this.released = true; this.events.abort(); this.stage.classList.remove('arena', 'bout', 'fought', 'done', 'ko', 'wipe', 'hurt', 'takingBreak'); $('box')?.classList.remove('boutBox', 'koBox');
+      for (const el of [this.ink, this.sayBox, this.cryBox, this.card, this.glance, this.combos.me, this.combos.foe, this.stage.querySelector('.boutTop')]) el?.remove(); this.c.field.host.classList.remove('free', 'riding'); this.c.field.controls();
     }
   }
   W.Duel = Duel;
