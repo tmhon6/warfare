@@ -115,7 +115,7 @@ W.watchNovel=function(button,jump){
    read.setAttribute('aria-label',word('Read chapter '+item.chapter,'제'+item.chapter+'회 읽기'));
    pick.hidden=item.id!==15&&item.id!==16;
    time=0;when=0;sel.textContent=timeline+' · '+(n+1)+' / '+series.length+'  ▾';
-   const date=word('AD '+item.year,item.year+'년');
+   const date=word(item.year+' CE',item.year+'년');
    map.setAttribute('aria-label',date+' · '+replay.route());
    copy.querySelector('small').textContent=date+'   ·   '+replay.route();
    copy.querySelector('h2').textContent=W.nameText(item.title);

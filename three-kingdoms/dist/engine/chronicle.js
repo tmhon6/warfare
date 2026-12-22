@@ -231,14 +231,22 @@ W.boardPosition=(canvas,g,id)=>{
 };
 // Draw the same roads, relief, city artwork and holdings as the strategy board.
 // Keep a separate set of labels. Replay has no access to campaign hit targets.
-W.turnMap=function(canvas,g,from,to,wide=false,progress=1){
+// Frame several routes at once, for a map that offers a choice between them.
+function fitting(g,routes,w,h){
+ const pts=routes.flatMap(r=>[location(g,r.from),location(g,r.to)]),xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
+ const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ const k=Math.min(2,w/Math.max(343,x1-x0+170),h/Math.max(217,y1-y0+150)),cx=(x0+x1)/2,cy=(y0+y1)/2;
+ return {x:w/2-cx*k,y:h/2-cy*k,cx,cy,k,w,h};
+}
+// many: every route on offer. The one from → to is drawn in gold, the others pale, and canvas.turnSpots says where each lies.
+W.turnMap=function(canvas,g,from,to,wide=false,progress=1,many=null){
  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
  const dpi=Math.min(devicePixelRatio||1,2,2400/w),cw=Math.round(w*dpi),ch=Math.round(h*dpi);
- const {x,y,k}=canvas.turnPose=framing(g,from,to,wide,w,h);
- const key=[cw,ch,W.lang,W.ui,wide,from,to,W.paintReady(),...W.citySheets.map(s=>s.naturalWidth),...g.ids.map(j=>g.s.prov[j].owner)].join('/');
+ const {x,y,k}=canvas.turnPose=many?fitting(g,many,w,h):framing(g,from,to,wide,w,h);
+ const key=[cw,ch,W.lang,W.ui,wide,from,to,W.paintReady(),...W.citySheets.map(s=>s.naturalWidth),...g.ids.map(j=>g.s.prov[j].owner),(many||[]).map(r=>r.from+'>'+r.to).join()].join('/');
  if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
  const c=canvas.getContext('2d');
- const at=id=>{const p=location(g,id);return {...p,x:p.x*k+x,y:p.y*k+y,hot:id===from||id===to};};
+ const at=id=>{const p=location(g,id);return {...p,x:p.x*k+x,y:p.y*k+y,hot:id===from||id===to||!!many&&many.some(r=>r.from===id||r.to===id)};};
  const start=at(from),end=at(to);
  if(canvas.turnKey!==key){
    const surface=document.createElement('canvas');surface.width=cw;surface.height=ch;
@@ -250,11 +258,13 @@ W.turnMap=function(canvas,g,from,to,wide=false,progress=1){
    const small=wide||k<.67;
    const size=p=>p.hot?(small?11:17):(small?5:Math.min(14,8+4*k));
    const blocked=pins.map(p=>({x:p.x-size(p),y:p.y-size(p),w:size(p)*2,h:size(p)*2}));
-   const arrow=Math.atan2(end.y-start.y,end.x-start.x),dist=Math.hypot(end.y-start.y,end.x-start.x);
-   if(dist>16){
-     pen.save();pen.translate(start.x,start.y);pen.rotate(arrow);
-     const point=dist-Math.min(dist*.26,size(end)+2);
-     for(const [color,line] of [['#372611',6],['#ffcb61',3.2]]){
+   for(const r of many?[...many.filter(q=>q.from!==from||q.to!==to),{from,to}]:[{from,to}]){
+     const a=at(r.from),b=at(r.to),main=r.from===from&&r.to===to;
+     const arrow=Math.atan2(b.y-a.y,b.x-a.x),dist=Math.hypot(b.y-a.y,b.x-a.x);
+     if(dist<=16)continue;
+     pen.save();pen.translate(a.x,a.y);pen.rotate(arrow);
+     const point=dist-Math.min(dist*.26,size(b)+2);
+     for(const [color,line] of [['#372611',main?6:5],[main?'#ffcb61':'#d5f1ea',main?3.2:2.4]]){
        pen.beginPath();pen.moveTo(0,0);pen.lineTo(point,0);pen.moveTo(point-7,-5);pen.lineTo(point,0);pen.lineTo(point-7,5);
        pen.lineWidth=line;pen.strokeStyle=color;pen.stroke();
      }
@@ -302,6 +312,7 @@ W.turnMap=function(canvas,g,from,to,wide=false,progress=1){
    canvas.turnPaper=surface;canvas.turnKey=key;
  }
  c.setTransform(1,0,0,1,0,0);c.drawImage(canvas.turnPaper,0,0);
+ canvas.turnSpots=many?many.map(r=>{const a=at(r.from),b=at(r.to);return {from:r.from,to:r.to,ax:a.x,ay:a.y,bx:b.x,by:b.y};}):null;
  if(progress<1&&from!==to){
    c.setTransform(dpi,0,0,dpi,0,0);
    const u=start.x+(end.x-start.x)*progress,v=start.y+(end.y-start.y)*progress;

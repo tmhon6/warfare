@@ -307,7 +307,7 @@
     $('suBlurb').innerHTML = fill(st.blurb || scn.blurb, scn);
     $('suLang').innerHTML = boardPickers() + soundBtn();
     $('years').innerHTML = scn.starts && scn.starts.length > 1 ?
-      seg('year', scn.starts.map(x => [x.id, '<b>' + x.year + '</b> <span>' + esc(W.tx(x.name)) + '</span>']), startId) : '';
+      seg('year', scn.starts.map(x => [x.id, '<b>' + x.year + (W.ui==='en'?' CE':'') + '</b> <span>' + esc(W.tx(x.name)) + '</span>']), startId) : '';
     $('suSave').replaceChildren();
     $('suFactions').innerHTML = scn.factions.filter(f => !f.neutral).map(f => {
       const n = scn.provinces.filter(p => W.ownerAt(scn, st, p) === f.id).length, ru = W.rulerAt(scn, st, f.id); if (!n) return '';
