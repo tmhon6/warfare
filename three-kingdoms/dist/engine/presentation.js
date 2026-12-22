@@ -31,7 +31,7 @@
     scoutsD: ['See the enemy’s first tactic in every battle.', '모든 전투에서 적의 첫 전술을 알아냅니다.'],
     treasuryD: ['Receive 10 gold immediately.', '금 10을 즉시 얻습니다.'],
     wallsD: ['+20% defense in every province.', '모든 영토의 방어력 20% 증가.'],
-    train: ['New recruits can march immediately.', '새 병력은 즉시 출진할 수 있습니다.'],
+    train: ['New recruits can march next season.', '새 병력은 다음 계절부터 출진할 수 있습니다.'],
     replay: ['Rival kingdoms are moving', '다른 세력이 이동 중입니다'], skip: ['Skip moves', '이동 건너뛰기'],
     armyUnit: ['Troops in thousands', '병력 단위는 천 명입니다'], garrison: ['Garrison', '주둔군'],
     h10: ['<b>War council</b> meets each spring. Pick one plan for the year. In battle, the drums raise the stakes for both armies. Sound them when you expect to counter the enemy.', '<b>군사 회의</b>에서 매년 봄 전략을 정하세요. 전투 중 적의 전술을 간파했다면 북을 울려 양쪽의 피해를 키울 수 있습니다.'],

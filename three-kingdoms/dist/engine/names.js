@@ -38,7 +38,6 @@
     let note='';
     if(expanded&&forms){
       if(['zh','hangul','ko'].includes(W.lang))note=forms.hanja;
-      if(W.koreanKingdoms()&&entity.emblem&&['魏','蜀','吳'].includes(entity.emblem))note='';
       if(W.lang==='ja')note=forms.kanji;
     }
     return {primary,note:note&&note!==primary&&!primary.endsWith('('+note+')')?'('+note+')':''};
