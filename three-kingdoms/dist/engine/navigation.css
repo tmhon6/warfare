@@ -1007,3 +1007,11 @@ dialog#bookReader[open]>header .tongueKey[lang=zh-Hant]{font:700 18px/1 "Noto Se
 #box .menuScreen svg{width:22px;height:22px}
 #box .menuScreen button{width:40px;height:40px;display:grid;place-items:center;padding:0;border:1px solid #b8996066;border-radius:8px;background:#26221e;color:#f5d79d}
 #box .menuScreen button span{display:none}
+
+/* waiting for the map pictures */
+#artWait{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;min-width:230px;padding:11px 16px 13px;border:1px solid #b89960;border-radius:10px;background:#1b1815ee;color:#f5e3bd;font:600 15px/1.2 var(--body);text-align:center;overflow:hidden}
+#artWait[hidden]{display:none}
+#artWait i{position:absolute;left:0;bottom:0;height:4px;background:#e9b95a;transition:width .3s}
+
+/* an arrow between two place names sits on the middle of the letters, whatever the heading font */
+.routeArrow{display:inline-block;position:relative;top:-.11em;font-family:var(--body);font-weight:400}

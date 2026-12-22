@@ -59,7 +59,7 @@
   });
   Object.assign(W.STR.ko, {
     sub: '역사 속 큰 전쟁을 지도 위에서. 전쟁을 고르세요.', allGames: '← 모든 게임', allWars: '← 모든 전쟁', wars: '모든 전쟁',
-    more: '더 많은 전쟁이 곧 옵니다', moreP: '전쟁마다 지도와 세력, 장수는 다르고 규칙은 같습니다.', names: '이름 표기', language: 'Language',
+    more: '더 많은 전쟁이 곧 옵니다', moreP: '전쟁마다 지도와 세력, 장수는 다르고 규칙은 같습니다.', names: '이름 표기', language: '언어',
     choose: '나라를 고르세요', ruler: '군주', nprov: '영토 $1곳', cont: '이어하기', easy: '쉬움', medium: '보통', hard: '어려움',
     end: '턴 종료', victory: '승리', defeat: '패배', again: '다시 하기', num: '$1,000명',
     hintNone: '금색 병력 표시가 있는 성은 아군입니다. 성을 누르면 출전 가능 인원이 보이고 다시 누르면 선택이 해제됩니다. 드래그하여 지도를 옮기고 두 손가락으로 확대하세요.',
@@ -303,7 +303,11 @@
     const st = W.startOf(scn, store.get('start:' + id)); startId = st.id;
     if(campaign)campaignOptions(scn,startId);
     $('suTitle').textContent = W.nm(scn);
-    $('suPrimer').innerHTML=primerButton();
+    // A newcomer gets one clear way in: the largest kingdom at the earliest start. Everything below stays open.
+    const easy=campaign&&!store.get('save:'+id)&&scn.starts?.find(x=>String(x.year)==='208')&&scn.factions.find(f=>f.id==='wei');
+    $('suPrimer').innerHTML=primerButton()+(easy?'<button class="btn gold firstGame" data-act="firstGame">'+
+      W.local('Recommended first game · Wei, 208 CE','처음이라면 추천 · 위, 208년')+' ›</button><p class="hint firstNote">'+
+      W.local('The largest kingdom at the earliest start. Or choose your own below.','가장 큰 나라로 가장 이른 시기에 시작합니다. 아래에서 직접 골라도 됩니다.')+'</p>':'');
     $('suBlurb').innerHTML = fill(st.blurb || scn.blurb, scn);
     $('suLang').innerHTML = boardPickers() + soundBtn();
     $('years').innerHTML = scn.starts && scn.starts.length > 1 ?
@@ -1408,10 +1412,11 @@
       const play=group(lang('Play','플레이'),
         (W.fullGame?gameBtn('quick',lessonMode?lang('Quick rules','기본 규칙'):lang('Campaign tutorial','캠페인 튜토리얼'))+instant():riverButton())+
         (game&&!game.s.over?gameBtn('courier',lang('Red Hare courier','적토마 급보')):'')+
-        (W.fullGame?gameBtn('roles',lang('Changban Bridge','장판교'))+link('?scene=battles',lang('Story battles','이야기 전투'))+
+        (W.fullGame?gameBtn('roles',lang('Changban: play a role','장판교 역할극'))+link('?scene=battles',lang('Story battles','이야기 전투'))+
           link('?scene=battles#tales',lang('Interactive tales','선택 이야기')):''));
       const story=group(lang('Story','이야기'),storyButton()+readButton()+gameBtn('officers',t('officers'))+gameBtn('primer',historyLabel()));
-      const library=group(lang('Library','자료실'),link('gallery.html',museumLabel())+link('gallery.html#opera',lang('Opera art','경극 그림'))+films);
+      // One door to the museum: its own tabs lead on to the opera art, the films and the game art.
+      const library=group(lang('Library','자료실'),link('gallery.html',lang('Museum, opera art & films','박물관 · 경극 그림 · 영상')));
       page=campaignLinks+play+story+library+
         '<div class="menuItems utilities">'+gameBtn('explore',guideLabel())+gameBtn('settings',lang('Settings','설정'))+
           (game||scn?gameBtn('home',game&&!game.s.over?lang('Save & exit','저장 후 나가기'):lang('Main menu','메인 메뉴')):'')+'</div>';
@@ -1427,8 +1432,7 @@
         rule(lang('Seasons.','계절.'),seasonRule()+' '+seasonEnd())+
         rule(lang('Battles.','전투.'),lang('Resolve on map rolls the odds shown. Lead on field opens with a duel, then you command the army, and the result of that battle takes or holds the city.',
           '지도에서 해결을 고르면 표시된 확률로 결정됩니다. 직접 출전하면 일기토 뒤에 군대를 지휘하며, 그 전투의 결과로 성의 주인이 정해집니다.'))+
-        group(lang('Learn more','더 알아보기'),gameBtn('quick',lessonMode?lang('Quick rules','기본 규칙'):lang('Campaign tutorial','캠페인 튜토리얼'))+
-        gameBtn('help',lang('Campaign rules','캠페인 규칙'),'btn','data-v="'+zhWar+'"'));
+        group(lang('Learn more','더 알아보기'),gameBtn('help',lang('Campaign rules','캠페인 규칙'),'btn','data-v="'+zhWar+'"'));
     }else{
       page=group(lang('Language & names','언어와 이름'),W.nav.language()+W.nav.names(true))+
         group(lang('Screen & sound','화면과 소리'),W.screenButton(true)+soundBtn());
@@ -1660,7 +1664,21 @@
     }]
   ];
   /* ---------- buttons ---------- */
+  // Until the map pictures have arrived, only what needs no map opens at once. Anything else shows the
+  // progress and goes ahead by itself as soon as they are in.
+  const noMapNeeded=new Set(['close','settings','explore','help','sound','readBook','officers','primer','home','again']);
+  function waitForArt(b){
+    let bar=$('artWait');
+    if(!bar){bar=document.createElement('div');bar.id='artWait';bar.setAttribute('role','status');document.body.append(bar);}
+    const show=()=>{bar.innerHTML='<span>'+lang('Unrolling the map','지도를 펼치는 중')+' · '+Math.round(100*W.artProgress())+'%</span><i style="width:'+100*W.artProgress()+'%"></i>';};
+    show();bar.hidden=false;addEventListener('artprogress',show);
+    W.whenArt(()=>{removeEventListener('artprogress',show);bar.hidden=true;if(b.isConnected)b.click();});
+  }
   document.addEventListener('click', e => {
+    if(!W.artReady){
+      const b=e.target.closest('[data-act]');
+      if(b&&!noMapNeeded.has(b.dataset.act)&&!b.closest('#bookReader')){e.preventDefault();e.stopImmediatePropagation();waitForArt(b);return;}
+    }
     const link=e.target.closest('#modal.on .menuSheet a[href],#modal.on .roll a.viewStage,.battlePicker a[href]');
     if(link&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){
       e.preventDefault();
@@ -1807,6 +1825,10 @@
       const sv = store.get('save:' + scn.id);
       if (a === 'start' && canResume(scn,sv)) return visit(()=>confirmCampaign(v, sv,b.dataset.city));
       if(campaign)store.del('city');start(v,null,b.dataset.city); save();
+    }
+    else if(a==='firstGame'){
+      const first=scn.starts.find(x=>String(x.year)==='208');
+      store.set('start:'+scn.id,first.id);setup(scn.id);if(campaign)store.del('city');start('wei',null);save();
     }
     else if(a==='continue'&&campaign)resumeCampaign();
     else if (a === 'continue') { const sv = store.get('save:' + scn.id); start(sv.player, sv); }

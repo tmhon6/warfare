@@ -157,3 +157,7 @@ button.seeMask{display:block;flex:none;padding:0;border:0}
 .stageInk.art3,.stageInk.art4,.stageInk.art5{--sy:50%}
 .stageInk.art6,.stageInk.art7,.stageInk.art8{--sy:100%}
 .stageArt.stageInk,.maskArt.stageInk:before{background:url(../art/stage.webp) var(--sx) var(--sy)/300% 300% no-repeat}
+
+/* setup: the recommended first game */
+#setup .firstGame{display:block;width:100%;min-height:54px;margin:10px 0 4px;font-size:17px}
+#setup .firstNote{margin:0 0 14px;text-align:center}

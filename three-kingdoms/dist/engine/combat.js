@@ -255,7 +255,10 @@
       this.fav=Object.keys(beats).sort((a,b)=>weight[b]-weight[a])[0];
       $('round').textContent=deploy?(b.melee?W.local('The armies meet','양군이 맞섭니다','兩軍對陣','両軍対峙'):t('rout')):t('roundT',b.round+1);
       $('enemy').textContent=deploy?(b.story?t('trap'):t('deploy')):
-        b.peek?t('scouted',names[b.peek]||t(b.peek)):t('tends',names[this.fav]||t(this.fav));
+        b.peek?t('scouted',names[b.peek]||t(b.peek)):
+        // An honest read: how likely each of his formations is, not a single guess that is often wrong.
+        (()=>{const sum=weight.charge+weight.hold+weight.flank||1;
+          return W.local('He may form: ','적의 예상 진형 · ','敵陣預測：','敵の陣形予想：')+Object.keys(beats).sort((x,y)=>weight[y]-weight[x]).map(k=>(names[k]||t(k))+' '+Math.round(100*weight[k]/sum)+'%').join(' · ');})();
       W.markNames?.($('enemy'));
       if(b.plan&&b.plan!=='campaign'&&!b.round&&!deploy)$('enemy').textContent=t(this.order);
       $('enemy').classList.remove('tell');

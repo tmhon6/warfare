@@ -88,6 +88,10 @@
    this.hot=!!c.b.campaignField&&!c.b.rescue;
    this.goal=c.b.rescue?2:this.hot?5:3;this.drawAt=this.hot?6:3;this.span=this.hot?70:span;
    if(this.hot)c.time=this.span;
+   // Who the rival is decides how he fights. A fierce attacker presses with heavy blows that must be dodged,
+   // a stout defender turns counters, a trickster keeps changing his timing.
+   {const g=this.hot&&c.game.s.gens[c.b.duel.D],has=k=>!!g&&(g.skills||[]).includes(k);
+    this.manner=!g?'steady':g.atk>=5||has('duel')||has('charge')?'fierce':g.def>=4||has('wall')?'guarded':has('insight')||has('ambush')||has('fire')?'sly':'steady';}
    this.actors=[this.p,this.q];for(const u of this.actors)W.advanceMount?.(u,0);this.cover=obstacles();this.yaw=.145;this.pitch=.19;
    this.keys=new Set();this.axis={x:0,y:0};this.finished=false;this.hide=null;this.parries=0;
    this.sweep=1;this.exchange=0;this.hitStop=0;this.lock=0;this.elapsed=0;this.coolText=0;this.first=true;
@@ -242,7 +246,7 @@
       el.classList.remove('ready');el.classList.toggle('nextMove',i===key&&!el.disabled);
     });
     const inst=$('instructions'),notice=$('guardNotice');
-    const help=this.first&&go?(this.hot?L('Land 5 hits. Tap the gold button.','다섯 번 맞히세요. 금빛 버튼을 누르세요.','擊中五次。點金色按鈕。','五本先取。金色のボタンを押そう。'):L('Land 3 hits. Tap the gold button.','세 번 맞히세요. 금빛 버튼을 누르세요.','擊中三次。點金色按鈕。','三本先取。金色のボタンを押そう。')):line;
+    const help=this.first&&go?(this.hot?L('Land 5 hits. Tap the gold button.','다섯 번 맞히세요. 금빛 버튼을 누르세요.','擊中五次。點金色按鈕。','五本先取。金色のボタンを押そう。')+' '+(({fierce:L('He is a fierce attacker: dodge his heavy blows and expect two in a row.','상대는 맹공형입니다. 무거운 일격은 피하고 연속 공격에 대비하세요.','對手猛攻：重擊要閃，提防連擊。','相手は猛攻型。重い一撃は避け、連撃に備えよ。'),guarded:L('He is a stout defender: he turns counters, so strike when he is truly open.','상대는 수비형입니다. 반격을 잘 받아치니 확실한 틈을 노리세요.','對手善守：會架開反擊，看準破綻再刺。','相手は守備型。反撃を受け流すので、確かな隙を突け。'),sly:L('He is a trickster: his timing keeps changing, so watch the spear.','상대는 책략형입니다. 박자가 계속 바뀌니 창끝을 보세요.','對手多詐：節奏多變，盯住槍尖。','相手は策士型。間合いが変わるので槍先を見よ。')})[this.manner]||''):L('Land 3 hits. Tap the gold button.','세 번 맞히세요. 금빛 버튼을 누르세요.','擊中三次。點金色按鈕。','三本先取。金色のボタンを押そう。')):line;
     inst.textContent=help;inst.dataset.hint=help;
     notice.textContent=line;notice.hidden=!!b||!line;
     notice.dataset.mode=this.chain?'chain':key>=0?'suggested':'';
@@ -670,14 +674,18 @@
     // early guards turn the point but give up the counterattack.
     q.style=this.guided&&n>0&&(n%3===1||this.parries&&q.style!=='lance')?'lance':
       n%3===0?'drive':n%3===1?'quick':'delay';
+    if(this.hot&&n>0){
+      if(this.manner==='fierce'&&n%2===1)q.style='lance';
+      if(this.manner==='sly')q.style=['drive','quick','delay','delay'][Math.floor(Math.random()*4)];
+    }
     // Vary the approach after the introductory straight attack. Keep a
     // dive readable and never follow a dive with another dive.
     if(this.guided&&n>1&&q.style!=='lance')q.style=Math.random()<.56?'delay':'quick';
     q.duration=(q.style==='lance'?1.22:q.style==='quick'?.94:q.style==='delay'?1.46:1.15)+.13*Math.random();
     if(this.hot){
-      q.duration*=max(.62,1-.06*this.heat());
+      q.duration*=max(.62,1-.06*this.heat())*(this.manner==='guarded'?1.1:this.manner==='fierce'?.94:this.manner==='sly'?.85+.4*Math.random():1);
       // Now and then two blows come as one attack. The first must be turned and the second met at once.
-      q.flurry=!this.second&&q.style!=='lance'&&this.heat()>=1.5&&Math.random()<.45;
+      q.flurry=!this.second&&q.style!=='lance'&&this.heat()>=1.5&&Math.random()<(this.manner==='fierce'?.7:this.manner==='guarded'?.2:.45);
     }
     this.second=false;
     q.wind=q.duration;q.aim=dir(q,this.p);q.guard=0;q.cut=q.follow=0;
@@ -804,7 +812,7 @@
     const open=!between(p,q,this.cover),gap=dist(p,q);
     if(last>.275&&p.cut<=.275&&!p.stun){
       if(!open||gap>(p.mounted?3.38:3.06)||abs(angle(dir(p,q)-p.yaw))>.66){this.linked=false;this.message('clashMiss',.44);}
-      else if(this.hot&&q.exposed&&p.special!=='break'&&!this.linked&&Math.random()<min(.62,.17*c.b.duel.score.A)){
+      else if(this.hot&&q.exposed&&p.special!=='break'&&!this.linked&&Math.random()<min(.7,.17*c.b.duel.score.A+(this.manner==='guarded'?.22:this.manner==='fierce'?-.05:0))){
         // The further ahead you are, the better he reads your counter: he turns it and answers at once.
         q.exposed=0;this.deflect();q.duration=q.wind=min(q.wind||.76,.76);q.flurry=false;
         this.text=this.words.riposte;this.coolText=.62;

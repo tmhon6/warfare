@@ -11,9 +11,9 @@
 <link rel="stylesheet" href="engine/story.css?v33">
 <link rel="stylesheet" href="engine/strategy.css?v42">
 <link rel="stylesheet" href="engine/changban.css?v33">
-<link rel="stylesheet" href="engine/campaign.css?v33">
+<link rel="stylesheet" href="engine/campaign.css?v45">
 <link rel="stylesheet" href="engine/display.css?v35">
-<link rel="stylesheet" href="engine/navigation.css?v44">
+<link rel="stylesheet" href="engine/navigation.css?v45">
 <link rel="stylesheet" href="engine/navy.css?v41">
 </head>
 <body data-tabletop>
@@ -54,14 +54,44 @@
 </section>
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"><div id="box" tabindex="-1"></div></div>
 <main id="folio" hidden tabindex="-1"></main>
-<script src="engine/core.js?v43"></script>
-<script src="engine/brand.js?v44"></script>
-<script src="art/surfaces.js?v33"></script>
-<script src="art/landmarks.js?v33"></script>
-<script src="art/cities.js?v33"></script>
-<script src="art/regions.js?v33"></script>
+<script src="engine/core.js?v45"></script>
+<script src="engine/brand.js?v45"></script>
+<script>
+/* The five picture files (about 17 MB) are not needed to show the title, the menus or the novel.
+   On a plain visit they load in the background once the game is up, and anything that draws the map waits for them.
+   A link that opens a scene directly, and the board page, load them first as before. */
+(function(W){
+  var art=["art/surfaces.js?v45","art/landmarks.js?v45","art/cities.js?v45","art/regions.js?v45","art/horizons.js?v45"];
+  var plain=!location.search&&!location.hash&&!/board\.html$/.test(location.pathname)&&window.top===window;
+  if(!plain){
+    for(var i=0;i<art.length;i++)document.write('<script src="'+art[i]+'"><\/script>');
+    W.artReady=true;W.whenArt=function(run){run();};W.artProgress=function(){return 1;};W.loadArt=function(){};
+    return;
+  }
+  W.surfaces={};["bastion","peaks","ridge","dawn","relief","earth","kit","horizons"].forEach(function(k){W.surfaces[k]=new Image();});
+  W.landmarks=new Image();W.citySheets=[new Image(),new Image()];W.cityIcons=new Image();W.biomes=new Image();
+  var waiting=[],done=0,started=false;
+  W.artReady=false;
+  W.artProgress=function(){return done/(art.length+1);};
+  W.whenArt=function(run){if(W.artReady)run();else{waiting.push(run);W.loadArt();}};
+  function finish(){W.artReady=true;window.dispatchEvent(new Event("artprogress"));waiting.splice(0).forEach(function(run){try{run();}catch(e){console.error(e);}});}
+  W.loadArt=function(){
+    if(started)return;started=true;
+    (function next(i,tries){
+      if(i>=art.length){
+        var all=Object.keys(W.surfaces).map(function(k){return W.surfaces[k];}).concat([W.landmarks,W.cityIcons,W.biomes],W.citySheets.slice(0,2));
+        Promise.all(all.map(function(im){return im.decode?im.decode().catch(function(){}):0;})).then(finish,finish);return;
+      }
+      var s=document.createElement("script");s.src=art[i];s.async=false;
+      s.onload=function(){done++;window.dispatchEvent(new Event("artprogress"));next(i+1,0);};
+      s.onerror=function(){s.remove();if(tries<3)setTimeout(function(){next(i,tries+1);},1500);else{done++;next(i+1,0);}};
+      document.head.appendChild(s);
+    })(0,0);
+  };
+  window.addEventListener("load",function(){setTimeout(W.loadArt,60);});
+})(window.WARFARE);
+</script>
 <script src="art/heights.js?v35"></script>
-<script src="art/horizons.js?v33"></script>
 <script src="engine/elevation.js?v33"></script>
 <script src="art/coasts.js?v35"></script>
 <script src="engine/scenery.js?v35"></script>
@@ -82,9 +112,9 @@
 <script src="engine/navigation.js?v36"></script>
 <script src="engine/sound.js?v33"></script>
 <script src="engine/battle3d.js?v41"></script>
-<script src="engine/combat.js?v41"></script>
+<script src="engine/combat.js?v45"></script>
 <script src="engine/tales.js?v33"></script>
-<script src="engine/arena.js?v41"></script>
+<script src="engine/arena.js?v45"></script>
 <script src="engine/bridge3d.js?v33"></script>
 <script src="engine/changban.js?v33"></script>
 <script src="art/film-tracks.js?v33"></script>
@@ -95,19 +125,19 @@
 <script src="engine/campaign.js?v41"></script>
 <script src="engine/display.js?v34"></script>
 <script src="engine/storyBoard.js?v36"></script>
-<script src="engine/reader.js?v41"></script>
+<script src="engine/reader.js?v45"></script>
 <script src="engine/scroll.js?v33"></script>
 <script src="engine/chronicle.js?v43"></script>
-<script src="engine/historyPlay.js?v36"></script>
+<script src="engine/historyPlay.js?v45"></script>
 <script src="engine/novel.js?v43"></script>
 <script src="engine/hulao.js?v33"></script>
 <script src="engine/readingScenes.js?v35"></script>
 <script src="engine/paths.js?v42"></script>
 <script src="engine/overview.js?v42"></script>
-<script src="engine/companion.js?v42"></script>
+<script src="engine/companion.js?v45"></script>
 <script src="engine/opening.js?v34"></script>
 <script src="engine/tutorial.js?v33"></script>
-<script src="engine/navy.js?v43"></script>
-<script src="engine/ui.js?v44"></script>
+<script src="engine/navy.js?v45"></script>
+<script src="engine/ui.js?v45"></script>
 </body>
 </html>
