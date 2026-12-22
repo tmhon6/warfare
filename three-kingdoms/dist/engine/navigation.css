@@ -1001,3 +1001,9 @@ body dialog.choiceList.navList main button.screenToggle svg{display:none}
 /* reader: the small language key beside the menu */
 dialog#bookReader[open]>header .tongueKey{flex:none;min-width:38px;height:34px;padding:0 8px;border:1px solid #b8996080;border-radius:6px;background:#2a2622;color:#f5d79d;font:700 15px/1 var(--body);letter-spacing:.02em}
 dialog#bookReader[open]>header .tongueKey[lang=zh-Hant]{font:700 18px/1 "Noto Serif CJK TC","Songti TC",serif}
+
+/* main menu: full screen as a bare icon, top left */
+#box .menuScreen{position:absolute;left:12px;top:max(10px,env(safe-area-inset-top));z-index:40}
+#box .menuScreen svg{width:22px;height:22px}
+#box .menuScreen button{width:40px;height:40px;display:grid;place-items:center;padding:0;border:1px solid #b8996066;border-radius:8px;background:#26221e;color:#f5d79d}
+#box .menuScreen button span{display:none}
