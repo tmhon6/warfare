@@ -191,7 +191,7 @@
       this.phase='deploy';this.live=false;this.order=null;this.time=seconds;this.firstPerson=false;
       this.header.innerHTML=this.armiesHTML;this.header.classList.remove('duelHead');
       $('command').classList.remove('challenge');this.camStart();
-      this.previewUntil=performance.now()+2200;this.paintOrders();this.sync();if(!this.b.quickBattle)this.note(t('drawn'));W.play('drums');
+      this.previewUntil=performance.now()+2200;this.paintOrders();this.sync();if(!this.b.quickBattle)this.note(this.b.melee?t(this.b.duel.won===this.me?'duelUp':'duelDown'):t('drawn'));W.play('drums');
     }
     duelTick(dt) {
       if(this.arena){this.arena.tick(dt);return;}
@@ -201,7 +201,7 @@
         this.recovery=Math.max(0,this.recovery-dt);
         if(this.recovery)return;
         if(this.b.over){this.finish();return;}
-        if(d.won==='tie'){this.deploy();return;}
+        if(d.won==='tie'||this.b.melee){this.deploy();return;}
         this.time=3.3;this.pass=null;this.sync();W.play('march');return;
       }
       this.time=Math.max(0,this.time-dt);
@@ -253,7 +253,7 @@
       }
       const weight=g.lean(b,this.foe);
       this.fav=Object.keys(beats).sort((a,b)=>weight[b]-weight[a])[0];
-      $('round').textContent=deploy?t('rout'):t('roundT',b.round+1);
+      $('round').textContent=deploy?(b.melee?W.local('The armies meet','양군이 맞섭니다','兩軍對陣','両軍対峙'):t('rout')):t('roundT',b.round+1);
       $('enemy').textContent=deploy?(b.story?t('trap'):t('deploy')):
         b.peek?t('scouted',names[b.peek]||t(b.peek)):t('tends',names[this.fav]||t(this.fav));
       W.markNames?.($('enemy'));
@@ -514,11 +514,14 @@
       if(b.campaignField){
        const end=$('command').querySelector('.resolution');
        end.querySelector('.eyebrow').textContent=this.nameOf(this.me)+' · '+nm(this.game.P[b.to]);
-       const odds=W.campaign.chance(this.game.forecast(b.from,b.to,b.n)*(won?W.fieldBoost:1));
+       const place=nm(this.game.P[b.to]);
        end.classList.add('fieldDecision');
-       end.querySelector('h3').textContent=won?W.local('Field won · +25% strength','야전 승리 · 전력 +25%','野戰獲勝 · 戰力 +25%','野戦勝利 · 戦力 +25%'):W.local('Field lost · No bonus','야전 패배 · 보너스 없음','野戰落敗 · 無加成','野戦敗北 · ボーナスなし');
-       end.querySelector('button').textContent=W.local('See city result','점령 결과 보기','查看攻城結果','攻略結果を見る');
-       end.querySelector('.blog').innerHTML='<li>'+t('chance')+' '+odds+(won?' · '+t('goldIfTaken'):'')+'</li>';
+       end.querySelector('h3').innerHTML=won?W.local('Victory · '+place+' is yours','승리 · '+place+' 점령','勝利 · 攻下'+place,'勝利 · '+place+'を占領'):
+         b.withdrew?W.local('You pulled back from '+place,place+'에서 물러났습니다','自'+place+'撤退',place+'から撤退'):
+         W.local('Defeat · '+place+' holds',''+place+' 공략 실패','落敗 · '+place+'未破','敗北 · '+place+'は落ちず');
+       end.querySelector('button').textContent=W.local('Return to map','지도로 돌아가기','返回地圖','地図に戻る');
+       end.querySelector('.blog').insertAdjacentHTML('beforeend','<li>'+(won?fmt(b.A)+W.local(' of your troops march in · +4 gold','명이 입성합니다 · 금 +4',' 人入城 · 金 +4',' 人が入城 · 金 +4'):
+         fmt(b.A)+W.local(' of your troops fall back','명이 퇴각합니다',' 人撤回',' 人が撤退'))+'</li>');
       }else if(b.plan&&this.phase==='duel'){
        $('command').querySelector('.resolution .eyebrow').textContent=b.plan==='gate'?
          W.local('At the gate','성문 앞','城門前','城門の前'):W.local('In the pass','산길','山口','峠');

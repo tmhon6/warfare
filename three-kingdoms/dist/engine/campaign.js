@@ -23,13 +23,13 @@
     stats:['$1 troops · $2 ready','$1 · 출전 가능 $2'], cityYield:['+$1 gold per turn','매 턴 금 +$1'], base:['Map','지도'],
     officers:['Characters','인물 도감'], showCity:['Show city','도시 보기'],
     mapHit:['Resolve on map','지도에서 해결'], fieldHit:['Lead on field','직접 출전'],
-    fieldSkip:['Resolve on map','지도에서 해결'],fieldWon:['Field won · +25% attack','야전 승리 · 공격력 +25%'],
+    fieldSkip:['Resolve on map','지도에서 해결'],fieldWon:['Battle won','야전 승리'],
     baseOdds:['Normal map odds','기본 전력으로 공격'],baseHint:['Your army can still take the city.','도시를 점령할 기회가 남아 있습니다.'],
     goldIfTaken:['Capture the city for 4 extra gold.','점령하면 금 4를 추가로 받습니다.'],
-    fieldBonus:['Field win gives +25% attack and +4 gold on capture','야전 승리 시 공격력 +25% · 점령 시 금 +4'],
-    fieldReward:['Field win · +25% attack · +4 gold','야전 승리 · 공격력 +25% · 금 +4'],
-    fieldInfo:['Win the duel for +25% attack. If the duel ends in a draw, command your troops for the bonus. Capture the city with the bonus to earn 4 gold. Losing or leaving the field keeps your normal map odds.','일기토에서 이기면 공격력이 25% 증가합니다. 무승부라면 부대를 지휘해 승리하세요. 야전 승리 후 성을 점령하면 금 4를 얻습니다. 패하거나 야전에서 나가도 기본 전력으로 공격합니다.'],
-    cityBack:['Change orders','작전 변경'],onVictory:['Field win','야전 승리'],battleHall:['Battles & tales','전투와 이야기'],
+    fieldBonus:['Lead on field: win the battle to take the city · +4 gold','직접 출전: 전투에서 이기면 성 점령 · 금 +4'],
+    fieldReward:['Battle won · +4 gold','야전 승리 · 금 +4'],
+    fieldInfo:['The battle opens with a duel. The winner’s army fights 25% stronger. Then you command your troops: fire arrows, choose a formation and counter the enemy’s for up to three rounds. Win the battle and the city is yours, with 4 extra gold. Lose and your survivors fall back. Resolve on map rolls the map odds instead.','전투는 일기토로 시작합니다. 이긴 쪽 군대는 전력이 25% 오릅니다. 이어서 부대를 직접 지휘하세요. 화살을 쏘고 진형을 골라 최대 세 합 동안 적의 진형에 맞섭니다. 전투에서 이기면 성을 점령하고 금 4를 더 얻습니다. 지면 남은 병력이 물러납니다. 지도에서 해결을 고르면 지도 확률로 결정됩니다.'],
+    cityBack:['Change orders','작전 변경'],onVictory:['On the field your battle decides','야전은 전투 결과로 결정'],battleHall:['Battles & tales','전투와 이야기'],
     nextCity:['Choose another city','다른 도시 선택'], newFront:['Next attack','다음 공격'],
     spendSeason:['End the turn to march again.','다음 턴에 다시 진군할 수 있습니다.'], fieldBtn:['Field rules','야전 규칙']
   };
