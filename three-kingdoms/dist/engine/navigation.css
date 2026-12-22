@@ -1131,7 +1131,3 @@ dialog#bookReader[open]>header .tongueKey[lang=zh-Hant]{font:700 18px/1 "Noto Se
 #box .guileIntro li b{display:block;color:#f8d79e}
 
 /* the breath bar over the duel buttons */
-.breath{display:flex;align-items:center;gap:9px;padding:2px 8px 6px;font:600 12px/1 var(--body);letter-spacing:.06em;color:#d8e8e2}
-.breath>div{flex:1;height:7px;border-radius:4px;background:#0009;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff26}
-.breath i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#4f9f8d,#a9ecd3);border-radius:4px;transition:width .12s linear}
-.breath.low{color:#ffb4a2}.breath.low i{background:linear-gradient(90deg,#a63c2a,#ff8a6d)}

@@ -119,6 +119,8 @@
       strike(t, 1800, .075);
       voice(t, 885+Math.random()*200, .022, .29);
       strike(t+.082, 980, .06);
+    } else if (cue === 'swish') {
+      strike(t, 900, .05); strike(t + .05, 1700, .045);
     } else if (cue === 'arrows') {
       for(let i=0;i<8;i++){
         strike(t+i*.035,1850+i*230,.087);

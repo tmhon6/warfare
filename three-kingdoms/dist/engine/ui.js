@@ -1590,18 +1590,25 @@
     W.play('battle'); busy = false; if (m3) m3.stop();
     document.body.classList.add('episode','onField');
     const lines = () => { fight = new W.WingView(game, b, then, theatre, soundBtn); };
-    const mine = b.duel.A, his = b.duel.D;
+    let mine = b.duel.A; const his = b.duel.D;
     // Single combat needs a champion on each side, and a general may refuse it.
     if (b.defence || mine === null || his === null) return lines();
     const g = i => game.s.gens[i], card = (i, f) => '<div>' + (campaign.face(g(i)) || W.insignia(game.F[f])) + '<b>' + annotated(g(i)) + '</b><small>' + t('gen', stars(g(i).atk), stars(g(i).def)) + '</small></div>';
+    // You choose who rides out. The strongest is offered, but each general brings his own signature move.
+    const paint = () => {
+    const art = W.duelArt(g(mine)), wits = game.wits(g(his));
     $('modal').dataset.lock = '1';
     modal('<div class="challengeCard"><h2>' + lang('A challenge', '일기토 신청') + '</h2><p>' + lang(nm(g(his)) + ' rides out before ' + nm(game.P[b.to]) + ' and calls for single combat.', W.josa(nm(g(his)) + '{이/가}') + ' ' + nm(game.P[b.to]) + ' 앞으로 말을 몰고 나와 일기토를 청합니다.') + '</p>' +
-      '<div class="versus">' + card(mine, b.att) + '<i>' + lang('vs', '대') + '</i>' + card(his, b.def) + '</div><div class="pair">' +
-      '<button class="btn gold" data-act="duelYes">' + lang('Accept the duel', '일기토에 응한다') + '<small>' + lang('First to five hits. The winner’s army fights up to 25% stronger.', '다섯 번 먼저 맞히면 승리. 이긴 쪽 군대가 최대 25% 강해집니다.') + '</small></button>' +
+      '<div class="versus">' + card(mine, b.att) + '<i>' + lang('vs', '대') + '</i>' + card(his, b.def) + '</div>' +
+      (b.gA.length > 1 ? '<div class="champions" role="group" aria-label="' + lang('Who rides out?', '누가 나갈까요?') + '">' + b.gA.map(i => '<button class="btn" data-act="champion" data-v="' + i + '" aria-pressed="' + (i === mine) + '">' + esc(nm(g(i))) + '</button>').join('') + '</div>' : '') +
+      '<p class="know"><b>' + annotated(g(his)) + ' · ' + witsWord(wits) + '</b><br>' + W.duelStyle(wits) + '</p><p class="know"><b>' + art.name + '</b><br>' + lang('Signature move: ', '필살기: ') + art.does + '</p><div class="pair">' +
+      '<button class="btn gold" data-act="duelYes">' + lang('Accept the duel', '일기토에 응한다') + '<small>' + lang('The winner’s army fights up to 25% stronger.', '이긴 쪽 군대가 최대 25% 강해집니다.') + '</small></button>' +
       '<button class="btn" data-act="duelNo">' + lang('Refuse and give battle', '거절하고 전투에 나선다') + '<small>' + lang('Your men lose a little heart: −5%.', '아군의 사기가 조금 떨어집니다. −5%') + '</small></button>' +
       '<button class="btn plain" data-act="duelBack">' + lang('Back to the map', '지도로 돌아가기') + '</button></div></div>');
-    $('box').querySelector('.decisionNav')?.remove();
-    fight = { b, game, then, close() { $('modal').classList.remove('on'); $('modal').dataset.lock = ''; }, act(a) {
+    $('box').querySelector('.decisionNav')?.remove(); };
+    paint();
+    fight = { b, game, then, close() { $('modal').classList.remove('on'); $('modal').dataset.lock = ''; }, act(a, v) {
+      if (a === 'champion' && b.gA.includes(+v)) { mine = b.duel.A = +v; paint(); $('box').querySelector('[data-act=champion][data-v="' + v + '"]')?.focus({ preventScroll: true }); }
       if (a === 'duelNo') { this.close(); b['mod' + (b.att === game.s.player ? 'A' : 'D')] *= 1 - W.wingRules.refuse; lines(); }
       if (a === 'duelYes') { this.close(); fight = new W.Combat(game, b, then, theatre, soundBtn); fight.onArmies = () => { fight.close(); lines(); }; }
     } };
