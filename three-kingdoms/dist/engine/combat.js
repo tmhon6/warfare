@@ -659,6 +659,7 @@
       if(!f.dirty&&(this.paused||(!active&&(f.reduced||f.soft||f.commandMap||this.b.over))))return;
       const dt=this.paused?0:Math.max(0,Math.min(this.arena?.intro?.30:this.arena?(f.soft?.145:.086):.35,elapsed))*this.speed;
       if(!this.paused)this.tick(dt);
+      if(this.closed)return;   // the duel can end the scene from inside its own clock
       f.update(this.state(),this.arena&&this.live&&!this.paused?this.arena.renderDelta??dt:dt);
     }
     close(){

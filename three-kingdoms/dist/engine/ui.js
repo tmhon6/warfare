@@ -1488,8 +1488,8 @@
           '적은 약해 보이는 성을 습격합니다. 성을 잃으면 금의 5분의 1(수도는 절반)을 빼앗기고, 병력이 크게 밀린 성의 장수는 사로잡힐 수 있습니다. 몸값을 내면 돌아옵니다.'))+
         rule(lang('Officers.','장수.'),lang('An attack can be only as large as its officers can lead: 15,000 without one, plus 5,000 for each officer and 4,000 for each of their attack stars.',
           '공격 병력은 장수가 이끌 수 있는 만큼입니다. 장수가 없으면 15,000명, 장수마다 5,000명, 공격 별 하나마다 4,000명이 늘어납니다.'))+
-        rule(lang('Battles.','전투.'),lang('Resolve on map rolls the odds shown. Lead on field opens with a duel, then you command the army, and the result of that battle takes or holds the city.',
-          '지도에서 해결을 고르면 표시된 확률로 결정됩니다. 직접 출전하면 일기토 뒤에 군대를 지휘하며, 그 전투의 결과로 성의 주인이 정해집니다.'))+
+        rule(lang('Battles.','전투.'),lang('Resolve on map rolls the odds shown. Lead on field lets you command three wings yourself, sometimes after a duel, and that battle decides the city. When a rival attacks, you can lead the defence too.',
+          '지도에서 해결을 고르면 표시된 확률로 결정됩니다. 직접 출전하면 때로 일기토를 벌인 뒤 좌익, 중군, 우익을 지휘하며, 그 전투로 성의 주인이 정해집니다. 적이 쳐들어오면 수비도 직접 지휘할 수 있습니다.'))+
         group(lang('Learn more','더 알아보기'),gameBtn('help',lang('Campaign rules','캠페인 규칙'),'btn','data-v="'+zhWar+'"'));
     }else{
       page=group(lang('Language & names','언어와 이름'),W.nav.language()+W.nav.names(true))+
@@ -1571,17 +1571,57 @@
     modal('<h2>' + t('cardsT') + '</h2>' + (h.length ? h.map(row).join('') : '<p>' + t('noCards') + '</p>') +
       '<button class="btn plain" data-act="close">' + t('ok') + '</button>');
   }
+  const theatre = html => {
+    $('box').classList.add('combat');
+    $('box').innerHTML = html;
+    $('box').querySelector('h2').id = 'dialogTitle';
+    $('modal').classList.add('on');
+    $('box').focus({preventScroll:true});
+  };
   function battle(b, then, campaign=game) {
+    if((b.campaignField||b.defence)&&W.WingView&&!b.quickBattle)return openField(b,then);
     W.play('battle'); busy = false;
     if(b.campaignField)document.body.classList.add('episode','onField');
     if (m3) m3.stop();
-    fight = new W.Combat(campaign, b, then, html => {
-      $('box').classList.add('combat');
-      $('box').innerHTML = html;
-      $('box').querySelector('h2').id = 'dialogTitle';
-      $('modal').classList.add('on');
-      $('box').focus({preventScroll:true});
-    }, soundBtn);
+    fight = new W.Combat(campaign, b, then, theatre, soundBtn);
+  }
+  // A battle you lead yourself: perhaps a duel, then the three wings.
+  function openField(b, then) {
+    W.play('battle'); busy = false; if (m3) m3.stop();
+    document.body.classList.add('episode','onField');
+    const lines = () => { fight = new W.WingView(game, b, then, theatre, soundBtn); };
+    const mine = b.duel.A, his = b.duel.D;
+    // Single combat needs a champion on each side, and a general may refuse it.
+    if (b.defence || mine === null || his === null) return lines();
+    const g = i => game.s.gens[i], card = (i, f) => '<div>' + (campaign.face(g(i)) || W.insignia(game.F[f])) + '<b>' + annotated(g(i)) + '</b><small>' + t('gen', stars(g(i).atk), stars(g(i).def)) + '</small></div>';
+    $('modal').dataset.lock = '1';
+    modal('<div class="challengeCard"><h2>' + lang('A challenge', '일기토 신청') + '</h2><p>' + lang(nm(g(his)) + ' rides out before ' + nm(game.P[b.to]) + ' and calls for single combat.', W.josa(nm(g(his)) + '{이/가}') + ' ' + nm(game.P[b.to]) + ' 앞으로 말을 몰고 나와 일기토를 청합니다.') + '</p>' +
+      '<div class="versus">' + card(mine, b.att) + '<i>' + lang('vs', '대') + '</i>' + card(his, b.def) + '</div><div class="pair">' +
+      '<button class="btn gold" data-act="duelYes">' + lang('Accept the duel', '일기토에 응한다') + '<small>' + lang('First to five hits. The winner’s army fights up to 25% stronger.', '다섯 번 먼저 맞히면 승리. 이긴 쪽 군대가 최대 25% 강해집니다.') + '</small></button>' +
+      '<button class="btn" data-act="duelNo">' + lang('Refuse and give battle', '거절하고 전투에 나선다') + '<small>' + lang('Your men lose a little heart: −5%.', '아군의 사기가 조금 떨어집니다. −5%') + '</small></button>' +
+      '<button class="btn plain" data-act="duelBack">' + lang('Back to the map', '지도로 돌아가기') + '</button></div></div>');
+    $('box').querySelector('.decisionNav')?.remove();
+    fight = { b, game, then, close() { $('modal').classList.remove('on'); $('modal').dataset.lock = ''; }, act(a) {
+      if (a === 'duelNo') { this.close(); b['mod' + (b.att === game.s.player ? 'A' : 'D')] *= 1 - W.wingRules.refuse; lines(); }
+      if (a === 'duelYes') { this.close(); fight = new W.Combat(game, b, then, theatre, soundBtn); fight.onArmies = () => { fight.close(); lines(); }; }
+    } };
+  }
+  // A rival is at one of your cities. Lead the defence, or leave it to the garrison and the odds.
+  function atTheGates(b, then) {
+    const p = game.power(b), r = p.a / p.d, garrison = () => then(game.assault(b.from, b.to, b.n));
+    if (!campaign || !W.WingView || r > 3.2 || r < .4 || b.D < 1.5) return garrison();   // no contest either way
+    busy = false; const who = game.reader(b.from), face = who && campaign.face(who), hold = campaign.chance(1 / r);
+    $('modal').dataset.lock = '1'; W.play('drums');
+    modal('<div class="challengeCard"><h2>' + lang(nm(game.P[b.to]) + ' is under attack', nm(game.P[b.to]) + ' 피습') + '</h2><div class="versus"><div>' + (face || W.insignia(game.F[b.att])) + '<b>' + (who ? annotated(who) : t('captain')) + '</b><small>' + num(b.n) + '</small></div><i>→</i><div>' +
+      (campaign.face(campaign.leader(game, b.to)) || W.insignia(game.F[b.def])) + '<b>' + annotated(game.P[b.to]) + '</b><small>' + num(b.D) + (b.help >= .5 ? ' + ' + num(Math.round(b.help)) + lang(' help', ' 지원') : '') + '</small></div></div>' +
+      (b.duped ? '<p>' + lang('He expects a weak garrison. Your men are waiting in ambush: +35%.', '적은 수비가 약하다고 믿고 있습니다. 매복한 아군이 35% 더 강하게 싸웁니다.') + '</p>' : '') +
+      '<div class="pair"><button class="btn gold" data-act="defYes">' + lang('Lead the defence', '직접 수비를 지휘한다') + '<small>' + lang('Command your three wings yourself.', '좌익, 중군, 우익을 직접 지휘합니다.') + '</small></button>' +
+      '<button class="btn" data-act="defNo">' + lang('Leave it to the garrison', '수비대에 맡긴다') + '<small>' + lang('About ' + hold + ' to hold.', '사수 확률 약 ' + hold) + '</small></button></div></div>');
+    $('box').querySelector('.decisionNav')?.remove();
+    fight = { b, game, then, close() { $('modal').classList.remove('on'); $('modal').dataset.lock = ''; }, act(a) {
+      if (a === 'defNo') { this.close(); fight = null; garrison(); }
+      if (a === 'defYes') { this.close(); b.defence = true; openField(b, then); }
+    } };
   }
   /* after the other sides have moved: history's choices first, then offers, then the news of the season */
   function flow() {
@@ -1830,7 +1870,7 @@
         const f = fight;
         fight = null;
         f.close();
-        if(f.b.campaignField)document.body.classList.remove('episode','onField');
+        if(f.b.campaignField||f.b.defence)document.body.classList.remove('episode','onField');
         const ev=leave?f.game.finishField(f.b,true):f.game.conclude(f.b);
         if(ev)f.then(ev);else refresh();
       } else fight.act(a,v);
@@ -2042,11 +2082,11 @@
           r.marches.forEach(ev => { if (ev.kind === 'win') owners[ev.to] = ev.att; });
           if (!r.paused) return finish();
           if (is3d()) m3.glide(game.P[r.battle.to].x, game.P[r.battle.to].y + 40);
-          battle(r.battle, ev => { const go = () => { if (ev.kind === 'win') owners[ev.to] = ev.att; busy = true; draw(); turn(game.resume()); }; if (is3d()) { busy = true; play(ev, go); } else go(); });
+          (campaign?atTheGates:battle)(r.battle, ev => { const go = () => { if (ev.kind === 'win') owners[ev.to] = ev.att; busy = true; draw(); turn(game.resume()); }; if (is3d()) { busy = true; play(ev, go); } else go(); });
         };
         next();
       };
-      busy = true; if (m3) m3.ownOv = owners; replaying(); draw(); turn(game.endTurn({ fight: !boardOnly }));
+      busy = true; if (m3) m3.ownOv = owners; replaying(); draw(); turn(game.endTurn({ fight: !!campaign||!boardOnly }));
     }
   });
   function replaying() {

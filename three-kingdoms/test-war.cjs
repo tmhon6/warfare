@@ -1,6 +1,6 @@
 // The war of deception: reports, banners, limits and losses. Run: node test-war.cjs
 const assert=require('assert');global.window=global;
-for(const f of ['engine/core','scenarios/three-kingdoms','engine/paths'])require('./dist/'+f+'.js');
+for(const f of ['engine/core','scenarios/three-kingdoms','engine/paths','engine/wings'])require('./dist/'+f+'.js');
 const W=global.WARFARE;W.ui='en';W.lang='zh';const S=W.scenarios['three-kingdoms'];
 const rng=seed=>{let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};
 const make=(side,year,seed)=>{const g=new W.Game(W.withPath(S,{grand:true,year}),side,null,rng(seed),year);g.muster();return g.beguile();};
@@ -25,4 +25,14 @@ for(let k=1;k<30;k++)for(const y of ['208','219','228']){
   const g=make('shu','219',3),p=g.s.prov.jiangling;p.troops=p.ready=200;
   assert.equal(g.maxSend('jiangling','xiangyang'),g.command('jiangling'));assert.equal(g.maxSend('jiangling','wuling'),199);
 }
-console.log('Deception rules passed ('+reports+' reports).');
+{ // three wings: nobody appears from nowhere, every battle ends, and thinking beats charging
+  const field=(seed,think)=>{const g=make('shu','219',seed),p=g.s.prov;p.jiangling.troops=p.jiangling.ready=40;p.xiangyang.troops=12;g.wits=()=>['bold','wary','sly','plain'][seed%4];
+    const b=g.fight('jiangling','xiangyang',22);b.modA*=1.05;const w=new W.Wings(g,b),a0=w.count('A'),d0=w.count('D');
+    assert(Math.abs(a0-22)<1e-6&&Math.abs(d0-12)<1e-6);
+    if(think){const l=w.advisedLine();assert.equal(l.parts.reduce((x,y)=>x+y,0)+l.reserve,10);w.deploy(l.parts,l.reserve);}
+    let a=a0,d=d0,n=0;while(!w.over){const q=think?w.advise():{orders:['attack','attack','attack'],commit:0};w.play(q.orders,q.commit);assert(w.count('A')<=a+1e-9&&w.count('D')<=d+1e-9);a=w.count('A');d=w.count('D');assert(++n<=W.wingRules.rounds);}
+    assert.equal(b.over,w.over);return w.over==='win';};
+  let mash=0,mind=0;for(let k=1;k<=400;k++){mash+=field(k,false);mind+=field(k,true);}
+  assert(mind>mash*1.5,'thinking must pay: '+mind+' against '+mash);
+}
+console.log('Deception and battle rules passed ('+reports+' reports).');
