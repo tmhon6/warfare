@@ -26,17 +26,17 @@ W.withPath=(data,path)=>{
  result.starts=data.starts.map(st=>st.id!==year?st:{
   ...st,own:{...st.own,[city]:'lord'},fac:{...st.fac,[hero]:'lord'},at:{...st.at,[hero]:city}
  });
- const goals=[2,5,10,18,24,30].filter(n=>n<=Math.ceil(data.provinces.length*(grand?1:.66))).map((n,i)=>({
+ const goals=[2,5,10,18,24,30].filter(n=>n<=Math.ceil(data.provinces.length*(grand?.68:.66))).map((n,i)=>({
    id:'lord'+n,reward:[10,14,18,20,22,25][i],
    text:{en:'Hold '+n+' cities',ko:'성 '+n+'개 확보'},test:g=>g.owned('lord').length>=n
  }));
  result.goals={...data.goals,[year]:{...data.goals[year],lord:goals}};
  return result;
 };
-W.grandRule=()=>L('Unite all 35 cities. Take one city per season by conquest or tribute. Historical events can transfer more cities. You can still recruit, move troops and defend.',
-  '성 35개를 통일하세요. 정복이나 조공으로 한 계절에 성 하나를 얻을 수 있습니다. 역사 사건으로 더 많은 성을 얻기도 합니다. 모집, 이동, 수비는 계속할 수 있어요.');
-W.securedRule=()=>L('City secured. Reinforce or defend, then end the turn to expand again.',
-  '이번 계절의 성을 확보했어요. 병력을 보충하거나 수비한 뒤 턴을 끝내면 다시 진격할 수 있어요.');
+W.grandRule=()=>L('Hold 24 of the 35 cities to win. Take up to two cities per season by conquest or tribute. Historical events can transfer more cities. You can still recruit, move troops and defend.',
+  '성 35개 가운데 24개를 차지하면 승리합니다. 정복이나 조공으로 한 계절에 성 두 개까지 얻을 수 있습니다. 역사 사건으로 더 많은 성을 얻기도 합니다. 모집, 이동, 수비는 계속할 수 있어요.');
+W.securedRule=()=>L('Two cities taken this season. Reinforce or defend, then end the turn to expand again.',
+  '이번 계절에 성 두 개를 얻었어요. 병력을 보충하거나 수비한 뒤 턴을 끝내면 다시 진격할 수 있어요.');
 // A live recommendation. No side effects, random rolls or forecasts from
 // imaginary recruits. A tap only opens the appropriate order preview.
 W.turnAdvice=g=>{

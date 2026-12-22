@@ -201,13 +201,13 @@
   const canResume = (s, v) => v && v.v === 3 && v.scn === s.id && !v.over;
   const shortSave = (s,sv)=>{
     const g=new W.Game(s,null,sv);
-    return (sv.player==='lord'?g.rulerName('lord'):nm(g.F[sv.player]))+' · '+g.date()+(sv.path?.grand?' · '+g.owned(sv.player).length+'/35':'');
+    return (sv.player==='lord'?g.rulerName('lord'):nm(g.F[sv.player]))+' · '+g.date()+(sv.path?.grand?' · '+g.owned(sv.player).length+'/24':'');
   };
   const grandChoice=()=>store.get('pace')!=='classic';
   function campaignOptions(data,year){
     const grand=grandChoice();
     $('pace').innerHTML=seg('pace',[['grand',lang('Grand campaign','천하 통일')],['classic',lang('Classic','기본')]],grand?'grand':'classic')+
-      '<small>'+(grand?lang('All 35 cities · One conquest per season · Autosaves','35개 성 통일 · 한 계절에 한 성 공략 · 자동 저장'):lang('Hold 24 cities or defeat every rival kingdom.','성 24개를 차지하거나 모든 경쟁국을 물리치세요.'))+'</small>';
+      '<small>'+(grand?lang('Hold 24 of 35 cities · Up to two conquests per season · Autosaves','성 24개 확보 · 한 계절에 두 성까지 공략 · 자동 저장'):lang('No limit on conquests, for you or your rivals. Hold 24 cities or defeat every rival kingdom.','성 24개를 차지하거나 모든 경쟁국을 물리치세요.'))+'</small>';
     const lords=W.lordChoices(data,year);
     $('independent').innerHTML='<details><summary>'+lang('Start as a local warlord','지방 군주로 시작')+'</summary><p>'+
       lang('Begin with one city and 18 gold. Capture a second city to earn 10 gold.','성 하나와 금 18로 시작합니다. 두 번째 성을 점령하면 금 10을 얻습니다.')+'</p>'+
@@ -1426,9 +1426,9 @@
     menuArt();
   }
   function campaignProgress(){
-    const count=game.owned(game.s.player).length;
-    return '<div class="seasonProgress"><b>'+lang('Year ','')+(Math.floor(game.s.turn/4)+1)+lang(' · ','년 차 · ')+game.date()+'</b><b>'+count+' / '+game.ids.length+'</b></div>'+
-      '<div class="meter"><i style="width:'+100*count/game.ids.length+'%"></i></div>';
+    const count=game.owned(game.s.player).length,goal=Math.ceil(game.ids.length*game.rules.grandShare);
+    return '<div class="seasonProgress"><b>'+lang('Year ','')+(Math.floor(game.s.turn/4)+1)+lang(' · ','년 차 · ')+game.date()+'</b><b>'+count+' / '+goal+'</b></div>'+
+      '<div class="meter"><i style="width:'+Math.min(100,100*count/goal)+'%"></i></div>';
   }
   function chronicle(list, title) {
     const rows = list.slice().reverse().map(e => '<li>'+W.factionMark(game.F[e.f]) + (title ? '' : '<small>' + game.date(e.t) + ':</small> ') + (e.kind === 'event' ? '<b style="color:#ffe9a8">' + esc(game.text(e.m)) + '</b>' : esc(game.text(e.m))) + '</li>').join('');

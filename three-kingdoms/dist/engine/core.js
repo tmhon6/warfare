@@ -13,6 +13,8 @@
     starBonus: 0.08,       // each star of a general adds this much strength
     capitalDefence: 0.2,   // walls of a capital
     winShare: 0.66,        // share of the map that wins the game
+    conquests: 2,          // cities the player may take in one season of the grand campaign (a computer kingdom takes one)
+    grandShare: 0.68,      // share of the map that wins the grand campaign: 24 of 35 cities
     aiCaution: 1.45,       // the odds a computer kingdom wants before it attacks
     aiBribe: 0.05, aiTribute: 0.03,   // how often a computer kingdom tries to buy a general or a local lord, per season
     lordCaution: 2.2,      // …and before it attacks a local lord: mostly it leaves them to history
@@ -170,8 +172,10 @@
   G.income = function (f) { return this.owned(f).reduce((a, id) => a + this.P[id].income, 0); };
   G.troops = function (f) { return strength(this.owned(f).reduce((a, id) => a + this.s.prov[id].troops, 0)); };
   G.supply = function (f) { return this.income(f) * this.rules.supplyPerIncome+(f==='lord'?12:0); };
+  G.conquests=function(f=this.s.player){ const x=this.s.fac[f]; return x&&x.gained===this.s.turn?(x.gains||1):0; };
+  G.gain=function(f){ const x=this.s.fac[f]; x.gains=x.gained===this.s.turn?(x.gains||1)+1:1; x.gained=this.s.turn; };
   G.secured=function(f=this.s.player){
-    return !!this.s.path?.grand&&this.s.fac[f]?.gained===this.s.turn;
+    return !!this.s.path?.grand&&this.conquests(f)>=(f===this.s.player?this.rules.conquests:1);
   };
   G.isKingdom = function (f) { return !this.F[f].neutral; };
   G.kingdoms = function () { return this.scn.factions.filter(f => !f.neutral && this.s.fac[f.id].alive).map(f => f.id); };
@@ -448,7 +452,7 @@
         else { g.held = f; this.say(f, ['captured', 'g:' + s.gens.indexOf(g), 'p:' + to], 'general'); }
       });
       const wasCapital = s.fac[df].capital === to;
-      if(s.path?.grand)s.fac[f].gained=s.turn;
+      if(s.path?.grand)this.gain(f);
       D.owner = f; D.troops = aLeft; D.ready = 0; delete s.fx.fort[to];
       lead.forEach(g => { g.at = to; });
       ev.kind = 'win'; ev.aLoss=strength(n-aLeft); ev.dLoss=strength(ev.was-left);
@@ -704,7 +708,7 @@
   G.tribute = function (f, id) {                     // pay a local lord to join without a fight
     const s = this.s, p = s.prov[id], cost = this.tributeCost(f, id);
     if (this.secured(f)||!this.F[p.owner].neutral || !this.touches(f, id) || s.fac[f].gold < cost) return false;
-    if(s.path?.grand)s.fac[f].gained=s.turn;
+    if(s.path?.grand)this.gain(f);
     const old = p.owner; s.fac[f].gold -= cost; p.owner = f; p.ready = 0;
     this.gensAt(id, old).forEach(g => { g.fac = f; }); this.say(f, ['tribute', 'p:' + id, 'f:' + f], 'capture');
     if (!this.owned(old).length) s.fac[old].alive = false;
@@ -764,7 +768,7 @@
   G.checkOver = function () {
     const s = this.s; if (s.over) return s.over;
     const need = Math.ceil(this.ids.length * this.rules.winShare), ks = this.kingdoms();
-    if(s.path?.grand&&this.owned(s.player).length===this.ids.length)return s.over={won:true,m:['united']};
+    if(s.path?.grand){ const mine=this.owned(s.player).length; if(mine>=Math.ceil(this.ids.length*this.rules.grandShare))return s.over={won:true,m:[mine===this.ids.length?'united':'youHold']}; }
     if (!s.fac[s.player].alive) s.over = { won: false, m: ['gone', 'f:' + s.player] };
     else if (ks.length === 1&&!s.path?.grand) s.over = { won: true, m: ['allFallen'] };
     else ks.forEach(k => {
