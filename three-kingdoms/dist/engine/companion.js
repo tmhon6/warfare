@@ -47,7 +47,7 @@ W.defenseCouncil=(g,city,lesson,commit)=>{
    const {ok,held,threat,def,gold:left,source:origin,leaders}=g.guardTrial(city,order());
    minus.disabled=!n;plus.disabled=n>=cap;go.disabled=!ok;
    q('.watchCount strong').textContent=(local?tx('Raise ','모집 '):tx('Send ','지원 '))+count(n);
-   q('.stay').textContent=local?tx('New recruits can march immediately.','새 병력은 즉시 출진할 수 있습니다.'):
+   q('.stay').textContent=local?tx('New recruits can march next season.','새 병력은 다음 계절부터 출진할 수 있습니다.'):
      place(from)+' · '+count(origin.troops)+tx(' stay behind',' 잔류')+(n&&n*2>=s.prov[from].troops&&g.gensAt(from,me).length?tx(' · Officers ride too',' · 장수 동행'):'');
    q('.watchBanner small').textContent=lesson?tx('PRACTICE  /  Try grain with 2,000','연습  /  2천 명과 군량을 보내세요'):g.date();
    q('.watchBanner h3').textContent=place(city)+'   '+count(own.troops)+' → '+count(held.troops);

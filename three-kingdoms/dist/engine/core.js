@@ -13,6 +13,9 @@
     starBonus: 0.08,       // each star of a general adds this much strength
     capitalDefence: 0.2,   // walls of a capital
     winShare: 0.66,        // share of the map that wins the game
+    hireCost: 4,           // gold for one unit of mercenaries, hired above what the land can feed (up to half as many again)
+    restAfterMove: true,   // troops that were raised, gathered or marched this season cannot attack until the next
+    rivalShare: 0.52,      // a rival kingdom that holds this share of the map wins the grand campaign: 19 of 35 cities
     conquests: 2,          // cities the player may take in one season of the grand campaign (a computer kingdom takes one)
     grandShare: 0.68,      // share of the map that wins the grand campaign: 24 of 35 cities
     aiCaution: 1.45,       // the odds a computer kingdom wants before it attacks
@@ -41,8 +44,8 @@
   W.kingdomName=(n,compact=false)=>{
     const spelling=n[W.lang]||n.zh||W.tx(n);
     if(!W.koreanKingdoms()||!Object.hasOwn(kingdoms,n.hanja))return spelling;
-    // In Korean a kingdom is written in Korean: 위, 촉, 오 (or Wi, Chok, O in Romaja), with no Hanja beside it.
-    return W.lang==='ko'&&!compact?n.ko:n.hangul||spelling;
+    // In Korean a kingdom is written in Korean with its Hanja in brackets, 위(魏). The short form is the Korean alone.
+    return compact?(W.lang==='ko'?n.ko:n.hangul||spelling):spelling+'('+n.hanja+')';
   };
   // The one-character sign on banners and cards follows the same rule.
   W.emblem=f=>f&&f.emblem?(W.koreanKingdoms()&&kingdoms[f.emblem]||f.emblem):'';
@@ -287,6 +290,8 @@
   };
 
   /* ---- recruiting ---- */
+  // New and newly arrived troops rest for the season, as a computer kingdom's always have. Lessons keep the old, instant rule.
+  G.rests = function () { return !!this.rules.restAfterMove && !this.scripted && !this.lesson; };
   G.recruitMax = function (f) {
     return Math.max(0, Math.min(Math.floor(this.s.fac[f].gold / this.rules.recruitCost), Math.floor(strength(this.supply(f) - this.troops(f)))));
   };
@@ -295,7 +300,21 @@
     if (n <= 0 || this.s.prov[id].owner !== f) return 0;
     this.s.fac[f].gold -= n * this.rules.recruitCost;
     this.s.prov[id].troops = strength(this.s.prov[id].troops+n);
-    if (f === this.s.player) this.s.prov[id].ready = strength(this.s.prov[id].ready+n);
+    if (f === this.s.player && !this.rests()) this.s.prov[id].ready = strength(this.s.prov[id].ready+n);
+    return n;
+  };
+
+  // Mercenaries: when the land can feed no more, the player's gold can still buy soldiers, at twice the price.
+  G.hireMax = function (f) {
+    if (f !== this.s.player || !this.rules.hireCost || this.recruitMax(f) > 0) return 0;
+    return Math.max(0, Math.min(Math.floor(this.s.fac[f].gold / this.rules.hireCost), Math.floor(strength(this.supply(f) * 1.5 - this.troops(f)))));
+  };
+  G.hire = function (f, id, n) {
+    n = Math.min(n, this.hireMax(f));
+    if (n <= 0 || this.s.prov[id].owner !== f) return 0;
+    this.s.fac[f].gold -= n * this.rules.hireCost;
+    this.s.prov[id].troops = strength(this.s.prov[id].troops+n);
+    if (!this.rests()) this.s.prov[id].ready = strength(this.s.prov[id].ready+n);
     return n;
   };
 
@@ -334,7 +353,7 @@
       p[row.from].ready=strength(p[row.from].ready-row.n);
     }
     p[to].troops=strength(p[to].troops+n);
-    p[to].ready=strength(p[to].ready+n);
+    if(!this.rests())p[to].ready=strength(p[to].ready+n);
     return true;
   };
   // A fleet may secure one contested river crossing per season. Old saves
@@ -377,7 +396,7 @@
     if (D.owner === f) {
       const lead = n * 2 >= A.troops ? this.gensAt(from, f) : [];   // generals ride with the main body
       A.troops=strength(A.troops-n); A.ready=strength(A.ready-n); D.troops=strength(D.troops+n);
-      if (f === s.player) D.ready=strength(D.ready+n);
+      if (f === s.player && !this.rests()) D.ready=strength(D.ready+n);
       lead.forEach(g => { g.at = to; });
       return { kind: 'move', from: from, to: to, n: n, att: f };
     }
@@ -776,6 +795,11 @@
     if(s.path?.grand){ const mine=this.owned(s.player).length; if(mine>=Math.ceil(this.ids.length*this.rules.grandShare))return s.over={won:true,m:[mine===this.ids.length?'united':'youHold']}; }
     if (!s.fac[s.player].alive) s.over = { won: false, m: ['gone', 'f:' + s.player] };
     else if (ks.length === 1&&!s.path?.grand) s.over = { won: true, m: ['allFallen'] };
+    else if(s.path?.grand){
+      // In the grand campaign a rival wins by growing too large, so it has to be watched and checked.
+      const limit=Math.ceil(this.ids.length*this.rules.rivalShare);
+      if(this.rules.rivalShare)ks.forEach(k => { if (!s.over && k !== s.player && this.owned(k).length >= limit) s.over = { won: false, m: ['theyHold', 'f:' + k] }; });
+    }
     else ks.forEach(k => {
       if (!s.over && this.owned(k).length >= need) s.over = k === s.player
         ? { won: true, m: ['youHold'] }

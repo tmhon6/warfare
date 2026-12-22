@@ -68,7 +68,7 @@ W.campaignOverview=(g,focus,first,fill)=>{
  return '<section class="openingMap"><div class="openingWho"><strong>'+W.factionMark(g.F[me])+title+'</strong><span>'+g.date()+'</span></div>'+
   '<canvas width="1000" height="700" role="img" aria-label="'+title+' · '+where+' · '+goals.map(name).join(', ')+'"></canvas>'+
   '<div class="openingKey">'+key+'</div>'+
-  '<p class="openingWin">'+(s.path?.grand?L(count+' cities · Hold 24 of '+total+' to win. Take up to two per season by conquest or tribute.',count+'개 성 · '+total+'개 가운데 24개를 차지하면 승리합니다. 한 계절에 두 성까지 정복하거나 조공으로 얻으세요.'):L('You hold '+count+' of '+total+' cities. Win by holding '+win+' or defeating both rivals.',
+  '<p class="openingWin">'+(s.path?.grand?L(count+' cities · Hold 24 of '+total+' to win, before a rival holds 19. Take up to two per season.',count+'개 성 · 다른 나라가 19개를 차지하기 전에 '+total+'개 가운데 24개를 차지하세요. 한 계절에 두 성까지 얻을 수 있습니다.'):L('You hold '+count+' of '+total+' cities. Win by holding '+win+' or defeating both rivals.',
     '전체 성 '+total+'개 중 '+count+'개를 보유합니다. '+win+'개를 차지하거나 다른 두 나라를 멸망시키면 승리합니다.'))+'</p>'+
   '<div class="openingGoal"><strong>'+L(first?'First goal':'Goal',first?'첫 목표':'목표')+'</strong> '+goal+'</div>'+
   (home?'<p class="openingTip"><b>'+L(first?'First move':'Focus on '+where,first?'첫 행동':'거점 · '+where)+'</b> '+advice+'</p>':'')+'</section>';

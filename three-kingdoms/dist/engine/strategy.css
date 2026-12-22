@@ -238,3 +238,7 @@
 .terrainBoard{background:linear-gradient(#fff0 68%,#191a2030),var(--mapFilm) center/cover,#efefef;background-blend-mode:normal,luminosity,normal}
 .escort .liveEscort{filter:grayscale(1) contrast(1.16)}
 .escort canvas.escorts{filter:saturate(.58) contrast(1.12)}
+
+/* city counts on the legend chips */
+#legend button .held{margin-left:3px;font:700 13px/1 var(--body);color:#ffe2a6}
+#legend button .held.near{color:#ff9a86}

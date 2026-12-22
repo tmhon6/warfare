@@ -31,7 +31,7 @@
     h2: '<b>Each season</b> your provinces pay gold. Spend it to raise troops in any province you hold.',
     h3: '<b>March:</b> tap your province, then a linked one. Choose how many to send. You must leave 1,000 behind.',
     h4: '<b>Battles:</b> more troops win. The defender always has a small edge, and mountains, rivers and capitals add to it. Generals make an army stronger, and ride along when at least half the army marches.',
-    h5: 'Recruits and reinforcements can march immediately. Troops rest after fighting. Press <b>End turn</b> and the other kingdoms move.',
+    h5: 'Recruits and reinforcements defend at once and can march next season. Troops rest after fighting. Press <b>End turn</b> and the other kingdoms move.',
     chronicle: 'Chronicle', whole: 'See whole map', over: 'Start over', back: 'Back to the map', map: 'Map', v3: '3D', v2: 'Flat',
     happened: 'What happened in $1', quiet: 'A quiet season. Nothing changed hands.', ok: 'Continue',
     charge: 'Charge', hold: 'Hold', flank: 'Flank', fire: 'Fire', sk_charge: 'Shock', sk_wall: 'Iron wall', sk_ambush: 'Ambush', sk_fire: 'Fire', sk_insight: 'Insight', sk_duel: 'Duelist', sk_rally: 'Leader', sk_swift: 'Swift',
@@ -75,7 +75,7 @@
     h2: '<b>계절마다</b> 영토에서 금이 들어옵니다. 금으로 내 영토 어디에서나 병사를 모을 수 있습니다.',
     h3: '<b>진군:</b> 내 영토를 누른 다음 길로 이어진 곳을 누르세요. 보낼 병력을 정합니다. 1,000명은 남겨 두어야 합니다.',
     h4: '<b>전투:</b> 병력이 많은 쪽이 유리합니다. 지키는 쪽은 언제나 조금 유리하고, 산과 강, 수도에서는 더 유리합니다. 장수(작은 깃발)는 군대를 강하게 하며, 군대의 절반 이상이 움직이면 함께 갑니다.',
-    h5: '새 병력과 지원군은 즉시 출전할 수 있습니다. 전투를 마친 부대는 휴식합니다. <b>턴 종료</b>를 누르면 다른 나라들이 움직입니다.',
+    h5: '새 병력과 지원군은 바로 수비하고 다음 계절부터 출전할 수 있습니다. 전투를 마친 부대는 휴식합니다. <b>턴 종료</b>를 누르면 다른 나라들이 움직입니다.',
     chronicle: '연대기', whole: '지도 전체 보기', over: '처음부터', back: '지도로 돌아가기', map: '지도', v3: '3D', v2: '평면',
     happened: '$1에 일어난 일', quiet: '조용한 계절이었습니다. 주인이 바뀐 땅이 없습니다.', ok: '계속',
     charge: '돌격', hold: '수비', flank: '우회', fire: '화공', sk_charge: '맹공', sk_wall: '철벽', sk_ambush: '기습', sk_fire: '화공', sk_insight: '간파', sk_duel: '일기토', sk_rally: '통솔', sk_swift: '신속',
@@ -351,8 +351,8 @@
     return (campaign&&campaign.face(g))||W.portrait(g && g.id, W.emblem(game.F[me]));
   }
   const glyphs = { fleet:'舟', passes:'山', cavalry:'騎', scouts:'探', walls:'城', treasury:'金' };
-  const seasonRule=()=>lang('One turn lasts one season (3 months). Give as many orders as your troops and gold allow. Troops that fight rest. Recruits and reinforcements can march right away.',
-    '한 턴은 한 계절(3개월)입니다. 병력과 금이 허락하는 한 여러 번 명령할 수 있어요. 전투한 병력은 쉬지만 신병과 지원군은 바로 이동할 수 있어요.');
+  const seasonRule=()=>lang('One turn lasts one season (3 months). Give as many orders as your troops and gold allow. Troops that fight rest. Recruits and reinforcements defend at once and can march next season.',
+    '한 턴은 한 계절(3개월)입니다. 병력과 금이 허락하는 한 여러 번 명령할 수 있어요. 전투한 병력은 쉬고, 신병과 지원군은 바로 수비하지만 출전은 다음 계절부터 할 수 있어요.');
   const seasonEnd=()=>lang('End turn lets rivals move. Next season you collect gold and your troops are ready again.',
     '턴을 끝내면 다른 나라가 움직입니다. 다음 계절에 금을 받고 병력은 다시 출전할 수 있어요.');
   function openingCouncil(){
@@ -619,8 +619,8 @@
       return lang(home+' would keep '+num(left)+'. '+city+' could send up to '+num(n)+' along another road.',
        home+'에 '+num(left)+'이 남습니다. 다른 길로 '+city+'에서 최대 '+num(n)+'이 올 수 있습니다.');
     }
-    if(P[target].owner===game.s.player)return lang(away+' would have '+num(P[target].troops+sendN)+' to defend it. The reinforcements can march again right away.',
-      away+'의 수비 병력이 '+num(P[target].troops+sendN)+'으로 늘어납니다. 지원군은 즉시 다시 출전할 수 있습니다.');
+    if(P[target].owner===game.s.player)return lang(away+' would have '+num(P[target].troops+sendN)+' to defend it. The reinforcements can march again next season.',
+      away+'의 수비 병력이 '+num(P[target].troops+sendN)+'으로 늘어납니다. 지원군은 다음 계절에 다시 출전할 수 있습니다.');
     const next=game.adj[target].filter(k=>k!==sel&&P[k].owner!==game.s.player&&!game.pact(game.s.player,P[k].owner)).sort((a,b)=>Number(isObjective(b))-Number(isObjective(a))||P[b].troops-P[a].troops)[0];
     if(next)return lang('Taking '+away+' opens the road to '+nm(game.P[next])+'. '+num(left)+' would stay in '+home+'.',
      away+' 점령 후 '+nm(game.P[next])+' 방면으로 진군할 수 있습니다. '+home+'에는 '+num(left)+'이 남습니다.');
@@ -641,8 +641,8 @@
     const border=!watch.length?lang('No rival kingdom on a neighboring road currently has troops to spare after leaving a guard.','길로 연결된 적국의 성에는 지금 수비대를 제외하면 보낼 병력이 없습니다.'):
       lang('The largest force on an opposing road is at '+city(watch[0])+' with '+num(P[watch[0]].troops)+'. At least 1,000 must stay there.',
       '주변의 상대 세력 중 '+city(watch[0])+'의 병력이 '+num(P[watch[0]].troops)+'으로 가장 많습니다. 최소 1,000명은 남겨야 합니다.');
-    const support=allies.length?lang('Reinforcements can come directly from '+list(allies)+'. Reinforcements can defend or march immediately.',
-      list(allies)+'에서 바로 지원할 수 있습니다. 지원군은 즉시 방어하거나 출전할 수 있습니다.'):
+    const support=allies.length?lang('Reinforcements can come directly from '+list(allies)+'. Reinforcements defend at once and can march next season.',
+      list(allies)+'에서 바로 지원할 수 있습니다. 지원군은 즉시 방어하고 다음 계절부터 출전할 수 있습니다.'):
       lang('There is no friendly road into this city. Help would have to come through a change of control or local recruiting.','직접 연결된 아군 성이 없어 길목을 확보하거나 현지에서 모집해야 합니다.');
     const why=lang(terrain+' · The defenders at '+city(near)+' count for ×'+mult+' before officers and plans. A larger army can still struggle here.',
       terrain+' · '+city(near)+'의 수비력은 장수와 작전 효과를 더하기 전에도 병력의 '+mult+'배입니다. 수가 많아도 방심할 수 없습니다.');
@@ -706,7 +706,9 @@
     if(sel)$('zoom').innerHTML += '<button data-act="focus" aria-label="'+t('focus')+'" title="'+t('focus')+'">'+icon('focus')+'</button>';
     const s = game.s; $('tools').innerHTML = s.over ? '' : '<button data-act="cards">' + icon('cards') + t('cardsT') + ' <b>' + s.hand.length + '</b></button>' + (s.goals.length ? '<button data-act="goals">' + icon('goals') + t('goalsT') + ' <b>' + s.goals.filter(x => x.done).length + '/' + s.goals.length + '</b></button>' : '');
     if(campaign&&!s.over)$('tools').insertAdjacentHTML('afterbegin',gameBtn('scout',lang('Context','상황 설명'),'mapHint'));
-    $('legend').classList.toggle('independent',s.player==='lord');$('legend').innerHTML = scn.factions.slice().sort((a, b) => (b.id === s.player) - (a.id === s.player)).map(f => '<button data-act="side" data-v="' + f.id + '" title="'+nm(f)+' · '+game.owned(f.id).length+'" aria-label="'+nm(f)+' '+game.owned(f.id).length+'" data-me="' + t('youTag') + '" class="' + (f.id === s.player ? 'me' : '') + (s.fac[f.id].alive ? '' : ' dead') + '">'+W.factionMark(f)+'<span>' +(f.id==='lord'?lang('You','나'):f.neutral?nm(f):esc(W.kingdomName(f.name,true)))+'</span></button>').join('');
+    $('legend').classList.toggle('independent',s.player==='lord');$('legend').innerHTML = scn.factions.slice().sort((a, b) => (b.id === s.player) - (a.id === s.player)).map(f => '<button data-act="side" data-v="' + f.id + '" title="'+nm(f)+' · '+game.owned(f.id).length+'" aria-label="'+nm(f)+' '+game.owned(f.id).length+'" data-me="' + t('youTag') + '" class="' + (f.id === s.player ? 'me' : '') + (s.fac[f.id].alive ? '' : ' dead') + '">'+W.factionMark(f)+'<span>' +(f.id==='lord'?lang('You','나'):f.neutral?nm(f):esc(W.kingdomName(f.name,true)))+'</span>'+
+      // In the grand campaign every kingdom's city count is on its chip: yours runs to 24, a rival's to 19.
+      (s.path?.grand&&!f.neutral?'<b class="held'+(f.id!==s.player&&game.rules.rivalShare&&game.owned(f.id).length>=Math.ceil(game.ids.length*game.rules.rivalShare)-3?' near':'')+'">'+game.owned(f.id).length+'</b>':'')+'</button>').join('');
   }
   function brief(first) {
     const s = game.s, me = s.player, f = game.F[me], others = scn.factions.filter(x => x.id !== me).map(x => sideCard(x.id, false)).join('');
@@ -1067,7 +1069,7 @@
     const trial=foe?new W.Game(scn,me,JSON.parse(JSON.stringify(s)),()=>.5):null;
     const oddsAfter=n=>{
       const p=trial.s.prov[sel];
-      p.troops=s.prov[sel].troops+n;p.ready=s.prov[sel].ready+n;
+      p.troops=s.prov[sel].troops+n;p.ready=game.rests()?p.troops:s.prov[sel].ready+n;   // resting troops are all ready by next season
       return trial.forecast(sel,target,trial.maxSend(sel));
     };
     let n=Math.min(max,5);
@@ -1090,8 +1092,10 @@
       n=Math.min(max,Number(range.value));
       const plan=game.gatherPlan(sel,n,target);
       range.setAttribute('aria-valuetext',num(n));
-      const report=lang('Ready to march','출전 가능')+' · '+num(ready)+' → <b>'+num(Math.max(0,Math.min(s.prov[sel].ready+n,s.prov[sel].troops+n-1)))+'</b>';
-      $('gatherPreview').innerHTML=report+(foe?'<br>'+t('base')+' · '+annotated(game.P[target])+' · '+campaign.chance(oddsAfter(n)):'');
+      const rest=game.rests();
+      const report=rest?lang('Ready to march next season','다음 계절 출전 가능')+' · <b>'+num(Math.max(0,s.prov[sel].troops+n-1))+'</b><br><small>'+lang('They defend at once. Troops that arrive this season cannot attack until the next.','도착한 병력은 바로 수비합니다. 공격은 다음 계절부터 할 수 있습니다.')+'</small>':
+        lang('Ready to march','출전 가능')+' · '+num(ready)+' → <b>'+num(Math.max(0,Math.min(s.prov[sel].ready+n,s.prov[sel].troops+n-1)))+'</b>';
+      $('gatherPreview').innerHTML=report+(foe?'<br>'+(rest?lang('Next season','다음 계절')+' · ':'')+t('base')+' · '+annotated(game.P[target])+' · '+campaign.chance(oddsAfter(n)):'');
       box.querySelector('[data-act=gatherNow]').textContent=lang('Gather '+num(n)+' troops',num(n)+' 집결');
       box.querySelector('tbody').innerHTML=plan.orders.map(o=>'<tr><td>'+annotated(game.P[o.from])+
         (o.front?'<small>'+lang('Border','접경지')+'</small>':'')+'</td><td>'+num(o.n)+'</td><td>'+num(o.left)+'</td></tr>').join('');
@@ -1181,6 +1185,9 @@
       if(campaign&&!lessonMode)h+=gameBtn('guardCity',game.fed(sel)?lang('Reinforce · Grain delivered','지원 · 군량 도착'):lang('Defend · Grain & troops','수비 · 군량과 지원군'),'btn cityWatch');
       h += routes() + '<div class="row raise"><button class="btn" data-act="rec" data-v="1"' + (m < 1 ? ' disabled' : '') + '>' + t('raise1', c) + '</button>' +
         '<button class="btn" data-act="rec" data-v="5"' + (m < 5 ? ' disabled' : '') + '>' + t('raise5', c*5) + '</button></div>' +
+        (game.hireMax(me) >= 1 ? '<div class="row raise">' + [1, 5].filter(k => k === 1 || game.hireMax(me) >= k).map(k => '<button class="btn" data-act="hire" data-v="' + k + '">' +
+          lang('Hire ' + k + ',000 mercenaries (' + k * game.rules.hireCost + ' gold)', '용병 ' + k + ',000명 고용 (금 ' + k * game.rules.hireCost + ')') + '</button>').join('') + '</div>' +
+          '<p class="hint">' + lang('Your land can feed no more troops. Mercenaries cost double, up to half as many again.', '영토가 더 많은 병력을 먹일 수 없습니다. 용병은 값이 두 배이며, 군량 한도의 절반만큼 더 둘 수 있습니다.') + '</p>' : '') +
         '<p class="hint">' + t(game.maxSend(sel)?'train':campaign&&s.prov[sel].troops===1?'stayGuard':'hintSpent') + (m < 1 ? t(F.gold < c ? 'noGold' : 'noFood') : '') + '</p>';
     } else if (!game.secured()&&game.F[s.prov[sel].owner].neutral && game.touches(me, sel)) {
       const c = game.tributeCost(me, sel);
@@ -1835,6 +1842,7 @@
     }
     else if (a === 'cancel') { target = null; refresh(); }
     else if (a === 'rec') { if (game.recruit(game.s.player, sel, +v)) { save(); refresh(); } }
+    else if (a === 'hire') { if (game.hire(game.s.player, sel, +v)) { save(); refresh(); } }
     else if (a === 'go'||a==='lead'&&campaign) {
       if(!sel||!target||game.s.over)return;
       skip = false;
