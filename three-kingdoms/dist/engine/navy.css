@@ -1,0 +1,73 @@
+/* River battle */
+dialog.riverView{width:min(100vw,980px);max-width:100vw;height:min(100dvh,820px);max-height:100dvh;padding:0;color:#fff2d3;background:#171a1d;border:1px solid #b89960;border-radius:10px;overflow:hidden;margin:auto;font:16px/1.4 var(--body)}
+dialog.riverView::backdrop{background:#06090aca}
+dialog.riverView[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.riverView header{display:flex;align-items:center;gap:7px;padding:max(7px,env(safe-area-inset-top)) 12px 7px;border-bottom:1px solid #a48a60;background:#211f20}
+.riverView header h2{font:500 clamp(16px,3vw,24px)/1.06 var(--display);text-align:center;margin:auto;color:#f5d79d;text-wrap:balance}
+.riverView main{min-height:0;display:grid;grid-template-rows:minmax(235px,1fr) auto;overflow:auto;overscroll-behavior:contain}
+.riverView main:has(.fleetList){display:block}
+.riverView .sea,.harbor{background:linear-gradient(#18171b63,transparent 30%,#0625273b),url(../art/river.webp) center 12%/100% 100% no-repeat}
+.riverView .sea{position:relative;display:grid;grid-template-rows:23% 77%;min-height:0}
+.riverView .seaTop{display:flex;align-items:flex-start;justify-content:space-between;padding:12px clamp(10px,3vw,32px);gap:6px}
+.riverView .seaTop>*{background:#131b1ee6;border:1px solid #e3ba758a;box-shadow:0 2px 6px #29251f38;border-radius:6px;padding:6px 11px;color:#ffe6b4}
+.riverView .seaTop span{color:#a9efe4;white-space:nowrap}
+.riverView .channels{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));margin:0 3% 1.2%;gap:3px}
+.riverView .channel{position:relative;width:100%;overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid #f9e7b547;border-radius:10px;background:#12313829;cursor:pointer;padding:0;touch-action:manipulation;color:#f5f2c6}
+.riverView .channel[aria-pressed=true]{border:2px solid #ffdf95;box-shadow:inset 0 0 22px #ffe69d44;background:#63e4c524}
+.riverView .channel.warned{background:repeating-linear-gradient(-45deg,#dc43271a 0 8px,#cc471417 8px 16px),linear-gradient(90deg,#d640274a,#bb302c73,#b01e174a)}
+.riverView .channel:disabled{opacity:1;cursor:default}
+.riverView .channel:focus-visible{outline:3px solid #fff}
+.riverView .junk{position:absolute;bottom:3%;height:93%;width:34%;filter:drop-shadow(0 4px 2px #001d24a3);color:#217789;left:1%}
+.riverView .junk.rival{right:1%;left:auto;color:#b1392c;transform:scaleX(-1)}
+.riverView .strength{position:absolute;bottom:1%;right:18%;transform:translateX(50%);font:13px/1 var(--body);color:#fff2be;letter-spacing:3px;padding:2px 5px 3px 8px;border-radius:12px;background:#36221fe6}
+.riverView .wake{background:#0c2226cb;padding:4px 10px;border-radius:20px;font:600 14px/1.15 var(--body)}
+.riverView .warned .wake{background:#982f24;color:#fff6de;border:1px solid #ffae7f}
+.riverView .helm{padding:10px 14px max(12px,env(safe-area-inset-bottom));border-top:1px solid #b59460;background:#1c1c1e}
+.riverView .helm p{margin:0 auto 9px;max-width:56ch;text-align:center;min-height:2.75em;font:16px/1.35 var(--body);display:flex;flex-direction:column;justify-content:center;text-wrap:balance}
+.riverView .helm p strong{color:#f0cc87}
+.riverView .commands{display:flex;justify-content:center;gap:10px}
+.riverView .commands button.navKey{display:flex;flex-direction:column;flex:1;max-width:210px;padding:8px 3px;gap:4px;min-height:56px}
+.riverView .commands button.navKey small{font:500 13px/1.15 var(--body);color:#e4c790;white-space:nowrap}
+.riverView .commands button.navKey:disabled{opacity:.53;cursor:default}
+.riverView .harbor{height:clamp(125px,28dvh,260px);position:relative;background-size:cover;background-position:50% 40%}
+.riverView .harbor .junk{height:79%;left:10%;bottom:1%}
+.riverView .fleetList>div+div{max-width:620px;margin:auto;padding:18px 18px 28px;text-align:center}
+.riverView .fleetList h3{margin:1em 0 .5em;font:500 21px var(--display);color:#ffda95}
+.riverView .fleetList .navKey{display:flex;width:100%;min-height:50px;margin:8px 0}
+.riverView .fleetList .navKey small{margin-left:auto;color:#f6cd8a;font-size:14px}
+.riverView .fleetList [data-order=practice]{margin-top:24px}
+#panel .callFleet,.fleetReady{margin:6px 0;width:100%;color:#b0e7d7;text-align:center}
+@media(prefers-reduced-motion:no-preference){
+ .riverView .junk{animation:rockShip 3s ease-in-out infinite alternate}
+ .riverView .junk.rival{animation-delay:-1.4s}
+ .channel:is(.blaze,.volley,.guarded):after{content:'';position:absolute;left:23%;height:5px;width:9%;background:#fff3bf;box-shadow:0 1px 4px #d26029,0 10px 0 #ffd38c,0 -10px 0 #ffedab;animation:broadside .45s ease-out both}
+ .channel.blaze:after{background:#fff1a1;height:11%;border-radius:50%;box-shadow:0 0 18px 8px #ef5523}
+ .channel.guarded:after{left:33%;width:4px;height:70%;background:#97f5f7;box-shadow:0 0 10px #97f5f7;animation-name:guard}
+ @keyframes rockShip{from{translate:0 -2px}to{translate:2px 2px}}
+ @keyframes broadside{0%{opacity:0}12%{opacity:1}60%{translate:26vw -8px}90%{opacity:1}100%{left:76%;translate:0;opacity:0}}
+ @keyframes guard{to{opacity:0}}
+}
+@media(max-width:600px){
+ dialog.riverView{border-radius:0;border:0}
+ .riverView header{padding-inline:7px;gap:5px}
+ .riverView header button.navKey{padding-inline:8px}
+ .riverView .sea{background-size:cover,auto 100%}
+ .riverView .seaTop{font-size:14px;padding:9px}
+ .riverView .seaTop>*{padding:5px 7px}
+ .riverView .helm{padding-inline:7px}
+ .riverView .commands{gap:5px}
+ .riverView .wake{font-size:12px;padding:4px 6px}
+ .riverView .strength{bottom:7%;font-size:11px}
+ .riverView .helm p{font-size:15px;min-height:4.1em}
+ .riverView .commands button.navKey small{font-size:12px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ .riverView main{grid-template-columns:1fr 30%;grid-template-rows:1fr}
+ .riverView .helm{padding:6px}
+ .riverView .helm p{font-size:13px;min-height:0}
+ .riverView .commands{flex-direction:column;gap:4px;align-items:stretch}
+ .riverView .commands button.navKey{max-width:none;min-height:43px;gap:1px;padding:4px}
+ .riverView .seaTop{padding:4px 8px;font-size:13px}
+ .riverView .strength{font-size:9px}
+ .riverView header{padding-block:4px}
+}

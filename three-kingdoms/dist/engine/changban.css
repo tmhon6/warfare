@@ -1,0 +1,80 @@
+#folio.bridgeGame{display:block;overflow:hidden;padding:0;inset:0;background:#101114;color:#f4f3ee;--line:#fff3;--sky:#9be6f5;--sun:#ffce71}
+.bridgeGame button{font:400 16px/1.25 var(--body);border:1px solid #ffffff4a;min-height:43px;padding:8px 13px;cursor:pointer;background:#25262a;color:#f8f8f5;touch-action:manipulation;border-radius:2px}
+.bridgeGame button:focus-visible{outline:2px solid #c7eff9;outline-offset:-3px}
+.bridgeGame button:active{transform:translateY(1px)}
+.spanDeck,.spanCurtain{position:absolute;inset:0}
+.spanDeck{display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding-top:env(safe-area-inset-top);background:#121316}
+.spanHeader{display:flex;align-items:center;gap:16px;padding:11px max(3vw,env(safe-area-inset-right),14px) 12px;justify-content:space-between;background:var(--grain),#111216}
+.spanWho{font-size:15px;color:var(--sky);margin-right:auto}
+.spanWho strong{display:block;font:400 clamp(18px,2vw,29px)/1.2 var(--display);color:white;margin-top:3px}
+.spanScore{text-align:right;font:400 15px/1.3 var(--body)}
+.spanHeader button{min-width:43px;justify-content:center}
+.spanHeader .sound svg{width:19px}
+.spanHearts{display:flex;gap:5px;justify-content:flex-end;margin-top:5px}
+.spanHearts i{width:17px;height:17px;background:#ffffff38;clip-path:polygon(50% 0,96% 20%,85% 73%,50% 100%,15% 73%,4% 20%)}
+.spanHearts i.whole{background:var(--sky)}
+.spanStage{position:relative;isolation:isolate;overflow:hidden;container-type:size;background:#f9f9f5;touch-action:none}
+.spanWorld,.spanWorld canvas,.spanHurt{position:absolute;inset:0;width:100%;height:100%;display:block}
+.spanHurt{box-shadow:inset 0 0 65px 8px #df8f28;pointer-events:none;opacity:0}
+.spanTransit{position:absolute;width:min(84%,640px);left:50%;transform:translateX(-50%);top:35px;height:6px;background:#41404355;border:1px solid #2a282c95;box-shadow:0 1px #fffd}
+.spanTransit div{transform-origin:0;background:#14161a;height:100%}
+.spanTransit i{position:absolute;top:-27px;left:0;color:#101114;filter:drop-shadow(0 0 2px white);width:40px}
+.spanTransit svg{width:100%;height:auto}
+.spanCue{position:absolute;left:50%;transform:translateX(-50%);top:49px;background:#101115eb;padding:7px 20px;color:white;text-align:center;font:400 clamp(15px,1.36vw,19px)/1.28 var(--body);white-space:nowrap;max-width:98vw;clip-path:polygon(1% 10%,100% 0,97% 25%,100% 90%,0 100%,3% 65%)}
+.spanCue[data-cue=use],.spanCue[data-cue=miss]{background:var(--sun);color:black}
+.spanCue[data-cue=block],.spanCue[data-cue=safe]{color:var(--sky)}
+.spanMark{position:absolute;pointer-events:none;width:18px;height:19px;filter:drop-shadow(0 1px 1px #000);transform:translate(-50%,-100%)}
+.spanMark:before,.spanMark:after{content:'';position:absolute;inset:0;clip-path:polygon(0 0,50% 31%,100% 0,100% 51%,50% 100%,0 51%);background:#111}
+.spanMark:after{inset:4px 3px 3px;background:#fff}
+.spanMark.nearest{width:24px;height:22px}
+.spanMark.nearest:after{background:var(--sun)}
+.spanHit,.spanArt em{position:absolute;font:italic 900 clamp(24px,3.25vw,49px)/1 Impact,"Noto Sans CJK KR",sans-serif;color:white;-webkit-text-stroke:.15em #0c0d10;paint-order:stroke fill;text-shadow:2px 3px #111;white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%) rotate(-13deg)}
+.spanArt{position:absolute;inset:0 0 auto auto;width:min(100%,96cqh);aspect-ratio:3.23;background:#111;clip-path:polygon(0 1%,100% 0,100% 99%,41% 78%,46% 76%,7% 64%,12% 60%);pointer-events:none}
+.spanArt:before{content:'';position:absolute;inset:0 0 4% 5%;background:url(../art/changban.webp) 66% 28% / 121% auto;clip-path:inherit}
+.spanArt em{left:37%;top:38%;color:#b2f4ff;font-size:clamp(29px,8.5cqh,62px)}
+.spanKeys{width:min(850px,100%);margin:auto;display:grid;grid-template-columns:repeat(3,1fr) 1.27fr;gap:8px;padding:11px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom))}
+.spanKeys button{position:relative;min-height:72px;padding:7px 3px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:7px;isolation:isolate}
+.spanKeys .spanLane[aria-pressed=true]{background:#21373e;box-shadow:inset 0 -4px var(--sky);color:#ddfaff;border-color:var(--sky)}
+.spanLane i{width:15px;height:15px;clip-path:polygon(0 0,50% 31%,100% 0,100% 51%,50% 100%,0 51%);background:#ffffff45}
+.spanLane.target i{background:var(--sun);width:23px}
+.spanRoar b{color:var(--sun);font:400 clamp(17px,2.1vw,24px) var(--display)}
+.spanKeys .spanRoar{background:#29231a;border-color:#fcd184;flex-direction:row}
+.spanRoar:before{content:'';position:absolute;left:0;bottom:0;height:5px;width:var(--ready);background:var(--sun)}
+.spanRoar:disabled{color:#ccc;background:#242425;opacity:.75;cursor:auto;border-color:#ffffff51}
+.spanRoar.prompt{background:var(--sun);color:#131414}
+.spanRoar.prompt b{color:#131414}
+.spanCurtain{background:#040507ae;display:grid;place-items:center;padding:clamp(12px,4vw,50px);overflow:auto;z-index:6}
+.spanBrief{width:min(100%,785px);border:1px solid #f7f3e5a8;box-shadow:0 16px 100px #0707087a;background:var(--grain),#121316;text-align:center}
+.feiPortrait{aspect-ratio:2.7;max-height:35vh;background:url(../art/changban.webp) 68% 43% / cover;border-bottom:1px solid white}
+.spanBrief section{padding:clamp(17px,3vw,30px) clamp(16px,4vw,46px) 12px}
+.spanEyebrow{font-size:15px;color:var(--sky);letter-spacing:.035em}
+.spanBrief h1{margin:11px auto 12px;font:400 clamp(29px,3.4vw,46px)/1.15 var(--display);text-wrap:balance}
+.spanBrief p{font:400 clamp(16px,1.6vw,19px)/1.5 Georgia,"Noto Serif CJK KR",serif;max-width:37em;text-wrap:pretty;margin:0 auto 19px;color:#edebe6}
+.spanBrief .spanPrimary{display:block;margin:0 auto;width:min(100%,385px);min-height:52px;font:400 21px/1.2 Georgia,"Noto Serif CJK KR",serif;color:#151519;background:#eeece3;border:1px solid #fff;box-shadow:inset 0 0 0 3px #efeee9,inset 0 0 0 4px #79786b}
+.spanLinks{margin:6px auto 0;display:flex;align-items:center;justify-content:center;gap:22px}
+.spanLinks button{background:none;border-color:transparent;color:#ced1d4}
+@media(max-width:620px){
+ .spanHeader{gap:7px;padding:8px}
+ .spanHeader button{padding:8px 6px;min-width:40px}
+ .spanWho,.spanScore{font-size:14px}.spanWho strong{font-size:17px}
+ .spanKeys{gap:5px;padding-inline:7px}
+ .spanKeys button{font-size:15px;min-height:64px}
+ .feiPortrait{aspect-ratio:1.74}
+ .spanCue{white-space:normal;min-width:max-content;max-width:98%}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .spanCurtain{padding:8px 16px}
+ .spanBrief{display:grid;grid-template-columns:37% 1fr;align-items:stretch}
+ .feiPortrait{max-height:none;aspect-ratio:auto;border:none}
+ .spanBrief section{padding:10px 18px 4px}
+ .spanBrief h1{font-size:26px;margin:5px auto 6px}
+ .spanBrief p{font-size:15px;line-height:1.25;margin:0 auto 9px}
+ .spanBrief .spanPrimary{min-height:44px;font-size:18px}
+ .spanHeader{padding:4px 13px}
+ .spanWho strong{display:inline-block;margin-left:10px}
+ .spanScore{display:flex;gap:8px}.spanHearts{margin-top:0}
+ .spanKeys{padding:5px 16px}
+ .spanKeys button{flex-direction:row;min-height:44px;gap:8px}
+ .spanTransit{top:24px}.spanTransit i{width:31px;top:-21px}
+ .spanCue{top:35px;padding:4px 16px;font-size:14px}
+}
