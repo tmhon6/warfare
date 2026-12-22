@@ -1,4 +1,4 @@
-# Three Kingdoms · v36
+# Three Kingdoms · v40
 
 The current game for review is in this directory. The original game at the repository root is a separate, older prototype.
 
@@ -30,3 +30,11 @@ All paths below are relative to `dist/`.
 - `art/`, `photos/`, `media/`, `lib/` and `engine/bookText.js` contain large assets, third-party code or text data.
 
 Run `node three-kingdoms/test-story.cjs` with Node 18 or later for the timeline, character, outcome and alternate-order checks. Check touch targets, text wrapping and camera movement in a browser as well.
+
+## Changes since v36
+
+- **v37, battles.** Lead on field is a whole battle: the duel opens it and its winner's army fights 25% stronger (`duelHeart` in `engine/core.js`), then the armies meet, and the result itself takes or holds the city (`finishField`). Battles the player defends follow the same order. Resolve on map still rolls the map odds.
+- **v38, menu.** One menu in three parts (Play, Story, Library) in `menu()` in `engine/ui.js`. Help holds the rules only. Settings holds language, names, full screen and sound.
+- **v39, Listen.** The narrator keeps one voice. Korean and Japanese names are respelled for it sound by sound (`W.spokenName` in `engine/reader.js`).
+- **v40, campaign pace.** The grand campaign is won at 24 of 35 cities (`grandShare`), and the player may take two cities per season (`conquests`). Computer kingdoms still take one.
+- The four movies are stored whole under `dist/`. After editing files, bump the `?vNN` stamps in the pages and refresh `manifest.json`, or `run.py --check` reports a difference.
