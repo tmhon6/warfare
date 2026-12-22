@@ -675,7 +675,7 @@
      // The duel only opens a campaign battle. Its winner's army takes heart, then both armies fight for the city.
      c.game.afterDuel(b);b.plan=null;
      document.querySelector('#box [data-act=duelBack]')?.remove();
-     c.arena=null;c.field.roam=null;c.deploy();return;
+     c.arena=null;c.field.roam=null;if(c.onArmies)return c.onArmies();c.deploy();return;
     }
     if(b.duel.won==='tie'&&b.role==='both'){
      c.arena=null;c.field.roam=null;c.deploy();return;

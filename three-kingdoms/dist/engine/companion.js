@@ -504,7 +504,7 @@ W.reviewBattle=(game,ev)=>{
       '<label>'+tx('Send','출진')+' <output></output><input type="range" aria-label="'+tx('Troops to send','출진 병력')+'" min="1000" max="'+Math.round(r.available*1000)+'" step="1" value="'+Math.round(sent*1000)+'"></label>'+
       '<label><input type="checkbox" '+(field?'checked':'')+'> '+tx('Win the field battle (+25%)','야전 승리 (+25%)')+'</label>'+
       '<strong class="trialOdds" role="status"></strong><p class="decision"></p><small>'+tx('Practice only. Your campaign stays unchanged.','연습 결과는 캠페인에 반영되지 않습니다.')+'</small></section>':
-      '<p>'+(ev.field==='won'||ev.field==='lost'?tx('You led this battle yourself. The duel and then the armies decided it.','직접 지휘한 전투입니다. 일기토와 양군의 싸움으로 승부가 났습니다.'):tx('This older report only saved the outcome.','이전 전투는 결과만 저장되어 있습니다.'))+'</p>')+'</div></article>';
+      '<p>'+(ev.field==='won'||ev.field==='lost'?tx('You led this battle yourself.','직접 지휘한 전투입니다.'):tx('This older report only saved the outcome.','이전 전투는 결과만 저장되어 있습니다.'))+'</p>')+'</div></article>';
    const canvas=d.querySelector('canvas');resize.observe(canvas);paint();
    if(!r)return;
    const slider=d.querySelector('input[type=range]'),both=d.querySelector('input[type=checkbox]');

@@ -1,0 +1,105 @@
+/* The battle of three wings: tags over the field, and three columns of orders under it. */
+#box.combat:has(.wingStage){grid-template-rows:auto minmax(200px,1fr) auto}
+.wingStage{background:#e6d6b2}
+.wingStage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#wingTags{position:absolute;inset:0;pointer-events:none}
+.wingTag{position:absolute;left:var(--x);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:0;width:max-content;max-width:32%;padding:2px 7px 3px;border-radius:6px;background:#f8eed4d9;text-align:center;color:#21180e;font:600 14px/1.2 var(--body)}
+.wingTag.foe{top:max(8px,9%)}.wingTag.own{bottom:4px}
+.wingTag b{font:600 13px/1.2 var(--body)}
+.wingTag span{font:700 15px/1.2 var(--body);font-variant-numeric:tabular-nums}
+.wingTag.broken{color:#8e2a1b}.wingTag b:empty{display:none}
+.wingTag .tell{display:inline-flex;align-items:center;gap:4px;margin:3px -5px -1px;padding:3px 7px;border-radius:5px;background:#2a2119e8;color:#ffe3ad;font:600 11.5px/1.2 var(--body);font-style:normal;white-space:nowrap}
+.wingTag .tell svg{width:14px;height:14px}
+.wingTag .tell.attack{background:#7c2a1ce8}.wingTag .tell.lure{background:#22564be8}
+.wingTag .tell.sly{outline:1.5px dashed #ffd9a0}
+.wingGround{position:absolute;left:var(--x);top:61%;transform:translate(-50%,-50%);padding:3px 8px;border-radius:5px;background:#f6ebceb8;color:#2f2414;font:600 13px/1.2 var(--body);text-align:center;width:max-content;max-width:32%}
+.wingGround small{display:block;font:500 11.5px/1.2 var(--body);color:#5b4a30}
+.warhead .camButtons{top:calc(100% + 8px);right:8px}
+#box .warhead .fieldContext{position:absolute;top:calc(100% + 8px);left:8px;min-height:40px;padding:0 13px;border:1px solid #ead2a44a;border-radius:4px;background:#131419ca;color:#f7eacb;font:600 14px/1 var(--body)}
+#command.wingOrders{padding:9px max(10px,3vw) max(10px,env(safe-area-inset-bottom))}
+.wingOrders>*{max-width:860px;margin-inline:auto}
+#box .wingNote{margin:0 auto 8px;font:400 14px/1.35 var(--body);color:#e9dfc8}
+.wingNote b{color:var(--lamp)}.wingNote .hint{color:#a9ecd3;font-size:inherit}
+#box .wingNote{min-height:38px}
+.wingCols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.wingCol{display:flex;flex-direction:column;gap:5px}
+.wingCol h4{margin:0;text-align:center;font:600 13px/1.2 var(--body);letter-spacing:.04em;text-transform:none;color:#f1dcae}
+.wingOrders button{cursor:pointer}
+.wingOrder,.wingDecoy,.wingLead,.wingCount button,.wingMore button{border:1px solid #b89960a0;border-radius:6px;background:linear-gradient(#2f2b27,#201e1c);color:#f7e7c4;font:600 14px/1.15 var(--body)}
+.wingOrder{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:4px}
+.wingOrder svg{width:19px;height:19px;color:#efc579;flex:none}
+.wingOrder[aria-pressed=true],.wingDecoy[aria-pressed=true]{background:linear-gradient(#f8dda2,#d5a45c);border-color:#ffe9bd;color:#271d12}
+.wingOrder[aria-pressed=true] svg{color:#59311a}
+.wingHalf{display:grid;grid-template-columns:1fr 1fr;gap:5px}.wingHalf svg{display:none}
+.wingOrder.fire{color:#ffb38f;border-color:#c4603e}
+.wingDecoy{min-height:36px;padding:3px 5px;font-size:13px;font-weight:500}
+.wingLead{display:flex;align-items:center;gap:7px;min-height:44px;padding:3px 6px 3px 3px;text-align:left}
+.wingLead .maskArt{--size:38px;border:0;border-radius:4px}
+.wingLead .standard{width:30px;height:36px;font-size:15px}
+.wingLead span:last-child{flex:1;min-width:0;font-size:13px;line-height:1.15;overflow-wrap:anywhere}
+.wingLead:disabled{opacity:.7;cursor:default}
+.wingCount{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.wingCount button{min-height:40px;font-size:20px;padding:0}
+.wingCount button:disabled{opacity:.35;cursor:default}
+.wingCol h4 strong{font:700 15px/1 var(--body);font-variant-numeric:tabular-nums;color:#fff2d1;margin-left:3px}
+#box .wingReserve{display:flex;align-items:center;gap:10px;margin:8px auto;font:400 14px/1.3 var(--body)}
+.wingReserve span{white-space:nowrap}.wingReserve b{color:var(--lamp)}
+.wingReserve small{color:#cbbf9f;font:400 13px/1.3 var(--body)}
+.wingGo{display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:9px!important}
+#box .wingGo .btn{margin:0;min-height:48px;justify-content:center;font-size:16px}
+.wingMore{display:flex;gap:8px;margin-top:7px!important}
+.wingMore button{flex:1;min-height:38px;font-size:13px;font-weight:500;background:none;border-color:#b8996055}
+#box .wingState{margin:0;padding:10px 8px;border-radius:6px;font:500 13.5px/1.35 var(--body);text-align:center}
+.wingState.good{background:#1d4b4099;color:#c9f2dd}.wingState.bad{background:#5b231a99;color:#ffd3c4}
+.wingCall{min-height:112px;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.wingCall b{font:600 19px/1.2 var(--display);color:var(--lamp)}
+#box .wingCall p{margin:7px 0;font:400 16px/1.4 var(--body);color:#fff4db}
+.wingCall small{color:#b8ad93;font-size:13px}
+.wingCall>.wingCols{margin:9px 0 2px}
+.wingMeet{display:grid;gap:3px;justify-items:stretch;min-height:88px;align-content:center}
+.wingMeet span{display:flex;align-items:center;justify-content:center;gap:6px;min-height:34px;border-radius:6px;background:#2f2b27;border:1px solid #b8996055;font:600 14px/1 var(--body);color:#f7e7c4}
+.wingMeet span svg{width:17px;height:17px}
+.wingMeet .him{background:#26202a}.wingMeet .attack{color:#ffb7a1}.wingMeet .lure{color:#a5e6cd}
+.wingMeet i,.wingMeet em{font:400 12px/1.2 var(--body);color:#b8ad93;font-style:normal}
+.resolution.wingEnd{display:block;min-height:0}
+.wingEnd h3{font-size:22px}
+#box .wingStory{margin:8px 0;padding-left:18px;font:400 15px/1.4 var(--body)}
+#box .wingStory li{margin:2px 0}
+#box .wingLoss{display:flex;gap:22px;margin:6px 0 10px;font-size:15px}
+.wingLoss b{color:var(--lamp)}
+#box .wingEnd .btn{width:100%;min-height:48px;justify-content:center;margin:0}
+.wingHelp main ul{list-style:none;margin:0;padding:0 4px}
+.wingHelp main li{padding:9px 0;border-top:1px solid #b8996044;font:400 16px/1.45 var(--body)}
+.wingHelp main li b{color:#f8d79e}
+/* a challenge before the lines meet, and a rival at the gates */
+.challengeCard{max-width:520px;margin:0 auto;text-align:center}
+.challengeCard .versus{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin:14px 0}
+.challengeCard .versus>div{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0}
+.challengeCard .maskArt{--size:clamp(96px,30vw,132px)}
+.challengeCard .versus b{font:600 17px/1.2 var(--body);color:#fbe5b5}
+.challengeCard .versus small{font:400 14px/1.3 var(--body);color:#cfc4ab}
+.challengeCard .versus>i{font:500 26px/1 var(--display);color:#d9b877;font-style:normal}
+.challengeCard .pair{display:grid;gap:9px;margin-top:14px}
+#box .challengeCard .pair .btn{width:100%;min-height:52px;margin:0;justify-content:center;flex-direction:column;gap:2px;font-size:16px}
+#box .challengeCard .pair .btn small{font:400 13px/1.25 var(--body);color:inherit;opacity:.85}
+@media(max-width:650px){
+  #box.combat:has(.wingStage) .place{min-height:36px;display:grid;place-items:center}
+  #box.combat:has(.wingStage) .place h2{font-size:18px}
+  #box .warhead .camButtons,#box .warhead .fieldContext{top:max(8px,env(safe-area-inset-top));min-height:38px}
+  .warhead .camButtons button{min-height:38px;min-width:38px;padding:5px}
+  .warhead .camButtons{gap:4px}
+  .wingTag b{font-size:12px}.wingTag span{font-size:14px}
+}
+@media(max-height:700px) and (max-width:650px){.wingOrder{min-height:38px}.wingGround small{display:none}.wingMore button{min-height:34px}}
+@media(orientation:landscape) and (max-height:520px){#box.combat:has(.wingStage){grid-template-columns:1fr min(46vw,400px);grid-template-rows:auto 1fr}#box.combat:has(.wingStage) .warhead{grid-column:1/3}#command.wingOrders{overflow:auto}}
+#box .wingGo .btn.gold,#box .wingEnd .btn.gold{background:linear-gradient(120deg,#ffdf9f,#d2a05a)!important;color:#271d12!important}
+/* On a wide screen the orders stand beside the field, as they do beside the campaign map. */
+@media(min-width:900px) and (min-height:521px){
+  #box.combat:has(.wingStage){grid-template-columns:minmax(0,1fr) 430px;grid-template-rows:auto minmax(0,1fr)}
+  #box.combat:has(.wingStage) .warhead{grid-column:1/3}
+  #command.wingOrders{padding:22px 24px;overflow:auto;display:flex;flex-direction:column;justify-content:center;border-top:0;border-left:1px solid #b6965c}
+  .wingOrders>*{width:100%}
+  .warhead .camButtons{right:438px}
+  .wingTag b{font-size:15px}.wingTag span{font-size:17px}.wingTag .tell{font-size:14px}.wingGround{font-size:15px}.wingGround small{font-size:13px}
+  #box .wingNote{font-size:16px;margin-bottom:14px}.wingCol h4{font-size:15px}.wingOrder{min-height:52px;font-size:15px}
+}
