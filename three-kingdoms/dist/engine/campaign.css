@@ -1,0 +1,159 @@
+#folio[hidden]{display:none!important}
+.maskArt{flex:none;display:block;width:var(--size,66px);aspect-ratio:1;position:relative;overflow:hidden;isolation:isolate;background:#161413;border:1px solid #9f927d;border-radius:2px}
+.maskArt:before{content:"";position:absolute;inset:-2%;background:url(../art/leaders.webp) var(--mx) var(--my)/300% 300% no-repeat}
+.maskArt:is(.m9,.m10,.m11):before{background-image:url(../art/opera.webp);background-size:300% auto}
+.campaign .cityCard{display:flex;align-items:center;gap:14px;min-height:110px;margin:0 calc(-1 * var(--in));padding-right:12px;background:linear-gradient(115deg,#454342,#1a1a1b 68%);border-block:1px solid #cab59450}
+.campaign .cityCard .maskArt{--size:122px;align-self:stretch;clip-path:polygon(0 0,100% 0,88% 100%,0 100%);margin-right:-7px;border:0;border-left:4px solid var(--ink)}
+.campaign .cityCard>.standard{margin:0 0 0 var(--in);flex:none}
+.campaign #panel .cityCard h3{font-size:22px;margin:4px 0 2px}
+.campaign .cityCard .meta,.campaign .cityCard .officer{margin:0 0 5px;line-height:1.4;font-size:13px}
+.campaign .cityCard .officer{color:#f4d69f}
+.campaign .cityCard .officer .mapReading{font-size:.93em}
+.campaign .objective,.campaign .rewardInfo{width:100%;display:flex;align-items:center;gap:7px;text-align:left;font-size:14px;line-height:1.3;color:var(--lamp);min-height:36px;padding:6px 0;border-bottom:1px solid #ae935344}
+.campaign .objective svg{flex:none;width:18px;height:18px}
+.campaign #panel .objective+h4{margin:12px 0 7px}
+.campaign p.gen{display:flow-root}
+.campaign p.gen .maskArt{--size:46px;float:left;margin:2px 11px 4px 0}
+.campaign .force .maskArt{--size:66px}
+.campaign .officerFace{grid-row:span 2}
+.campaign .choices{display:grid;gap:9px;grid-template-columns:1fr 1fr;margin-top:11px}
+.campaign .choices .btn{font-size:15px;min-height:51px;justify-content:center;gap:7px;padding:9px 4px}
+.campaign .choices .fieldLead{background:linear-gradient(#344749,#1c272b);color:#c9f7fb;border:1px solid #80b6b8}
+.campaign .choices .btn:hover{filter:brightness(1.16)}
+.campaign .rewardInfo{color:#a9e4e8;justify-content:center;font-size:13px;min-height:37px}
+.campaign .rewardInfo i{font:13px var(--display);border:1px solid #8cb0b2;border-radius:50%;text-align:center;width:17px;flex:none}
+.campaign .forecast .territories{flex-wrap:wrap;column-gap:6px}
+.campaign .forecast #ratio{font-variant-numeric:tabular-nums;color:#e1dad0;font-size:13px}
+.campaign .campLinks{display:flex;gap:10px 20px;flex-wrap:wrap;border-block:1px solid #88785f75;padding:12px 0;margin:15px 0}
+.campLinks a{color:#a9e4e8;font-size:15px;text-decoration:none}
+.campaign .champ.side1 .maskArt:before,.campaign #homeGuardFace .maskArt:before{transform:scaleX(-1)}
+.campaign.onField .champ .maskArt{--size:clamp(40px,6vw,70px)}
+.campaign .storyDuel .camButtons:not(.expanded)>button[data-act=onMap]{display:inline-flex}
+.campaign .storyDuel .camButtons button[data-act=onMap]{min-height:38px}
+.campaign .camButtons:has([data-act=onMap]){z-index:4}
+.campaign.onField #brush:has(.maskArt){background:none;filter:none;bottom:0;clip-path:polygon(18% 0,96% 8%,86% 35%,93% 34%,74% 100%,0 100%)}
+.campaign #brush .maskArt{--size:100%;border:0}
+.campaign #brush.jiang{transform:scaleX(-1)}
+.campaign .inkGlance .maskArt{--size:100%;border:0;position:absolute;top:-28%;left:-5%;filter:saturate(.62)}
+.campaign .inkGlance:has(.maskArt){overflow:hidden;clip-path:polygon(0 0,98% 0,72% 71%,61% 68%,62% 72%,0 100%)}
+.campaign .inkGlance[data-side=wei] .maskArt{transform:scaleX(-1)}
+.campaign .inkGlance .maskArt:before{clip-path:none}
+.campaign .inkGlance i:has(.maskArt){background:none;filter:none}
+@media(max-width:720px) and (orientation:portrait){
+ .campaign #game.on{grid-template-rows:auto minmax(0,1fr) clamp(320px,45dvh,355px)}
+}
+@media(max-width:720px) and (orientation:portrait),(max-height:620px) and (orientation:landscape){
+ .campaign #panel{padding-top:4px;--in:13px}
+ .campaign .cityCard{min-height:88px;gap:10px}
+ .campaign .cityCard .maskArt{--size:94px;align-self:center}
+ .campaign #panel .cityCard h3{font-size:19px;line-height:1.14}
+ .campaign .cityCard .meta,.campaign .cityCard .officer{font-size:12px;margin-bottom:3px;line-height:1.32}
+ .campaign .cityCard .meta{font-size:11.7px}
+ .campaign .objective{font-size:13px;min-height:33px}
+ .campaign #panel .objective+h4{margin:7px 0 5px;font-size:11px}
+ .campaign .routes{gap:5px}
+ .campaign .routes .order{min-height:51px;padding:5px 6px}
+ .campaign #panel .routeHead{padding:5px 13px}
+ .campaign .force{column-gap:7px;padding:1px 0}
+ .campaign .force .maskArt{--size:clamp(42px,13.5vw,58px)}
+ .campaign .force b{font-size:14px}
+ .campaign .force #commit,.campaign .force strong{font-size:15px}
+ .campaign .choices{margin-top:6px}
+ .campaign .choices .btn{min-height:45px;font-size:14px}
+ .campaign .rewardInfo{font-size:12px;min-height:33px}
+ .campaign .marchOrders .forecast small{display:none}
+ .campaign .forecast #ratio{font-size:12px}
+ .campaign .forecast .territories{font-size:14px}
+ .campaign #panel .marchOrders .hint{margin-top:6px}
+}
+@media(max-width:520px){
+ .campaign.onField .champ .maskArt{--size:35px}
+ .campaign.onField .champ{gap:4px}
+ .campaign.onField .champ strong,.campaign.onField .champ select{font-size:13px;white-space:normal;padding:0}
+ .campaign.onField .champ small{font-size:9px;letter-spacing:0}
+ .campaign .storyDuel .camButtons:not(.expanded)>button[data-act=onMap]{font-size:11px}
+}
+@media(max-width:365px){
+ .campaign .choices .btn{font-size:13px}
+ .campaign .cityCard .maskArt{--size:77px}
+ .campaign .force b{font-size:13px}
+ .campaign .force .maskArt{--size:37px}
+ .campaign .rewardInfo{font-size:11.4px}
+}
+.campaign .forecast .meter{background:linear-gradient(90deg,#e8ca8a var(--winChance),#535459 var(--winChance))}
+.campaign .forecast .meter i{background:#88cdd3}
+.campaign .force .fieldName{display:block;font-size:13px;color:#ddd4c5}
+.campaign .rewardInfo.alert{color:#ffce7c}
+.campaign .cityCard .meta b{font-weight:400}
+.campaign #panel .cityCard h3{font-weight:500}
+.campaign .cityCard .officer{font-size:14px}
+.campaign #panel .gen>b{font-weight:400}
+.campaign .marchOrders .forces:has(.officerFace){background:linear-gradient(100deg,#18262965,#14151755 55%,#473a2836)}
+.campaign .marchOrders #slider{accent-color:#ddc697}
+.campaign .campLinks a:hover{text-decoration:underline}
+.campaign .camButtons:has([data-act=onMap]) [data-act=onMap]:has(~button){max-width:115px;line-height:1.2}
+.campaign .resolution~.camButtons,.campaign.onField #box:has(.resolution) .camButtons{display:none}
+@media(max-width:720px) and (orientation:portrait),(max-height:620px) and (orientation:landscape){
+ .campaign .marchOrders .forces:has(.officerFace){padding:0;margin:0 -13px;gap:0}
+ .campaign .marchOrders .forces:has(.officerFace) .force{padding:0;gap:4px;grid-template-rows:auto auto;align-items:end}
+ .campaign .force .maskArt{--size:clamp(53px,19vw,78px);clip-path:polygon(0 0,100% 0,88% 100%,0 100%);border:0}
+ .campaign .force #homeGuardFace .maskArt{clip-path:polygon(12% 0,100% 0,100% 100%,0 100%)}
+ .campaign #homeGuardFace{grid-column:2;grid-row:1/3}
+ .campaign .force:has(#homeGuardFace){grid-template-columns:1fr auto;text-align:right}
+ .campaign .force .fieldName{font-size:12px}
+ .campaign .force:has(.officerFace) strong{align-self:start}
+ .campaign .force:has(.officerFace) .standard{margin:10px 9px}
+ .campaign .marchOrders .send{padding-bottom:0}
+ .campaign .marchOrders .send #slider{height:30px}
+ .campaign .forecast #odds{font-size:12px;font-weight:400}
+ .campaign .forecast #ratio{font-weight:400;white-space:pre}
+ .campaign .marchOrders .forecast .territories{margin:3px 0}
+ .campaign .rewardInfo{font-size:clamp(10.8px,3.15vw,13px)}
+ .campaign #panel .cityCard .maskArt{--size:101px}
+ .campaign .cityCard .meta{font-size:12.6px}
+}
+@media(max-width:358px) and (orientation:portrait){
+ .campaign .force .maskArt{--size:48px}
+ .campaign .cityCard .meta{font-size:11px}
+ .campaign .force b,.campaign .force .mapReading{font-size:11px}
+ .campaign #panel .cityCard .maskArt{--size:87px}
+}
+.maskArt.extraCast:before{background-image:url(../art/officers.webp);background-size:400% 400%}
+button.seeMask{display:block;flex:none;padding:0;border:0}
+#panel .gen .seeMask{float:left}
+#panel button.seeMask:is(:hover,:focus-visible) .maskArt{filter:brightness(1.13)}
+.campLinks button{padding:0;font-size:15px;color:#a9e4e8}
+#box:has(.roll){max-width:660px;padding:clamp(14px,4vw,26px)}
+.roll header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.roll header h2{margin:0}
+.roll .officerCard{display:flex;align-items:center;gap:clamp(12px,3vw,26px);background:linear-gradient(98deg,#5b4b39,#242324 80%);border-block:1px solid #827661}
+.roll .officerCard .maskArt{--size:clamp(105px,33vw,195px);clip-path:polygon(0 0,100% 0,91% 100%,0 100%);border:0}
+.roll .officerCard>div{padding:8px 5px 8px 0;flex:1}
+.roll .officerCard h3{font:clamp(18px,4.3vw,28px)/1.2 var(--display);margin:0 0 6px}
+.roll .ranks{font-size:13px;color:#ffdb96;margin:6px 0}
+.roll .talents{font-size:14px;color:#ade6e8}
+.roll p{font-size:15px;margin:10px 0}
+.roll .btn.gold{margin:9px 0 18px}
+.maskTiles{display:grid;gap:11px 8px;grid-template-columns:repeat(6,minmax(0,1fr))}
+.maskTiles button{min-width:0;display:flex;align-items:center;flex-direction:column;gap:4px;font-size:13px;padding:0}
+.maskTiles .maskArt{--size:100%}
+.maskTiles button[aria-pressed=true]{color:#ffdd9b}
+.maskTiles button[aria-pressed=true] .maskArt{box-shadow:0 0 0 2px #ffda8b}
+.maskTiles button:hover .maskArt{filter:brightness(1.15)}
+@media(max-width:580px){.maskTiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-height:750px) and (max-width:720px) and (orientation:portrait){
+ .campaign #game.on{grid-template-rows:auto minmax(0,1fr) 315px}
+ .campaign .force .maskArt{--size:57px}
+ .campaign #panel .cityCard .maskArt{--size:89px}
+ .campaign .rewardInfo{padding:2px 0}
+ .campaign .marchOrders .send{padding-top:2px}
+ .campaign .marchOrders .forecast .territories{margin:0}
+}
+/* Each slot is shared by a gallery portrait and the same officer on campaign. */
+.stageInk.art0,.stageInk.art3,.stageInk.art6{--sx:0%}
+.stageInk.art1,.stageInk.art4,.stageInk.art7{--sx:50%}
+.stageInk.art2,.stageInk.art5,.stageInk.art8{--sx:100%}
+.stageInk.art0,.stageInk.art1,.stageInk.art2{--sy:0%}
+.stageInk.art3,.stageInk.art4,.stageInk.art5{--sy:50%}
+.stageInk.art6,.stageInk.art7,.stageInk.art8{--sy:100%}
+.stageArt.stageInk,.maskArt.stageInk:before{background:url(../art/stage.webp) var(--sx) var(--sy)/300% 300% no-repeat}

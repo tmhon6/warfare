@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta id="gateMotion" content="art/gate-motion.mp4?v33">
+<meta id="crossingMotion" content="art/crossing.mp4?v33">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#151310">
+<title>Three Kingdoms</title>
+<link rel="stylesheet" href="engine/warfare.css?v33">
+<link rel="stylesheet" href="engine/story.css?v33">
+<link rel="stylesheet" href="engine/strategy.css?v33">
+<link rel="stylesheet" href="engine/changban.css?v33">
+<link rel="stylesheet" href="engine/campaign.css?v33">
+<link rel="stylesheet" href="engine/display.css?v35">
+<link rel="stylesheet" href="engine/navigation.css?v36">
+<link rel="stylesheet" href="engine/navy.css?v33">
+</head>
+<body data-tabletop>
+<section id="home" class="screen">
+  <header><div class="wordmark"><i>戰</i> WARFARE</div><nav id="hoLang"></nav></header>
+  <div id="motes" aria-hidden="true"></div>
+  <main id="scnList"></main>
+  <footer><a href="/games/" data-t="allGames"></a><span data-t="foot"></span><b id="version"></b></footer>
+</section>
+<section id="setup" class="screen">
+  <header><nav id="suLang"></nav><button class="navKey navBack" data-act="home" data-t="allWars"></button></header>
+  <main>
+    <div class="eyebrow" id="suTitle"></div>
+    <h1 data-t="choose"></h1>
+    <div id="suPrimer"></div>
+    <div id="pace"></div>
+    <div id="years"></div>
+    <div id="independent"></div>
+    <p id="suBlurb"></p>
+    <div id="suFactions"></div>
+    <div id="suSave"></div>
+  </main>
+</section>
+<section id="game" class="screen">
+  <div id="top">
+    <button class="btn" id="menuBtn" data-act="menu" aria-label="Menu"><span>☰</span><small class="build"></small></button>
+    <button id="tSide"><i></i><b id="tMe"></b><span id="tDate"></span></button>
+    <div class="res">
+      <div class="chip"><i class="coin"></i><span data-t="hGold"></span><b id="tGold"></b><small id="tInc"></small></div>
+      <div class="chip"><span data-t="hArmy"></span><b id="tArmy"></b><small id="tCap"></small></div>
+    </div>
+    <button class="btn gold" id="endBtn" data-act="end" data-t="end"></button>
+  </div>
+  <div id="wrap"><canvas id="map3"></canvas><canvas id="labels"></canvas><canvas id="map"></canvas>
+    <div id="mapBar"><div id="legend"></div><div id="mapView"></div></div><div id="tools"></div><div id="zoom"></div><div id="toast" role="status"></div>
+  </div>
+  <aside id="panel"></aside>
+</section>
+<div id="modal" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"><div id="box" tabindex="-1"></div></div>
+<main id="folio" hidden tabindex="-1"></main>
+<script src="engine/core.js?v35"></script>
+<script src="engine/brand.js?v36"></script>
+<script src="art/surfaces.js?v33"></script>
+<script src="art/landmarks.js?v33"></script>
+<script src="art/cities.js?v33"></script>
+<script src="art/regions.js?v33"></script>
+<script src="art/heights.js?v35"></script>
+<script src="art/horizons.js?v33"></script>
+<script src="engine/elevation.js?v33"></script>
+<script src="art/coasts.js?v35"></script>
+<script src="engine/scenery.js?v35"></script>
+<script src="scenarios/three-kingdoms.js?v33"></script>
+<script src="lib/three.min.js"></script>
+<script src="engine/presentation.js?v35"></script>
+<script src="engine/simplified.js?v33"></script>
+<script src="engine/editions.js?v33"></script>
+<script src="engine/armory.js?v33"></script>
+<script src="engine/roster.js?v33"></script>
+<script src="engine/portraits.js?v33"></script>
+<script src="engine/chapterText.js?v33"></script>
+<script src="engine/taleText.js?v33"></script>
+<script src="engine/caravan.js?v33"></script>
+<script src="engine/escort.js?v33"></script>
+<script src="engine/strategy.js?v33"></script>
+<script src="engine/names.js?v35"></script>
+<script src="engine/navigation.js?v36"></script>
+<script src="engine/sound.js?v33"></script>
+<script src="engine/battle3d.js?v33"></script>
+<script src="engine/combat.js?v33"></script>
+<script src="engine/tales.js?v33"></script>
+<script src="engine/arena.js?v33"></script>
+<script src="engine/bridge3d.js?v33"></script>
+<script src="engine/changban.js?v33"></script>
+<script src="art/film-tracks.js?v33"></script>
+<script src="engine/intro.js?v33"></script>
+<script src="engine/story.js?v35"></script>
+<script src="engine/map3d.js?v35"></script>
+<script src="engine/atlas.js?v35"></script>
+<script src="engine/campaign.js?v33"></script>
+<script src="engine/display.js?v34"></script>
+<script src="engine/storyBoard.js?v36"></script>
+<script src="engine/reader.js?v35"></script>
+<script src="engine/scroll.js?v33"></script>
+<script src="engine/chronicle.js?v36"></script>
+<script src="engine/historyPlay.js?v36"></script>
+<script src="engine/novel.js?v36"></script>
+<script src="engine/hulao.js?v33"></script>
+<script src="engine/readingScenes.js?v35"></script>
+<script src="engine/paths.js?v35"></script>
+<script src="engine/overview.js?v35"></script>
+<script src="engine/companion.js?v35"></script>
+<script src="engine/opening.js?v34"></script>
+<script src="engine/tutorial.js?v33"></script>
+<script src="engine/navy.js?v33"></script>
+<script src="engine/ui.js?v36"></script>
+</body>
+</html>

@@ -1,0 +1,1993 @@
+/* Warfare — screens, the map and touch controls. The rules live in core.js, the 3D map in map3d.js. */
+(function () {
+  'use strict';
+  const W = window.WARFARE, $ = id => document.getElementById(id);
+  // This entry point keeps the strategy campaign independent from action saves.
+  const boardOnly=!W.tianshui&&(document.body.hasAttribute('data-tabletop')||/\/board\.html$/.test(location.pathname)||new URL(location.href).searchParams.get('board')==='shu');
+  const campaign=W.campaign;
+  const prefix=boardOnly?'warfare:strategy:':'warfare:';
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(prefix + k)); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(prefix + k, JSON.stringify(v)); } catch (e) { /* private mode: play without saving */ } },
+    del(k) { try { localStorage.removeItem(prefix + k); } catch (e) { } }
+  };
+  W.STR.en.hideLabels='Hide labels';W.STR.en.showLabels='Show labels';
+  W.STR.ko.hideLabels='표시 숨기기';W.STR.ko.showLabels='표시 켜기';
+  Object.assign(W.STR.en, {
+    sub: 'Great wars of history, one map at a time. Pick a war.', allGames: '← All games', allWars: '← All wars', wars: 'All wars',
+    more: 'More wars to come', moreP: 'Each war is its own map, sides and generals on the same rules.', names: 'Names in', language: 'Language',
+    choose: 'Choose your kingdom', ruler: 'Ruler', nprov: '$1 provinces', cont: 'Continue', easy: 'Easier', medium: 'Medium', hard: 'Hard',
+    end: 'End turn', victory: 'Victory', defeat: 'Defeat', again: 'Play again', num: '$1,000',
+    hintNone: 'Gold troop labels mark your cities. Tap a city to see who can march. Tap it again to clear the selection. Drag to move the map or pinch to zoom.',
+    send: 'Send <b id="sendN">$1</b> of $2', against: ' against <b>$1</b>', attack: 'Attack', march: 'March', cancel: 'Cancel',
+    troops: 'Troops: <b>$1</b>', canMarch: ' ($1 can march)', income: 'Gold each season: <b>$1</b>', capital: ', walled capital', defence: 'Defense ×$1', gen: '(attack $1, defense $2)',
+    raise1: 'Raise 1,000 ($1 gold)', raise5: 'Raise 5,000 ($1 gold)', hintGo: 'Tap a linked province to march there or attack it.',
+    hintSpent: 'These troops are resting. Gather troops or recruit to march now.', noGold: ' Not enough gold to raise troops.',
+    noFood: " Your lands can't feed a bigger army: take more provinces.",
+    odds4: 'Very likely to win', odds3: 'Likely to win', odds2: 'Could go either way', odds1: 'Risky', odds0: 'Almost hopeless',
+    won: 'Victory at $1. You lost $2, they lost $3.', lost: 'Beaten back at $1. You lost $2, they lost $3.', yourMove: '$1. Your move.',
+    how: 'How to play', start: 'Start',
+    h1: '<b>Goal:</b> hold most of the map ($1 of $2 provinces), or knock out every rival kingdom.',
+    h2: '<b>Each season</b> your provinces pay gold. Spend it to raise troops in any province you hold.',
+    h3: '<b>March:</b> tap your province, then a linked one. Choose how many to send. You must leave 1,000 behind.',
+    h4: '<b>Battles:</b> more troops win. The defender always has a small edge, and mountains, rivers and capitals add to it. Generals make an army stronger, and ride along when at least half the army marches.',
+    h5: 'Recruits and reinforcements can march immediately. Troops rest after fighting. Press <b>End turn</b> and the other kingdoms move.',
+    chronicle: 'Chronicle', whole: 'See whole map', over: 'Start over', back: 'Back to the map', map: 'Map', v3: '3D', v2: 'Flat',
+    happened: 'What happened in $1', quiet: 'A quiet season. Nothing changed hands.', ok: 'Continue',
+    charge: 'Charge', hold: 'Hold', flank: 'Flank', fire: 'Fire', sk_charge: 'Shock', sk_wall: 'Iron wall', sk_ambush: 'Ambush', sk_fire: 'Fire', sk_insight: 'Insight', sk_duel: 'Duelist', sk_rally: 'Leader', sk_swift: 'Swift',
+    rps: 'Wedge beats wide wings. Wide wings beat a shield wall. A shield wall stops a wedge.', tends: 'Their commander favors $1.', peek: 'Insight: this round they will probably $1.', roundT: 'Round $1 of 3', us: 'You', them: 'Enemy',
+    edge1: 'You outplayed them!', edge0: 'An even exchange.', edgeM: 'They outplayed you.', duelBtn: 'Challenge to a duel', duelWon: '$1 beat $2 in single combat!', retreatBtn: 'Retreat', yieldBtn: 'Give up the town, save the army', autoBtn: 'Auto',
+    fightT: 'Battle', defendT: '$1 attacks $2!', bWin: 'Victory!', bLose: 'Beaten back.', bHeld: 'You held!', bLost: 'The town is lost.', vs: 'against',
+    c_rumour: 'Rumors', d_rumour: 'A quarter of the garrison of an enemy province next to you melts away.', c_discord: 'Sow discord', d_discord: 'Generals in an enemy province next to you lose 2 loyalty.',
+    c_march: 'Forced march', d_march: 'Troops in one of your provinces may march again this season.', c_levy: 'Levy', d_levy: 'One of your provinces gains 3,000 troops.', c_fort: 'Fortify', d_fort: 'One of your provinces defends far better for four seasons.',
+    c_empty: 'Empty fort', d_empty: 'The enemy will not attack one of your provinces this season.', c_fire: 'Fire attack', d_fire: 'You may use Fire in your battles this season.', c_harvest: 'Good harvest', d_harvest: 'Gain 8 gold.',
+    cardsT: 'Stratagems', useCard: 'Play', pickTarget: '$1: tap the province.', cardUsed: '$1 played.', cardBad: 'Not there.', noCards: 'No stratagems. You gain one each season.',
+    goalsT: 'Goals', reward: '+$1 gold', gDone: 'done', gLost: 'missed', scoreT: 'Score $1', rank4: 'Master of the realm', rank3: 'Hegemon', rank2: 'Able ruler', rank1: 'Warlord', rank0: 'Nobody',
+    h8: '<b>Single combat.</b> Your general rides out first. Thrust beats Feint, Feint beats Parry, and Parry beats Thrust. Watch for the opposing move and change yours before the pass ends. A lead after four passes or an unbeatable lead wins the battle.',
+    h9: '<b>Stratagems and goals:</b> you gain a stratagem card each season, and each kingdom has goals with deadlines that pay gold. Find both at the bottom right of the map.',
+    year: 'Start in', asHistory: 'as in history', loyal: 'loyalty $1/5', bribe: 'Bribe ($1 gold)', persuade: 'Win him over ($1 gold)', bHi: 'likely to accept', bMid: 'could go either way', bLo: 'unlikely to accept', bNo: 'cannot be bought',
+    bribeYes: '$1 has come over to you.', bribeNo: '$1 refused. The gold is spent.', tributeBtn: 'Offer tribute ($1 gold): they join you', tributeDone: '$1 has joined you without a fight.',
+    pactAlly: 'Allied with you · $1 seasons left', pactTruce: 'Truce with you · $1 seasons left', pactOther: 'Allied with $1', truceOther: 'Truce with $1', dealings: 'Dealings',
+    buyTruce: 'Buy a truce ($1 gold, $2 seasons)', breakPact: 'Break your word', breakWarn: 'If you break it, no one will make a pact with you for $1 seasons.', noTrust: 'They will not deal with you for now.',
+    pactBars: 'You have a pact with $1. Break it first if you mean to attack.', heldBy: 'prisoner of $1', ransomBtn: 'Pay ransom ($1 gold)', captivesT: 'Prisoners',
+    offerT: 'An offer from $1', offerP: '$1 proposes an alliance against $2, for $3 seasons. Allies cannot attack each other.', accept: 'Accept', decline: 'Decline',
+    h6: '<b>Gold has other uses:</b> bribe an enemy general next to your land, pay a local lord to join you, buy a truce, or ransom a captured general. Tap a province, or a kingdom in the legend.',
+    h7: '<b>History:</b> events arrive on their real dates and people die when they did. When a choice is yours, the first option is what really happened.',
+    perSeason: '+$1 a season', win: 'Victory!', lose: 'Beaten back', hSide: 'You are', youTag: 'YOU', youAre: 'You are $1, led by $2. Your lands and towns are this color.', hDate: 'Season', hGold: 'Gold', hArmy: 'Total army', brief: 'The situation', you: 'You', others: 'The others', yourGens: 'Your generals', who: 'Military roster',
+    holds: '$1 provinces · $2 troops', capAt: 'Capital: $1', rulerIs: 'Ruler: $1', mine: 'Yours', foe: 'Rival', lord: 'Local lord', atPlace: 'at $1', noGens: 'No generals left.',
+    foot: '© 2026 TM Hong. All rights reserved. Free to play for personal use.'
+  });
+  Object.assign(W.STR.ko, {
+    sub: '역사 속 큰 전쟁을 지도 위에서. 전쟁을 고르세요.', allGames: '← 모든 게임', allWars: '← 모든 전쟁', wars: '모든 전쟁',
+    more: '더 많은 전쟁이 곧 옵니다', moreP: '전쟁마다 지도와 세력, 장수는 다르고 규칙은 같습니다.', names: '이름 표기', language: 'Language',
+    choose: '나라를 고르세요', ruler: '군주', nprov: '영토 $1곳', cont: '이어하기', easy: '쉬움', medium: '보통', hard: '어려움',
+    end: '턴 종료', victory: '승리', defeat: '패배', again: '다시 하기', num: '$1,000명',
+    hintNone: '금색 병력 표시가 있는 성은 아군입니다. 성을 누르면 출전 가능 인원이 보이고 다시 누르면 선택이 해제됩니다. 드래그하여 지도를 옮기고 두 손가락으로 확대하세요.',
+    send: '$2 중 <b id="sendN">$1</b> 출전', against: ' · 상대 <b>$1</b>', attack: '공격', march: '진군', cancel: '취소',
+    troops: '병력: <b>$1</b>', canMarch: ' ($1 진군 가능)', income: '계절마다 금: <b>$1</b>', capital: ', 성벽을 두른 수도', defence: '방어 ×$1', gen: '(공격 $1, 방어 $2)',
+    raise1: '1,000명 모집 (금 $1)', raise5: '5,000명 모집 (금 $1)', hintGo: '길로 이어진 곳을 누르면 진군하거나 공격합니다.',
+    hintSpent: '병력이 휴식 중입니다. 지금 출전하려면 병력을 집결하거나 모집하세요.', noGold: ' 병사를 모을 금이 부족합니다.',
+    noFood: ' 지금 영토로는 더 큰 군대를 먹일 수 없습니다. 영토를 넓히세요.',
+    odds4: '승리가 거의 확실', odds3: '이길 가능성이 높음', odds2: '승패를 알 수 없음', odds1: '위험함', odds0: '거의 가망 없음',
+    won: '$1에서 승리! 아군 손실 $2, 적군 손실 $3.', lost: '$1에서 물러났습니다. 아군 손실 $2, 적군 손실 $3.', yourMove: '$1. 당신의 차례입니다.',
+    how: '게임 방법', start: '시작',
+    h1: '<b>목표:</b> 지도의 대부분(영토 $2곳 중 $1곳)을 차지하거나, 경쟁하는 나라를 모두 무너뜨리세요.',
+    h2: '<b>계절마다</b> 영토에서 금이 들어옵니다. 금으로 내 영토 어디에서나 병사를 모을 수 있습니다.',
+    h3: '<b>진군:</b> 내 영토를 누른 다음 길로 이어진 곳을 누르세요. 보낼 병력을 정합니다. 1,000명은 남겨 두어야 합니다.',
+    h4: '<b>전투:</b> 병력이 많은 쪽이 유리합니다. 지키는 쪽은 언제나 조금 유리하고, 산과 강, 수도에서는 더 유리합니다. 장수(작은 깃발)는 군대를 강하게 하며, 군대의 절반 이상이 움직이면 함께 갑니다.',
+    h5: '새 병력과 지원군은 즉시 출전할 수 있습니다. 전투를 마친 부대는 휴식합니다. <b>턴 종료</b>를 누르면 다른 나라들이 움직입니다.',
+    chronicle: '연대기', whole: '지도 전체 보기', over: '처음부터', back: '지도로 돌아가기', map: '지도', v3: '3D', v2: '평면',
+    happened: '$1에 일어난 일', quiet: '조용한 계절이었습니다. 주인이 바뀐 땅이 없습니다.', ok: '계속',
+    charge: '돌격', hold: '수비', flank: '우회', fire: '화공', sk_charge: '맹공', sk_wall: '철벽', sk_ambush: '기습', sk_fire: '화공', sk_insight: '간파', sk_duel: '일기토', sk_rally: '통솔', sk_swift: '신속',
+    rps: '돌격은 우회를, 우회는 수비를, 수비는 돌격을 이깁니다.', tends: '적장은 $1{을/를} 즐깁니다.', peek: '간파: 이번에 적은 $1{을/를} 쓸 듯합니다.', roundT: '$1라운드 / 3', us: '아군', them: '적군',
+    edge1: '수를 읽었습니다!', edge0: '서로 팽팽합니다.', edgeM: '수를 읽혔습니다.', duelBtn: '일기토를 건다', duelWon: '$1{이/가} 일기토에서 $2{을/를} 꺾었습니다!', retreatBtn: '후퇴', yieldBtn: '성을 내주고 군사를 살린다', autoBtn: '자동',
+    fightT: '전투', defendT: '$1{이/가} $2{을/를} 공격합니다!', bWin: '승리!', bLose: '물러났습니다.', bHeld: '지켜냈습니다!', bLost: '성을 잃었습니다.', vs: '대',
+    c_rumour: '유언비어', d_rumour: '내 땅 옆 적 영토의 병력 4분의 1이 흩어집니다.', c_discord: '이간계', d_discord: '내 땅 옆 적 영토의 장수들이 충성 2를 잃습니다.',
+    c_march: '강행군', d_march: '내 영토 한 곳의 병사들이 이번 계절에 한 번 더 움직입니다.', c_levy: '징병', d_levy: '내 영토 한 곳에 3,000명이 더해집니다.', c_fort: '축성', d_fort: '내 영토 한 곳의 방어가 네 계절 동안 크게 오릅니다.',
+    c_empty: '공성계', d_empty: '이번 계절 적이 내 영토 한 곳을 공격하지 않습니다.', c_fire: '화공', d_fire: '이번 계절 내 전투에서 화공을 쓸 수 있습니다.', c_harvest: '풍년', d_harvest: '금 8을 얻습니다.',
+    cardsT: '책략', useCard: '사용', pickTarget: '$1: 영토를 누르세요.', cardUsed: '$1 사용.', cardBad: '그곳에는 쓸 수 없습니다.', noCards: '책략이 없습니다. 계절마다 하나씩 얻습니다.',
+    goalsT: '목표', reward: '금 +$1', gDone: '달성', gLost: '실패', scoreT: '점수 $1', rank4: '천하의 주인', rank3: '패왕', rank2: '명군', rank1: '군웅', rank0: '필부',
+    h8: '<b>일기토</b>에서 찌르기는 속임수를, 속임수는 막기를, 막기는 찌르기를 이깁니다. 상대의 수를 보고 기술을 바꾸세요. 4합 안에 우세를 확정하면 승리합니다.',
+    h9: '<b>책략과 목표:</b> 계절마다 책략 카드를 하나 얻고, 나라마다 기한이 있는 목표를 이루면 금을 받습니다. 둘 다 지도 오른쪽 아래에 있습니다.',
+    year: '시작 연도', asHistory: '역사대로', loyal: '충성 $1/5', bribe: '매수 (금 $1)', persuade: '회유 (금 $1)', bHi: '받아들일 듯함', bMid: '반반', bLo: '어려움', bNo: '매수 불가',
+    bribeYes: '$1{이/가} 당신 편이 되었습니다.', bribeNo: '$1{이/가} 거절했습니다. 금만 날렸습니다.', tributeBtn: '조공으로 복속시키기 (금 $1)', tributeDone: '$1{이/가} 싸우지 않고 당신에게 왔습니다.',
+    pactAlly: '당신과 동맹 · $1계절 남음', pactTruce: '당신과 휴전 · $1계절 남음', pactOther: '$1{과/와} 동맹', truceOther: '$1{과/와} 휴전', dealings: '외교',
+    buyTruce: '휴전 사기 (금 $1, $2계절)', breakPact: '약속을 깬다', breakWarn: '약속을 깨면 $1계절 동안 아무도 당신과 약속하지 않습니다.', noTrust: '지금은 당신과 약속하려 하지 않습니다.',
+    pactBars: '$1{과/와} 약속이 있습니다. 공격하려면 먼저 약속을 깨야 합니다.', heldBy: '$1의 포로', ransomBtn: '몸값 내기 (금 $1)', captivesT: '포로',
+    offerT: '$1의 제안', offerP: '$1{이/가} $2에 맞서 $3계절 동안 동맹을 맺자고 합니다. 동맹끼리는 서로 공격할 수 없습니다.', accept: '받아들인다', decline: '거절한다',
+    h6: '<b>금의 다른 쓰임:</b> 내 땅 옆의 적장을 매수하고, 지방 호족을 조공으로 복속시키고, 휴전을 사고, 사로잡힌 장수의 몸값을 낼 수 있습니다. 영토나 범례의 나라를 눌러 보세요.',
+    h7: '<b>역사:</b> 사건은 실제 연도에 일어나고 인물은 실제로 세상을 떠난 해에 떠납니다. 선택이 당신 몫일 때 첫 번째가 실제 역사입니다.',
+    perSeason: '계절마다 +$1', win: '승리!', lose: '후퇴', hSide: '당신', youTag: '나', youAre: '당신은 $1의 $2입니다. 이 색이 당신의 땅과 성입니다.', hDate: '계절', hGold: '금', hArmy: '총병력', brief: '상황', you: '당신', others: '다른 세력', yourGens: '당신의 장수들', who: '세력별 인물',
+    holds: '영토 $1곳 · 병력 $2', capAt: '수도: $1', rulerIs: '군주: $1', mine: '내 영토', foe: '경쟁국', lord: '지방 호족', atPlace: '$1', noGens: '남은 장수가 없습니다.',
+    foot: '© 2026 TM Hong. 모든 권리 보유. 개인적인 용도로 자유롭게 즐기세요.'
+  });
+  const t = W.t, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const nm = x => esc(W.nm(x)), num = n => Math.round(n*1000).toLocaleString('en-US')+(W.ui==='ko'?'명':'');
+  const query=new URLSearchParams(location.search);
+  const directBoard=['atlas','play','board'].some(key=>query.has(key))||
+    (['reading','names'].some(key=>query.has(key))&&!['tutorial','history','officers','title','story','explore'].some(key=>query.has(key)));
+  const openAtlas=new URL(location.href).searchParams.get('atlas');
+  let scn = null, game = null, sel = null, target = null, sendN = 0, flash = null, m3 = null, busy = false, skip = false, lastGold = null, startId = null, newsFrom = null, newsTitle = '', fight = null, pendCard = -1, want3d = !!(W.Map3D&&window.THREE);
+  const savedUI=()=>{const ui=W.readingPreference?.()?.[0];return ['ko','en'].includes(ui)?ui:store.get('ui')||(/^ko/i.test(navigator.language)?'ko':'en');};
+  W.ui=savedUI();
+
+  if(W.screenButton&&$('menuBtn'))$('menuBtn').insertAdjacentHTML('afterend',W.screenButton());
+  if(boardOnly){
+    $('menuBtn').insertAdjacentHTML('afterend',helpKey());
+    $('menuBtn').innerHTML=W.nav.menuIcon;
+    $('menuBtn').classList.add('menuIcon');
+    $('menuBtn').setAttribute('aria-haspopup','dialog');
+    $('top').insertAdjacentHTML('beforeend','<button id="mapBack" type="button" class="navKey navBack" data-act="mapBack"></button>');
+  }
+  function boardTitle(){
+    if(!boardOnly)return;
+    const brand=W.brandFor(W.lang||W.sharedScript()||'zh',W.readingPreference()?.[0]||W.ui);
+    $('version').textContent=W.version;
+    $('mapBack').textContent=W.nav.back();
+    $('top').querySelector('.helpKey').textContent=guideLabel();
+    $('menuBtn').title=W.ui==='ko'?'메뉴':'Menu';
+    $('menuBtn').setAttribute('aria-label',W.ui==='ko'?'메뉴':'Menu');
+    document.title=brand.full+' · '+(W.ui==='ko'?'전략 지도':'Strategy board');
+    for(const link of document.querySelectorAll('a[data-t="allGames"]')){
+      link.innerHTML='<span aria-hidden="true">←</span> '+W.titleMark(brand);
+    }
+  }
+  function words() { W.syncScreen?.(); document.documentElement.lang = W.ui; document.querySelectorAll('[data-t]').forEach(e => { if(!boardOnly||e.dataset.t!=='allGames')e.textContent=t(e.dataset.t); }); boardTitle(); }
+  function show(id) { ['home', 'setup', 'game'].forEach(s => $(s).classList.toggle('on', s === id)); words(); if (id === 'game') resize(); window.scrollTo(0, 0); }
+  function fill(text, s) {                            // scenario text with names filled in; before a game the names are those of the chosen starting year
+    if (game) return esc(game.fill(text));
+    s = s || scn; const st = W.startOf(s, s === scn ? startId : null), gs = s.generals || [];
+    return esc(W.josa(W.tx(text).replace(/\{([frpg]):(\w+)\}/g, (m, k, id) => {
+      if (k === 'p') return W.nm(s.provinces.find(p => p.id === id)); if (k === 'g') return W.nm(gs.find(g => g.id === id));
+      const f = s.factions.find(x => x.id === id), ru = W.rulerAt(s, st, id); return k === 'r' ? W.nm(ru || f.ruler) : W.nm(f);
+    })));
+  }
+  function seg(act, list, cur) { return '<div class="seg">' + list.map(l => '<button data-act="' + act + '" data-v="' + l[0] + '" aria-pressed="' + (cur === l[0]) + '" class="' + (cur === l[0] ? 'on' : '') + '">' + l[1] + '</button>').join('') + '</div>'; }
+  const uiSeg = () => seg('ui', [['ko', '한국어'], ['en', 'English']], W.ui);
+  // Keep the UI and proper names independent, even before a campaign exists.
+  function boardPickers(){
+    return '<div class="boardPickers">'+W.nav.menu()+helpKey()+W.nav.language(false)+'</div>';
+  }
+  const icon = W.icon;
+  W.sound = store.get('sound') !== false;
+  const soundBtn = () => '<button class="sound" data-act="sound" aria-label="' + t('sound') + '" aria-pressed="' + W.sound + '">' + icon(W.sound ? 'sound' : 'mute') + '</button>';
+  const zhWar='three-kingdoms';
+  const lang=(en,ko)=>W.ui==='ko'?ko:en;
+  let characterCache;
+  const characterRole=g=>g.id.startsWith('novel-')?({M:lang('Arts and medicine','의술과 도술'),R:lang('Royal court','황실'),S:lang('Court and counsel','조정과 책략'),G:lang('Warrior','무장')})[g.type]||lang('Story character','이야기 인물'):W.characterRole(g.id);
+  W.readProfile=readProfile;
+  if (W.tianshui) return W.tianshui(soundBtn);
+  function boardScript(id){
+    return (id==='three-kingdoms'&&W.sharedScript())||store.get('lang:'+id)||(W.ui==='ko'?'hangul':'zh');
+  }
+  function chooseScript(id,script){
+    store.set('lang:'+id,script);
+    if(id==='three-kingdoms')W.saveReading(W.readingPreference()?.[0]||W.ui,script);
+  }
+  if(boardOnly){
+    const url=new URL(location.href),style=url.searchParams.get('names');
+    const reading=url.searchParams.get('reading');
+    const pair=W.legacyReading(reading);
+    const requested=['en','ko','ja','tw','cn'].includes(pair?.[0]);
+    if(requested||style==='auto'||W.scenarios['three-kingdoms'].langs.some(l=>l.id===style)){
+      const script=style==='auto'||W.scenarios['three-kingdoms'].langs.some(l=>l.id===style)?style:reading==='en'?(W.sharedScript()||'zh'):pair[1];
+      if(requested&&['en','ko'].includes(pair[0])){W.ui=pair[0];store.set('ui',W.ui);}
+      W.saveReading(requested?pair[0]:W.readingPreference()?.[0]||W.ui,script);
+      url.searchParams.delete('names');url.searchParams.delete('reading');
+      try{history.replaceState(history.state,'',url.href);}catch{}
+    }
+    function syncMapScript(){
+      const ui=savedUI(),script=boardScript(scn?.id||zhWar);
+      if(busy||fight||lessonMode||script===W.lang&&ui===W.ui)return;
+      W.ui=ui;W.lang=script;
+      renderReading();
+    }
+    window.addEventListener('pageshow',e=>{if(e.persisted)syncMapScript();});
+    window.addEventListener('storage',e=>{if(e.key==='tiger:reading:v2')syncMapScript();});
+    document.body.classList.add('tabletop');
+    const back=document.querySelector('#home footer a');
+    if(location.protocol==='file:')back.hidden=true;else back.href='index.html';
+    Object.assign(W.STR.en,{toBattle:'Resolve attack',allGames:'← Three Kingdoms',h8:'In Strategy mode, your generals resolve attacks on the board.',howLive:'Check the odds and the number of troops you will leave behind before you commit.'});
+    Object.assign(W.STR.ko,{toBattle:'공격 실행',allGames:'← Three Kingdoms',h8:'전략 모드에서는 장수들이 전투를 자동으로 진행합니다.',howLive:'공격 전에 승산과 남겨 둘 병력을 확인하세요.'});
+  }
+  if(campaign){
+    W.STR.ko.allWars='뒤로';W.STR.en.allWars='Back';
+    W.STR.ko.wars='메인 메뉴';W.STR.en.wars='Main menu';
+    for(const lang of ['ko','en']){
+      const strings=W.STR[lang];
+      strings.toBattle=strings.mapHit;strings.h8=strings.fieldInfo;
+    }
+  }
+  const canResume = (s, v) => v && v.v === 3 && v.scn === s.id && !v.over;
+  const shortSave = (s,sv)=>{
+    const g=new W.Game(s,null,sv);
+    return (sv.player==='lord'?g.rulerName('lord'):nm(g.F[sv.player]))+' · '+g.date()+(sv.path?.grand?' · '+g.owned(sv.player).length+'/35':'');
+  };
+  const grandChoice=()=>store.get('pace')!=='classic';
+  function campaignOptions(data,year){
+    const grand=grandChoice();
+    $('pace').innerHTML=seg('pace',[['grand',lang('Grand campaign','천하 통일')],['classic',lang('Classic','기본')]],grand?'grand':'classic')+
+      '<small>'+(grand?lang('All 35 cities · One conquest per season · Autosaves','35개 성 통일 · 한 계절에 한 성 공략 · 자동 저장'):lang('Hold 24 cities or defeat every rival kingdom.','성 24개를 차지하거나 모든 경쟁국을 물리치세요.'))+'</small>';
+    const lords=W.lordChoices(data,year);
+    $('independent').innerHTML='<details><summary>'+lang('Start as a local warlord','지방 군주로 시작')+'</summary><p>'+
+      lang('Begin with one city and 18 gold. Capture a second city to earn 10 gold.','성 하나와 금 18로 시작합니다. 두 번째 성을 점령하면 금 10을 얻습니다.')+'</p>'+
+      lords.map(({city,person,base})=>gameBtn('start',campaign.face(person)+'<span><b>'+nm(person)+'</b><small>'+nm(base)+'</small></span>','btn lordChoice','data-v="lord" data-city="'+city+'"')).join('')+'</details>';
+  }
+  const gameBtn=(a,label,cls='btn',extras='')=>'<button type="button" class="'+cls+'" data-act="'+a+'" '+extras+'>'+label+'</button>';
+  const riverButton=()=>gameBtn('river',lang('River battle','수전'),'btn riverStart');
+  const readButton=()=>gameBtn('readBook',lang('Read the novel','원작 읽기'),'btn readBook');
+  const storyButton=()=>W.novelOrder?gameBtn('novel',lang('Story mode','이야기 모드'),'btn storyMode'):'';
+  function titleScreen(){
+    W.lang=boardScript(zhWar);
+    const data=W.scenarios[zhWar],sv=store.get('save:'+zhWar),again=canResume(data,sv);
+    const brand=W.brandFor();
+    $('home').classList.add('launch');
+    $('home').querySelector('.wordmark').innerHTML='<i aria-hidden="true">虎</i><span>'+lang('Main menu','메인 메뉴')+'</span> <small class="build">'+W.version+'</small>';
+    const header=$('home').querySelector('header');
+    header.querySelectorAll(':scope > [data-pick], :scope > .helpKey').forEach(b=>b.remove());
+    header.insertAdjacentHTML('afterbegin',W.nav.menu()+helpKey()+W.nav.language(false));
+    $('hoLang').innerHTML=soundBtn()+W.screenButton();
+    $('scnList').innerHTML='<article><h1 lang="en">'+brand.main+'</h1>'+
+      '<div class="launchSub" lang="'+brand.lang+'">'+brand.sub+'</div>'+
+      '<p>'+lang('Lead a kingdom or follow the story.','나라를 이끌거나 삼국지 이야기를 만나 보세요.')+'</p>'+
+      '<div class="launchActions">'+
+      (again?gameBtn('resume','<span>'+lang('Continue campaign','캠페인 계속')+'<small>'+shortSave(data,sv)+'</small></span>','btn playOn','data-v="'+zhWar+'"'):'')+
+      gameBtn('scn',lang(again?'New campaign':'Start campaign',again?'새 캠페인':'캠페인 시작'),again?'btn playFresh':'btn playOn','data-v="'+zhWar+'"')+
+      storyButton()+readButton()+
+      '</div><div class="presenter" lang="en">Presented by <b>TM Hong</b> and <b>Minu Hong</b></div></article>';
+    show('home');
+    document.title=brand.full+' · '+lang('Main menu','메인 메뉴');
+  }
+  function quickGuide(){
+    const data=W.scenarios[zhWar],total=data.provinces.length,goal=Math.ceil(total*(data.rules?.winShare||new W.Game(data,'shu',null,null,'228').rules.winShare));
+    const steps=[
+      lang('Pick a year and a kingdom, then choose a plan. For an easier start, try ','시작 연도와 나라를 고른 뒤 한 해의 전략을 선택하세요. 처음이라면 ')+
+        annotated(data.factions.find(f=>f.id==='wei'))+lang(' in 208.',' 208년을 추천해요.'),
+      lang('Tap one of your cities. Pick a connected city to attack a rival or reinforce a friend.','내 성을 누르고 길로 이어진 성을 고르세요. 적의 성은 공격하고 아군에게는 지원군을 보낼 수 있어요.'),
+      lang('Use Gather troops to bring in reinforcements from connected cities. Choose how many to send. Resolve the attack on the map or fight on the field for a bonus.','병력 집결로 연결된 성에서 지원군을 모은 뒤 출전할 병력을 정하세요. 지도에서 공격을 처리하거나 직접 야전에서 싸워 보너스를 얻을 수 있어요.'),
+      seasonRule(),seasonEnd()
+    ];
+    const action=lessonMode?'':gameBtn(game?'tutorial':'preview',lang('Start tutorial','튜토리얼 시작'),'btn gold');
+    const rules='<ol>'+steps.map(s=>'<li>'+s+'</li>').join('')+'</ol>';
+    modal('<article class="historyCard quickCard"><header><h2>'+ (lessonMode?lang('Quick rules','기본 규칙'):W.watchTurn())+'</h2>'+gameBtn('close',W.nav.back())+'</header>'+
+      '<p class="winRule">'+((game?game.s.path?.grand:grandChoice())?W.grandRule():lang('Win by holding '+goal+' of '+total+' cities or defeating both rival kingdoms.',total+'개 성 가운데 '+goal+'개를 차지하거나 다른 두 나라를 모두 물리치세요.'))+'</p>'+
+      (lessonMode?rules:'<p>'+lang('Practice one turn. Choose a target, send troops and protect the city you leave behind. Your saved game stays safe.','한 턴을 연습합니다. 목표를 정하고 병력을 보내면서 본성도 지켜 보세요. 저장한 게임에는 영향이 없습니다.')+'</p>'+action+
+      '<h4>'+lang('Quick rules','기본 규칙')+'</h4>'+rules)+
+      (game?gameBtn('help',lang('All rules','전체 규칙'),'btn fullRules'):'')+'</article>');
+  }
+  function resumeCampaign(){
+    setup(zhWar);
+    const sv=store.get('save:'+scn.id);
+    if(!canResume(scn,sv))return;
+    start(sv.player,sv);
+    const last=store.get('city');
+    if(game.s.prov[last]?.owner===sv.player)locate(last);
+    else if(!sv.turn&&sv.player==='shu'&&sv.start==='228')locate('hanzhong');
+    else if(!game.plans().length)locate(sv.fac[sv.player].capital||game.owned(sv.player)[0]);
+  }
+  // A visitor can watch the demonstration without creating or replacing a save.
+  function preview(){
+    if(game)return beginLesson();
+    rememberSheet();$('modal').classList.remove('on');
+    setup(zhWar);
+    const demo=new W.Game(scn,'shu',null,()=>.5,'228');
+    demo.adopt('passes');start('shu',demo.s);beginLesson(true);
+  }
+  function home() {
+    sheetPath=[];
+    W.game=game = null; scn = null; if (m3) m3.stop();
+    if(boardOnly&&campaign){
+      $('game').classList.remove('charted');
+      W.openingWind($('motes'));
+      return titleScreen();
+    }
+    $('hoLang').innerHTML = uiSeg() + soundBtn();
+    $('motes').innerHTML = Array.from({length: 32}, (_, i) => '<i style="left:' + i*47%100 + '%;animation-delay:-' + i*.89 + 's;animation-duration:' + (7 + i%7) + 's"></i>').join('');
+    $('scnList').innerHTML = W.order.map(id => {
+      const s = W.scenarios[id], sv = store.get('save:' + id), resume = canResume(s, sv);
+      const years = s.starts ? s.starts.map(x => x.year) : [s.startYear];
+      const title = nm(s).replace(' ', '<br>');
+      return '<article><div class="eyebrow">' + esc(W.tx(s.place)) + ' &nbsp;·&nbsp; AD ' + years[0] + (years.length > 1 ? ' – ' + years[years.length-1] : '') + '</div>' +
+        '<h1>' + title + '</h1><p>' + (id === 'three-kingdoms' ? t('line') : fill(s.blurb,s)) + '</p>' +
+        (resume ? '<button class="primary" data-act="resume" data-v="' + id + '">' + icon('goals') + '<span>' + t('cont') + '<small>' + shortSave(s, sv) + '</small>' + icon('arrow') + '</button>' : '') +
+        '<button class="' + (resume ? 'secondary' : 'primary') + '" data-act="scn" data-v="' + id + '">' + icon('attack') + t(resume ? 'newWar' : 'open') + icon('arrow') + '</button>' +
+        (s.practice ? '<button class="secondary" data-act="practice" data-v="' + id + '">' + icon('charge') + t('practice') + icon('arrow') + '</button>' : '') +
+        '<button class="guide" data-act="guide" data-v="' + id + '">' + icon('book') + t('how') + '</button></article>';
+    }).join('');
+    show('home');
+  }
+  function setup(id) {
+    scn = W.scenarios[id]; game = null; if (m3) m3.stop();
+    const lang = boardScript(id);
+    W.lang = scn.langs ? (scn.langs.find(x => x.id === lang) || scn.langs[0]).id : null;
+    const st = W.startOf(scn, store.get('start:' + id)); startId = st.id;
+    if(campaign)campaignOptions(scn,startId);
+    $('suTitle').textContent = W.nm(scn);
+    $('suPrimer').innerHTML=primerButton();
+    $('suBlurb').innerHTML = fill(st.blurb || scn.blurb, scn);
+    $('suLang').innerHTML = boardPickers() + soundBtn();
+    $('years').innerHTML = scn.starts && scn.starts.length > 1 ?
+      seg('year', scn.starts.map(x => [x.id, '<b>' + x.year + '</b> <span>' + esc(W.tx(x.name)) + '</span>']), startId) : '';
+    $('suSave').replaceChildren();
+    $('suFactions').innerHTML = scn.factions.filter(f => !f.neutral).map(f => {
+      const n = scn.provinces.filter(p => W.ownerAt(scn, st, p) === f.id).length, ru = W.rulerAt(scn, st, f.id); if (!n) return '';
+      return '<button class="kingdom" style="--c:' + f.color + '" data-act="start" data-v="' + f.id + '">' +
+        (campaign?'<span class="leaderInk">'+campaign.face(ru,f)+'</span>':W.portrait(ru && ru.id, f.emblem)) + '<i class="banner">' + (f.emblem || '') + '</i><div class="copy"><span class="level">' +
+        t((st.level && st.level[f.id]) || f.level || 'medium') + '</span><h2>' + W.factionMark(f) + nm(f) + '</h2><strong>' +
+        esc(W.nm(ru || f.ruler)) + ' &nbsp;·&nbsp; ' + (n===1&&W.ui==='en'?'1 province':t('nprov', n)) + '</strong><p>' + esc(W.tx((st.about && st.about[f.id]) || f.about || '')) +
+        '</p>' + (f.plan ? '<div class="trait">' + t(f.plan) + icon('arrow') + '</div>' : '') + '</div></button>';
+    }).join('');
+    W.markNames($('suBlurb'));W.markNames($('suFactions'));
+    show('setup');
+  }
+  function renderReading(){
+    if(fight)return;
+    const panel=$('panel'),top=panel.scrollTop;
+    if(game){
+      words();
+      if(lessonMode)lessonMode.action('redraw');
+      else {refresh();panel.scrollTop=top;}
+    }else if(scn)setup(scn.id);
+    else titleScreen();
+    if($('modal').classList.contains('on')){
+      if(sheetPath.length)redrawSheet();
+      else if(game&&!fight&&$('modal').dataset.lock)flow();
+    }
+  }
+  W.applyPreference=(key,value)=>{
+    const id=scn?.id||zhWar;
+    if(key==='language'){
+      const prior=W.readingPreference()?.[1]||store.get('lang:'+id)||W.lang;
+      W.ui=value;store.set('ui',W.ui);W.saveReading(W.ui,prior);
+    }else chooseScript(id,value);
+    W.lang=boardScript(id);renderReading();
+  };
+  function rulerPortrait(me) {
+    const g = (scn.generals || [])[game.s.fac[me].ruler];
+    return (campaign&&campaign.face(g))||W.portrait(g && g.id, game.F[me].emblem);
+  }
+  const glyphs = { fleet:'舟', passes:'山', cavalry:'騎', scouts:'探', walls:'城', treasury:'金' };
+  const seasonRule=()=>lang('One turn lasts one season (3 months). Give as many orders as your troops and gold allow. Troops that fight rest. Recruits and reinforcements can march right away.',
+    '한 턴은 한 계절(3개월)입니다. 병력과 금이 허락하는 한 여러 번 명령할 수 있어요. 전투한 병력은 쉬지만 신병과 지원군은 바로 이동할 수 있어요.');
+  const seasonEnd=()=>lang('End turn lets rivals move. Next season you collect gold and your troops are ready again.',
+    '턴을 끝내면 다른 나라가 움직입니다. 다음 계절에 금을 받고 병력은 다시 출전할 수 있어요.');
+  function openingCouncil(){
+    const plans=game.plans().filter(id=>!boardOnly||id!=='scouts');
+    // Preview each plan on a copy. Only the gold Start button adopts it.
+    const preview=id=>{
+      const copy=new W.Game(scn,game.s.player,JSON.parse(JSON.stringify(game.s)),()=>.5);
+      copy.adopt(id);return W.campaignFocus(copy);
+    };
+    const focus=preview(plans[0]);
+    $('modal').dataset.lock='1';
+    modal('<div class="firstCouncil"><h2 class="srOpening">'+lang('Campaign overview','캠페인 현황')+'</h2>'+
+      W.campaignOverview(game,focus,true,fill)+
+      '<div class="openingPlans"><h4>'+lang('Your plan this year','올해의 전략')+'</h4><div class="planRow">'+
+      plans.map(id=>'<button type="button" class="navKey" data-plan="'+id+'" aria-pressed="'+(id===plans[0])+'">'+t(id)+'</button>').join('')+
+      '</div><p aria-live="polite" class="planNote">'+t(plans[0]+'D')+'</p></div>'+
+      gameBtn('adopt',lang('Start at ','시작 · ')+nm(game.P[focus.home]),'btn gold startHere','data-v="'+plans[0]+'" data-city="'+focus.home+'"')+
+      '<p class="seasonRule">'+lang('One turn is 3 months. Give several orders, then tap End turn to let rivals move.','한 턴은 3개월입니다. 여러 번 명령한 뒤 턴 종료를 누르면 다른 나라가 움직입니다.')+'</p></div>');
+    const box=$('box'),start=box.querySelector('.startHere');
+    W.paintOverview(box.querySelector('.openingMap canvas'),game,focus);
+    for(const option of box.querySelectorAll('[data-plan]'))option.onclick=e=>{
+      e.stopPropagation();
+      const id=option.dataset.plan;
+      for(const b of box.querySelectorAll('[data-plan]'))b.setAttribute('aria-pressed',String(b===option));
+      start.dataset.v=id;
+      box.querySelector('.planNote').textContent=t(id+'D');
+      const tip=box.querySelector('.openingTip');
+      tip.replaceChildren(tip.querySelector('b'),' '+preview(id).advice);
+    };
+  }
+  function explainEnd(){
+    const s=game.s,ready=game.owned(s.player).filter(id=>game.maxSend(id)>0).length;
+    modal('<div class="turnBrief"><h2>'+lang('End this season?','이번 계절을 끝낼까요?')+'</h2>'+
+      '<div class="seasonDates">'+game.date()+' → '+game.date(s.turn+1)+'</div><p>'+seasonRule()+'</p><p>'+seasonEnd()+'</p><p>'+
+      (ready?lang('You can still send troops from '+ready+(ready===1?' city.':' cities.'),'아직 '+ready+'개 성에서 병력을 보낼 수 있어요.'):
+        lang('No more troops are ready to march.','지금 출전 가능한 병력이 없습니다.'))+'</p>'+
+      gameBtn('advanceSeason',lang('End turn','턴 종료'),'btn gold')+gameBtn('keepPlaying',lang('Keep giving orders','계속 명령하기'))+gameBtn('close',W.nav.back())+'</div>');
+  }
+  function council() {
+    if(campaign&&!game.s.turn)return openingCouncil();
+    const me = game.s.player, intro = (game.start.intro && game.start.intro[me]) || game.F[me].intro;
+    const goal = game.s.goals.find(x => !x.done && !x.lost);
+    $('modal').dataset.lock = '1';
+    modal('<div class="council">' + rulerPortrait(me) + '<div><div class="eyebrow">' + game.date() + ' · ' + nm(game.F[me]) +
+      '</div><h2>' + t('council') + '</h2></div></div>' +
+      (game.s.turn === 0 && intro ? '<p>' + fill(intro) + '</p>' : '') +
+      (goal ? '<div class="mission">' + icon('goals') + fill(game.goalDef(goal.id).text) + '</div>' : '') +
+      '<h4>' + t('choosePlan') + '</h4>' + game.plans().filter(id=>!boardOnly||id!=='scouts').map(id =>
+        '<button class="edict" data-act="adopt" data-v="' + id + '"><i>' + glyphs[id] + '</i><span><b>' +
+          t(id) + '</b><small>' + t(id+'D') + '</small></span>' + icon('arrow') + '</button>').join(''));
+  }
+  function confirmCampaign(id, sv,city) {
+    modal('<h2>' + t('replacing') + '</h2><p>' +
+      t('replace', nm(new W.Game(scn,null,sv).F[sv.player]), new W.Game(scn, null, sv).date()) +
+      '</p><div class="row"><button class="btn plain" data-act="close">' + t('cancel') +
+      '</button><button class="btn red" data-act="replace" data-city="'+(city||'')+'" data-v="' + id + '">' + t('newWar') + '</button></div>');
+  }
+  function start(player, save,city) {
+    $('modal').classList.remove('on'); $('modal').dataset.lock = '';
+    newsTitle = ''; pendCard = -1; skip = false; flash = null;
+    $('game').classList.remove('charted');W.guideFeature=null;
+    if(campaign&&!save){
+      const pick=player==='lord'?W.lordChoices(scn,startId).find(q=>q.city===city):null;
+      if(player==='lord'&&!pick)return;
+      scn=W.withPath(scn,{grand:grandChoice(),year:startId,city:pick?.city,hero:pick?.hero});
+    }
+    game = new W.Game(scn, player, save, null, startId);scn=game.scn; sel = target = null; busy = false; lastGold = null; newsFrom = game.s.log.at(-1);
+    if(campaign&&!save)game.muster();
+    if (m3 && m3.scn !== scn) { m3.dispose(); m3 = null; }
+    if (want3d && !(m3 && m3.scn === scn)) { const c = $('map3'), fresh = c.cloneNode(false); c.parentNode.replaceChild(fresh, c); m3 = new W.Map3D(fresh, $('labels'), scn); if (!m3.ok) m3 = null; } W.view = is3d()?m3:null;
+    if (m3) { m3.ownOv = null; m3.key = ''; m3.armyKey = ''; } W.game = game;
+    show('game'); fit(true); refresh();
+    if (!save && !game.plans().length) visit(()=>brief(true)); else flow();
+  }
+  function save() { if (game&&!lessonMode) store.set('save:' + scn.id, game.s); }
+  const is3d = () => !!(want3d && m3);
+
+  /* ---------- the map ---------- */
+  const cv = $('map'), ctx = cv.getContext('2d');
+  let view = { x: 0, y: 0, k: 1 }, minK = 0.3, dpr = 1, cw = 0, ch = 0;
+  const world={west:-755,east:1455,north:-225,south:1065};
+  const fitScale=()=>Math.min(cw/(world.east-world.west),Math.max(60,ch-84)/(world.south-world.north));
+  function resize(paint=true) {
+    const r = $('wrap').getBoundingClientRect(); if (!r.width) return;
+    dpr = Math.min(window.devicePixelRatio || 1, 2.5); cw = r.width; ch = r.height;
+    $('map').style.display = is3d() ? 'none' : 'block'; $('map3').style.display = $('labels').style.display = is3d() ? 'block' : 'none';
+    if (is3d()) { m3.resize(cw, ch, dpr); return; }
+    const w=Math.round(cw*dpr),h=Math.round(ch*dpr);
+    if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
+    if (scn) {
+      const fitBefore=Math.abs(view.k-minK)<.001;
+      minK=fitScale();
+      view.k=fitBefore?minK:Math.max(minK,view.k);
+      clamp();
+    }
+    if(paint)draw();
+  }
+  function fit(first) {
+    if (!scn || !cw) return;
+    if (is3d()) { const c = game && game.P[game.s.fac[game.s.player].capital]; if (first && c && m3.maxD > 1500) m3.focus(c.x, c.y + 60, 1150); else m3.fitAll(); return; }
+    minK = fitScale();
+    view.k = first && minK < 0.6 ? Math.max(minK, Math.min(0.85, Math.max(cw / scn.map.w, ch / scn.map.h))) : minK;
+    const c = game && game.P[game.s.fac[game.s.player].capital] || { x: scn.map.w / 2, y: scn.map.h / 2 };
+    view.x = cw / 2 - c.x * view.k; view.y = ch / 2 - c.y * view.k; clamp();
+  }
+  function clamp() {
+    view.k = Math.max(minK, Math.min(2.4, view.k));
+    const k=view.k;
+    const place=(start,stop,size,pos,pad)=>size-2*pad>=(stop-start)*k?
+      size/2-(stop+start)*k/2:Math.min(pad-start*k,Math.max(size-pad-stop*k,pos));
+    // Leave a little room to center the western ridge when zoomed in.
+    const west=world.west-280*Math.min(1,Math.max(0,k/fitScale()-1.7));
+    view.x=place(west,world.east,cw,view.x,0);
+    view.y=place(world.north,world.south,ch,view.y,42);
+  }
+  function reachOf() { const s = game.s; return sel && s.prov[sel].owner === s.player && game.maxSend(sel) > 0 && !s.over ? game.adj[sel].filter(x => game.owns(s.player,x)||(!game.secured()&&!game.pact(s.player, s.prov[x].owner))) : []; }
+  for(const sheet of W.citySheets||[])sheet.addEventListener('load',()=>{if(game&&!is3d())draw();},{once:true});
+  for(const art of [W.landmarks,W.biomes])art?.addEventListener('load',()=>{if(game&&!is3d())draw();},{once:true});
+  function draw() {
+    if (!game || !cw) return;
+    const valid = pendCard < 0 ? null : game.ids.filter(id => game.cardFits(game.s.hand[pendCard],id));
+    const road=lessonMode?.guide;
+    if (is3d()) { m3.setState(game, sel, road?[]:valid || reachOf(), road?.[1]||target); return; }
+    W.drawAtlas(ctx, game, view, cw, ch, dpr, sel, road?.[1]||target, road?[]:reachOf(), valid);
+    if(flash){
+      cancelAnimationFrame(flash.frame);
+      const a=game.P[flash.from],b=game.P[flash.to],t=Math.min(1,(performance.now()-flash.t0)/1400);
+      const progress=flash.kind==='lose'&&t>.63?(1-t)/.37:Math.min(1,t/.63);
+      const x=a.x+(b.x-a.x)*progress,y=a.y+(b.y-a.y)*progress;
+      ctx.save();W.road(ctx,a,b,true);
+      ctx.translate(x,y);ctx.scale(1/view.k,1/view.k);ctx.strokeStyle='#211f1d';ctx.lineWidth=2;
+      for(let j=0;j<3;j++){
+        ctx.fillStyle=flash.color;ctx.beginPath();ctx.arc(8*(j-1),4*(j%2)+Math.sin(t*44+j)*1.7,5,0,Math.PI*2);ctx.fill();ctx.stroke();
+      }
+      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-25);ctx.lineTo(18,-20);ctx.lineTo(0,-14);ctx.fill();ctx.stroke();
+      ctx.restore();
+      if(t===1)flash=null;else flash.frame=requestAnimationFrame(draw);
+    }
+  }
+  function showMarch(ev) { if (ev && is3d()) { m3.flash(ev, ev.kind === 'move' ? '#ffffff' : game.F[ev.att].color); return; } if (ev&&!matchMedia('(prefers-reduced-motion: reduce)').matches) { flash = { from: ev.from, to: ev.to, kind:ev.kind, t0: performance.now(), color: ev.kind === 'move' ? '#ffffff' : game.F[ev.att].color }; draw(); } }
+
+  /* ---------- touch: drag to move the map, pinch to zoom, tap to choose ---------- */
+  const cv0 = $('wrap'), pts = new Map(), SLOP = 14; let moved = 0, pinch = 0, sx0 = 0, sy0 = 0;   // SLOP: how far a finger may wobble and still count as a tap
+  cv0.addEventListener('pointerdown', e => { if (e.target.tagName !== 'CANVAS') return; cv0.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 1) { moved = 0; sx0 = e.clientX; sy0 = e.clientY; } pinch = 0; });
+  cv0.addEventListener('pointermove', e => {
+    const p = pts.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (pts.size === 1) { const was = moved; moved = Math.max(moved, Math.hypot(e.clientX - sx0, e.clientY - sy0)); if (moved > SLOP) { const jx = was <= SLOP ? e.clientX - sx0 : dx, jy = was <= SLOP ? e.clientY - sy0 : dy; if (is3d()) m3.pan(jx, jy); else { view.x += jx; view.y += jy; clamp(); draw(); } } }
+    else if (pts.size === 2) {
+      const a = [...pts.values()], d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), r = cv0.getBoundingClientRect();
+      if (pinch) zoom(d / pinch, (a[0].x + a[1].x) / 2 - r.left, (a[0].y + a[1].y) / 2 - r.top);
+      pinch = d; moved = 99;
+    }
+  });
+  function up(e) { const had = pts.has(e.pointerId); pts.delete(e.pointerId); pinch = 0; if (had && e.type === 'pointerup' && moved <= SLOP && !pts.size) { const r = cv0.getBoundingClientRect(); tap(e.clientX - r.left, e.clientY - r.top); } }
+  cv0.addEventListener('pointerup', up); cv0.addEventListener('pointercancel', up);
+  cv0.addEventListener('wheel', e => { e.preventDefault(); const r = cv0.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+  function zoom(f, cx, cy) { if (is3d()) { m3.zoom(f,cx,cy); return; } const k0 = view.k; view.k = Math.max(minK, Math.min(2.4, k0 * f)); const r = view.k / k0; view.x = cx - (cx - view.x) * r; view.y = cy - (cy - view.y) * r; clamp(); draw(); }
+  function tap(sx, sy) {
+    if (!game) return;
+    if (busy) { skip = true; if (m3) m3.finish(); return; }
+    const geo=W.geoHits?.find(b=>sx>=b.x&&sx<=b.x+b.w&&sy>=b.y&&sy<=b.y+b.h);
+    let hit = null;
+    const plate=!is3d()&&W.atlasRects?.find(r=>sx>=r.x&&sx<=r.x+r.w&&sy>=r.y&&sy<=r.y+r.h);
+    if (is3d()) hit = m3.pick(sx, sy,!!geo);
+    else if(plate)hit=plate.id;
+    else { const mx = (sx - view.x) / view.k, my = (sy - view.y) / view.k, lim = geo?12/view.k:Math.max(27,23/view.k); let best = lim * lim;
+      scn.provinces.forEach(p => { const q = (p.x - mx) * (p.x - mx) + (p.y - my) * (p.y - my); if (q < best) { best = q; hit = p.id; } }); }
+    const s = game.s;
+    if (pendCard >= 0) {
+      const c = s.hand[pendCard];
+      if (!hit || !game.playCard(pendCard,hit)) return toast(t('cardBad'));
+      pendCard = -1; sel = hit; target = null; save(); refresh(); toast(t('cardUsed',t('c_'+c))); return;
+    }
+    if(!hit&&geo&&!W.hideMapLabels)return featureNote(geo.feature);
+    if((game.s.debrief||$('game').classList.contains('charted'))&&!hit)return;
+    const wasWide=$('game').classList.contains('charted');
+    if(hit)survey(false);
+    if (hit){clearReport();W.play('select');}
+    if(hit&&campaign&&(hit===sel||hit===target)){
+      if(hit===sel)sel=null;
+      target=null;sendN=sel?game.maxSend(sel):0;
+      if(wasWide){if(sel)focusRoute();else fit(false);}
+      refresh();return;
+    }
+    if (hit && sel && (!game.secured()||game.owns(s.player,hit)) && !game.pact(s.player,s.prov[hit].owner) && hit !== sel && !s.over && s.prov[sel].owner === s.player && game.maxSend(sel) > 0 && game.adj[sel].indexOf(hit) >= 0) { target = hit; sendN = game.maxSend(sel); focusRoute(); }
+    else { sel = hit; target = null; if(sel&&(wasWide||(!is3d()?view.k<.8:m3.d>830)))focusRoute(); }
+    refresh();
+  }
+
+  /* ---------- the panel under the map ---------- */
+  function stars(n) { return n ? '★'.repeat(n) : '–'; }
+  function oddsWord(r) { return r >= 1.6 ? ['odds4', '#8ee1b2'] : r >= 1.2 ? ['odds3', '#8ee1b2'] : r >= 0.9 ? ['odds2', '#f0cb80'] : r >= 0.65 ? ['odds1', '#ffa08b'] : ['odds0', '#ffa08b']; }
+  function annotated(entity){
+    const {primary,note}=W.mapName(entity,true);
+    return esc(primary)+(note?' <span class="mapReading" lang="'+(W.lang==='ja'?'ja':'zh-Hant')+'">'+esc(note)+'</span>':'');
+  }
+  function garrison(id){
+    const p=game.s.prov[id],mine=p.owner===game.s.player,total=p.troops;
+    // A resting soldier can already hold the gate. Never deduct the minimum
+    // garrison a second time when some of the troops have fought this turn.
+    const ready=game.maxSend(id),rest=Math.max(0,Math.round((total-p.ready)*1000)/1000),guard=Math.round((total-ready-rest)*1000)/1000;
+    const bands=mine?[['ready',ready,lang('Ready','출전')],['guard',guard,lang('Guard','수비')],['rest',rest,lang('Resting','휴식')]]:[['other',total,'']];
+    const marks=bands.map(([kind,n])=>n?'<i class="'+kind+'" style="flex:'+n+'"></i>':'').join('');
+    const key=mine?bands.filter(([,n])=>n).map(([kind,n,label])=>'<span class="'+kind+'">'+label+' '+num(n)+'</span>').join(''):'';
+    return '<div class="cityStrength"><strong>'+t('troops',num(total))+'</strong>'+
+      '<div aria-hidden="true" class="armyBands'+(total<=28?' units':'')+'" style="--n:'+Math.max(1,Math.round(total))+'">'+marks+'</div>'+
+      (key?'<div class="armyKey">'+key+'</div>':'')+'</div>';
+  }
+  function provInfo(id, short) {
+    const s = game.s, p = game.P[id], st = s.prov[id], f = game.F[st.owner], cap = s.fac[st.owner].capital === id;
+    const gens = short ? '' : game.gensAt(id).map(g => genLine(g)).join('');
+    const rel = st.owner === s.player ? ['mine', 'mine'] : f.neutral ? ['lord', ''] : ['foe', 'foe'];
+    const stats=campaign&&short?garrison(id)+'<div class="meta">'+t('cityYield',p.income)+' · '+t('defence',(game.defMult(id)*game.rules.homeGround).toFixed(2))+'</div>':'';
+    return '<h3>'+W.factionMark(f) + annotated(p) + (cap ? ' ★' : '') + ' <small>· ' + nm(f) + '</small><span class="rel ' + rel[1] + '">' + t(rel[0]) + '</span></h3>' +
+      (stats||'<div class="meta">' + t('troops', num(st.troops)) + (st.owner === s.player ? t('canMarch', num(game.maxSend(id))) : '') + ' · ' + t('income', p.income) + '<br>' +
+      esc(W.tx(game.terrain[p.terrain || 'plain'].name)) + (cap ? t('capital') : '') + ' · ' + t('defence', (game.defMult(id) * game.rules.homeGround).toFixed(2)) + '</div>') + gens;
+  }
+  function gbio(g) { const d = (scn.generals || [])[game.s.gens.indexOf(g)]; return d && d.bio ? d.bio : ''; }
+  function oddsOf(g) { const o = game.bribeOdds(game.s.player, g); return o <= 0 ? 'bNo' : o >= 0.55 ? 'bHi' : o >= 0.3 ? 'bMid' : 'bLo'; }
+  function bribeBtn(g) {                               // a purse for an enemy general within reach, or for a prisoner
+    const me = game.s.player, gi = game.s.gens.indexOf(g); if (g.fac === me || !game.canBribe(me, g)) return '';
+    const o = oddsOf(g), c = game.bribeCost(g);
+    return '<br><button class="btn" data-act="bribe" data-v="' + gi + '"' + (o === 'bNo' || game.s.fac[me].gold < c ? ' disabled' : '') + '>' + t(g.held === me ? 'persuade' : 'bribe', c) + '</button> <small>' + t(o) + '</small>';
+  }
+  function genLine(g, where) {
+    const b = gbio(g), me = game.s.player;
+    return '<p class="gen">'+portraitLink(g)+'<b>' + annotated(g) + '</b> <em>' + t('gen', stars(g.atk), stars(g.def)) + '</em>' + (g.skills && g.skills.length ? ' <span class="sk">' + g.skills.map(x => t('sk_' + x)).join(' · ') + '</span>' : '') + ' <small>· ' + t('loyal', g.loyal) + (g.held ? ' · ' + t('heldBy', nm(game.F[g.held])) : where ? ' · ' + t('atPlace', annotated(game.P[g.at])) : '') + '</small>' +
+      (W.armory?.line(scn.generals[game.s.gens.indexOf(g)]?.id)||'') + (b ? '<br><small>' + fill(b) + '</small>' : '') + bribeBtn(g) +
+      (g.held && g.fac === me ? '<br><button class="btn" data-act="ransom" data-v="' + game.s.gens.indexOf(g) + '"' + (game.s.fac[me].gold < game.ransomCost(g) ? ' disabled' : '') + '>' + t('ransomBtn', game.ransomCost(g)) + '</button>' : '') + '</p>';
+  }
+  function pactLine(fid) {
+    const me = game.s.player, out = [];
+    game.kingdoms().forEach(o => { if (o === fid) return; const p = game.pact(fid, o); if (!p) return;
+      out.push(o === me ? t(p.ally ? 'pactAlly' : 'pactTruce', p.until - game.s.turn) : t(p.ally ? 'pactOther' : 'truceOther', nm(game.F[o]))); });
+    return out.length ? '<br><small style="color:var(--jade)">' + out.join(' · ') + '</small>' : '';
+  }
+  function sideCard(fid, full) {
+    const f = game.F[fid], st = game.s.fac[fid], me = game.s.player, gens = game.s.gens.filter(g => g.alive && !g.away && g.fac === fid), ru = game.rulerName(fid);
+    let deal = '';
+    if (full && fid !== me && !f.neutral && st.alive && !game.s.over) {
+      const p = game.pact(me, fid), c = game.truceCost(me, fid);
+      deal = '<h4>' + t('dealings') + '</h4>' + (p ? '<button class="btn red" data-act="break" data-v="' + fid + '">' + t('breakPact') + '</button><p><small>' + t('breakWarn', game.rules.oathTurns) + '</small></p>'
+        : game.blocked(me, fid) ? '<p><small>' + t('noTrust') + '</small></p>'
+        : '<button class="btn" data-act="truce" data-v="' + fid + '"' + (game.s.fac[me].gold < c ? ' disabled' : '') + '>' + t('buyTruce', c, game.rules.truceTurns) + '</button>');
+    }
+    const mine = full && fid !== me ? game.s.gens.filter(g => g.alive && g.held === me && g.fac === fid) : [];
+    return '<div class="side" style="--c:' + f.color + '"><b>' + W.factionMark(f) + nm(f) + '</b>' + (ru ? ' <small>· ' + t('rulerIs', esc(ru)) + '</small>' : '') + (fid === me ? '<span class="rel mine">' + t('you') + '</span>' : '') +
+      '<br><small>' + t('holds', game.owned(fid).length, num(game.troops(fid))) + (st.capital ? ' · ' + t('capAt', annotated(game.P[st.capital])) : '') + '</small>' + pactLine(fid) +
+      (f.about ? '<p>' + esc(W.tx((game.start.about && game.start.about[fid]) || f.about)) + '</p>' : '') + deal +
+      (full ? (gens.length ? gens.map(g => genLine(g, true)).join('') : '<p><small>' + t('noGens') + '</small></p>') : '') + '</div>';
+  }
+  function inspectRoads(id,exclude){
+    const P=game.s.prov,who=P[id].owner,roads=game.adj[id];
+    const rivals=roads.filter(k=>k!==exclude&&P[k].owner!==who&&game.isKingdom(P[k].owner)&&!game.pact(who,P[k].owner));
+    rivals.sort((a,b)=>P[b].troops-P[a].troops);
+    return {rivals,allies:roads.filter(k=>P[k].owner===who)};
+  }
+  function scoutLine(){
+    const P=game.s.prov,home=nm(game.P[sel]),away=nm(game.P[target]),left=P[sel].troops-sendN;
+    const other=inspectRoads(sel,target).rivals[0];
+    if(other&&P[other].troops>1){
+      const city=nm(game.P[other]),n=P[other].troops-1;
+      return lang(home+' would keep '+num(left)+'. '+city+' could send up to '+num(n)+' along another road.',
+       home+'에 '+num(left)+'이 남습니다. 다른 길로 '+city+'에서 최대 '+num(n)+'이 올 수 있습니다.');
+    }
+    if(P[target].owner===game.s.player)return lang(away+' would have '+num(P[target].troops+sendN)+' to defend it. The reinforcements can march again right away.',
+      away+'의 수비 병력이 '+num(P[target].troops+sendN)+'으로 늘어납니다. 지원군은 즉시 다시 출전할 수 있습니다.');
+    const next=game.adj[target].filter(k=>k!==sel&&P[k].owner!==game.s.player&&!game.pact(game.s.player,P[k].owner)).sort((a,b)=>Number(isObjective(b))-Number(isObjective(a))||P[b].troops-P[a].troops)[0];
+    if(next)return lang('Taking '+away+' opens the road to '+nm(game.P[next])+'. '+num(left)+' would stay in '+home+'.',
+     away+' 점령 후 '+nm(game.P[next])+' 방면으로 진군할 수 있습니다. '+home+'에는 '+num(left)+'이 남습니다.');
+    return lang('This is the only open front here. '+num(left)+' would remain in '+home+'.', '이곳에서 열린 전선은 이 길뿐입니다. '+home+'에 '+num(left)+'이 남습니다.');
+  }
+  function scout(){
+    const s=game.s,me=s.player,P=s.prov;
+    const id=sel||game.owned(me).sort((a,b)=>inspectRoads(b).rivals.length-inspectRoads(a).rivals.length)[0];
+    if(!id)return;
+    const p=game.P[id],{rivals,allies}=inspectRoads(id),mine=P[id].owner===me;
+    const city=k=>nm(game.P[k]),list=xs=>xs.map(city).join(', ');
+    const ownerLabel=k=>P[k].owner===me?lang('Yours','아군'):nm(game.F[P[k].owner]);
+    const near=target||id,dest=game.P[near],mult=(game.defMult(near)*game.rules.homeGround).toFixed(2);
+    const terrain=esc(W.tx(game.terrain[dest.terrain||'plain'].name));
+    const section=(name,line)=>'<h4>'+name+'</h4><p>'+line+'</p>';
+    const guard=mine?lang('Your garrison','아군 수비대'):lang('Their garrison','상대 수비대');
+    const watch=rivals.filter(i=>P[i].troops>1);
+    const border=!watch.length?lang('No rival kingdom on a neighboring road currently has troops to spare after leaving a guard.','길로 연결된 적국의 성에는 지금 수비대를 제외하면 보낼 병력이 없습니다.'):
+      lang('The largest force on an opposing road is at '+city(watch[0])+' with '+num(P[watch[0]].troops)+'. At least 1,000 must stay there.',
+      '주변의 상대 세력 중 '+city(watch[0])+'의 병력이 '+num(P[watch[0]].troops)+'으로 가장 많습니다. 최소 1,000명은 남겨야 합니다.');
+    const support=allies.length?lang('Reinforcements can come directly from '+list(allies)+'. Reinforcements can defend or march immediately.',
+      list(allies)+'에서 바로 지원할 수 있습니다. 지원군은 즉시 방어하거나 출전할 수 있습니다.'):
+      lang('There is no friendly road into this city. Help would have to come through a change of control or local recruiting.','직접 연결된 아군 성이 없어 길목을 확보하거나 현지에서 모집해야 합니다.');
+    const why=lang(terrain+' · The defenders at '+city(near)+' count for ×'+mult+' before officers and plans. A larger army can still struggle here.',
+      terrain+' · '+city(near)+'의 수비력은 장수와 작전 효과를 더하기 전에도 병력의 '+mult+'배입니다. 수가 많아도 방심할 수 없습니다.');
+    const last=s.log.at(-1),lastMove=s.acts?.at(-1),goal=s.goals.find(q=>!q.done&&!q.lost);
+    const note=lastMove?.kind==='courier'&&lastMove.turn>=(last?.t??0)?
+     lang('The courier reached the gate. Your scouts earned 2 gold.','급보가 성문에 도착해 금 2를 얻었습니다.'):lastMove?.kind==='guard'&&lastMove.turn>=(last?.t??0)?
+     city(lastMove.to)+(lastMove.n?' · '+num(lastMove.n)+lang(' added to the guard',' 수비 증원'):'')+(lastMove.grain?lang(' · Grain delivered',' · 군량 도착'):''):lastMove&&lastMove.turn>=(last?.t??0)?city(lastMove.from)+' → '+city(lastMove.to)+' · '+
+     ({win:lang('Captured','점령'),lose:lang('Attack repelled','공격 실패'),move:lang('Reinforced','지원 완료')})[lastMove.kind]:
+     last?esc(game.text(last.m)):lang('The campaign has just begun.','원정이 막 시작되었습니다.');
+    const next=goal?fill(game.goalDef(goal.id).text):lang('Hold '+Math.ceil(game.ids.length*game.rules.winShare)+' cities to win.',Math.ceil(game.ids.length*game.rules.winShare)+'개 성을 지키면 승리합니다.');
+    modal('<article class="scoutSheet"><h2>'+lang('Context','상황 설명')+'</h2>'+gameBtn('close',W.nav.back())+
+      '<div class="scoutTown">'+city(id)+' · '+ownerLabel(id)+' · '+esc(game.date())+'</div>'+
+      '<h4 class="roadTitle">'+lang('Connected cities','연결된 성')+'<em>'+lang('Troops in thousands','병력 단위 · 천 명')+'</em>'+'<small aria-hidden="true">↑ '+lang('N','북')+'</small></h4>'+
+      '<div class="roadMap mapReading"><canvas aria-hidden="true"></canvas>'+
+      [id,...game.adj[id]].map(k=>{
+        const f=game.F[P[k].owner],cls='roadStop'+(k===id?' roadHome':k===target?' picked':'');
+        const names=game.gensAt(k).map(x=>nm(x));
+        const roster=names.slice(0,2).map(name=>'<small>'+name+'</small>').join('')+
+          (names.length>2?'<small class="moreNames">+'+(names.length-2)+'</small>':'');
+        const label=W.factionMark(f)+'<span>'+city(k)+' · '+W.mapArmy(P[k].troops)+roster+'</span>';
+        const attrs='data-v="'+k+'" aria-label="'+[city(k),ownerLabel(k),num(P[k].troops),...names].join(' · ')+'"';
+        return lessonMode?'<div class="'+cls+'" '+attrs+'>'+label+'</div>':gameBtn('goCity',label,cls,attrs);
+      }).join('')+'</div>'+
+      section(lang('What just happened','지금까지'),note)+section(lang('Your goal','현재 목표'),next)+
+      (target?section(lang('If you march','출진하면'),scoutLine()):'')+
+      section(lang('Across the border','주변 정세'),border)+section(guard,support+(game.fed(id)?lang(' Grain is here. Defense is 50% higher until next turn.',' 군량 도착으로 다음 턴까지 수비력 +50%.'):''))+section(lang('Terrain & defense','지형과 방어'),why)+
+      (lessonMode?'':gameBtn('today',lang('Present-day map','오늘날의 지도'))+'<details class="scoutPlaces"><summary>'+lang('Landmarks','지형')+'</summary>'+placesList()+'</details>')+'</article>');
+    const map=$('box').querySelector('.roadMap');
+    map.addEventListener('click',e=>{
+      const more=e.target.closest('.moreNames');if(!more)return;
+      e.stopPropagation();
+      const cityId=more.closest('.roadStop').dataset.v;
+      const view=document.createElement('dialog');view.className='cityRoster';view.setAttribute('aria-label',city(cityId));
+      view.innerHTML='<header><b>'+city(cityId)+' · '+num(P[cityId].troops)+'</b><button class="navKey navBack">'+W.nav.back()+'</button></header>'+
+        game.gensAt(cityId).map(x=>'<div>'+W.campaign.face(x)+'<strong>'+nm(x)+'</strong></div>').join('');
+      document.body.append(view);view.onclose=()=>view.remove();view.querySelector('button').onclick=()=>view.close();view.showModal();
+    });
+    W.paintRoadMap(map,game);
+  }
+  function placesList(){
+    return W.landmarksList().map(f=>gameBtn('findLand',esc(f.title),'btn','data-v="'+f.id+'"')).join('');
+  }
+  function featureNote(f){
+    modal('<article class="scoutSheet"><h2>'+esc(f.title)+'</h2>'+gameBtn('close',W.nav.back())+'<p>'+esc(f.body)+'</p>'+
+      gameBtn('findLand',lang('See on map','지도에서 보기'),'btn gold','data-v="'+f.id+'"')+
+      gameBtn('today',lang('Present-day map','오늘날의 지도'))+'<details class="scoutPlaces"><summary>'+lang('Other landmarks','다른 지형')+'</summary>'+placesList()+'</details></article>');
+  }
+  function findLand(id){
+    const f=W.landmarksList().find(o=>o.id===id);if(!f)return;
+    $('modal').classList.remove('on');survey(true);
+    W.hideMapLabels=false;W.guideFeature=id;
+    if(is3d()){m3.focus(f.x,f.y,Math.min(m3.worldD,Math.max(540,ch*1.04,ch/cw*490)));m3.place();}
+    else{view.k=Math.min(2.1,cw/320,ch/255);view.x=cw/2-f.x*view.k;view.y=ch/2-f.y*view.k;clamp();}
+    draw();legend();toast(f.title+' · '+f.body);
+  }
+  function legend() {
+    const wide=$('game').classList.contains('charted');
+    $('mapView').innerHTML=(wide?'<button data-act="chart">'+lang('Orders','명령')+'</button>':'')+
+      '<button data-act="labels" aria-pressed="'+!!W.hideMapLabels+'">'+t(W.hideMapLabels?'showLabels':'hideLabels')+'</button>';
+    $('zoom').innerHTML = [['plus','zoomIn','+'],['minus','zoomOut','−'],['fit','whole',icon('fit')]].map(([a,l,x]) => '<button aria-label="' + t(l) + '" data-act="' + a + '">' + x + '</button>').join('');
+    if(sel)$('zoom').innerHTML += '<button data-act="focus" aria-label="'+t('focus')+'" title="'+t('focus')+'">'+icon('focus')+'</button>';
+    const s = game.s; $('tools').innerHTML = s.over ? '' : '<button data-act="cards">' + icon('cards') + t('cardsT') + ' <b>' + s.hand.length + '</b></button>' + (s.goals.length ? '<button data-act="goals">' + icon('goals') + t('goalsT') + ' <b>' + s.goals.filter(x => x.done).length + '/' + s.goals.length + '</b></button>' : '');
+    if(campaign&&!s.over)$('tools').insertAdjacentHTML('afterbegin',gameBtn('scout',lang('Context','상황 설명'),'mapHint'));
+    $('legend').classList.toggle('independent',s.player==='lord');$('legend').innerHTML = scn.factions.slice().sort((a, b) => (b.id === s.player) - (a.id === s.player)).map(f => '<button data-act="side" data-v="' + f.id + '" title="'+nm(f)+' · '+game.owned(f.id).length+'" aria-label="'+nm(f)+' '+game.owned(f.id).length+'" data-me="' + t('youTag') + '" class="' + (f.id === s.player ? 'me' : '') + (s.fac[f.id].alive ? '' : ' dead') + '">'+W.factionMark(f)+'<span>' +(f.id==='lord'?lang('You','나'):f.neutral?nm(f):esc(W.kingdomName(f.name,true)))+'</span></button>').join('');
+  }
+  function brief(first) {
+    const s = game.s, me = s.player, f = game.F[me], others = scn.factions.filter(x => x.id !== me).map(x => sideCard(x.id, false)).join('');
+    const focus=campaign&&W.campaignFocus(game,sel);
+    modal('<h2>' + esc(game.date()) + ' · ' + t('brief') + '</h2>' +
+      (focus?W.campaignOverview(game,focus,false,fill)+'<p class="seasonRule">'+seasonRule()+' '+seasonEnd()+'</p>':'') + ((game.start.story || scn.story) ? '<p>' + fill(game.start.story || scn.story) + '</p>' : '') +
+      '<h4>' + t('you') + '</h4><div class="side" style="--c:' + f.color + '"><b>' + W.factionMark(f) + nm(f) + '</b> <small>· ' + t('holds', game.owned(me).length, num(game.troops(me))) + '</small>' + (((game.start.intro && game.start.intro[me]) || f.intro) ? '<p>' + fill((game.start.intro && game.start.intro[me]) || f.intro) + '</p>' : '') + '</div>' +
+      '<h4>' + t('others') + '</h4>' + others +
+      '<h4>' + t('yourGens') + '</h4>' + (s.gens.filter(g => g.alive && !g.away && g.fac === me).map(g => genLine(g, true)).join('') || '<p><small>' + t('noGens') + '</small></p>') +
+      '<div class="row" style="margin-top:14px"><button class="btn gold" data-act="' + (first ? 'help' : 'close') + '">' + t(first ? 'how' : 'ok') + '</button>' + (first ? '<button class="btn plain" data-act="close">' + t('start') + '</button>' : '') + '</div>');
+    if(focus)W.paintOverview($('box').querySelector('.openingMap canvas'),game,focus);
+  }
+  function who() { modal('<h2>' + t('who') + '</h2>' + (!lessonMode?gameBtn('navy',lang('River fleet','수군')):'') + scn.factions.map(f => sideCard(f.id, true)).join('') + '<button class="btn gold" data-act="close">' + t('ok') + '</button>'); }
+  // Offers preview an order, so a player can inspect the route before committing troops.
+  function advisory(){
+    if(!campaign||lessonMode||game.s.over)return '';
+    const q=W.turnAdvice(game);if(!q)return '';
+    const face=q.advisor?campaign.face(q.advisor):'';
+    return '<section class="advisory">'+face+'<div><b>'+lang('Advice','조언')+' · '+
+      (q.advisor?nm(q.advisor):lang('Military council','군사 회의'))+'</b><p>'+esc(q.line)+'</p></div>'+
+      '<footer>'+gameBtn('adviceOrder',lang('Review order','명령 검토'))+gameBtn('offers',lang('Bribe or negotiate','매수와 협상'))+'</footer></section>';
+  }
+  function offers(){
+    const s=game.s,me=s.player,gold=s.fac[me].gold;
+    const deal=(a,id,label,cost)=>gameBtn(a,label,'btn','data-v="'+id+'"'+(gold<cost?' disabled':''));
+    const choices=s.gens.flatMap((g,i)=>{
+      if(!game.canBribe(me,g)||!game.bribeOdds(me,g))return [];
+      const cost=game.bribeCost(g),place=g.held===me?lang('Prisoner','포로'):nm(game.P[g.at]);
+      return ['<div>'+campaign.face(g)+'<div><b>'+nm(g)+'</b> · '+place+' · '+Math.round(100*game.bribeOdds(me,g))+'%'+deal('bribe',i,t(g.held===me?'persuade':'bribe',cost),cost)+'</div></div>'];
+    });
+    const other=game.ids.flatMap(id=>{
+      if(game.secured()||!game.F[s.prov[id].owner].neutral||!game.touches(me,id))return [];
+      const c=game.tributeCost(me,id);
+      return ['<div><div><b>'+nm(game.P[id])+'</b>'+deal('tribute',id,t('tributeBtn',c),c)+'</div></div>'];
+    });
+    for(const f of game.kingdoms()){
+      if(f===me||game.pact(me,f)||game.blocked(me,f))continue;
+      const c=game.truceCost(me,f);
+      other.push('<div><div><b>'+nm(game.F[f])+'</b>'+deal('truce',f,t('buyTruce',c,game.rules.truceTurns),c)+'</div></div>');
+    }
+    modal('<h2>'+lang('Negotiations','협상')+' · '+gold+lang(' gold',' 금')+'</h2>'+gameBtn('close',W.nav.back())+
+      '<p>'+lang('A bribe recruits an officer. If they refuse, you still spend the gold.','장수를 매수하면 아군에 합류합니다. 거절해도 금은 돌려받지 못합니다.')+'</p>'+
+      '<section class="offerList">'+(choices.join('')||'<p>'+lang('No nearby officer will consider a bribe this season.','이번 계절에는 매수할 수 있는 장수가 없습니다.')+'</p>')+
+      (other.length?'<h4>'+lang('Other deals','다른 제안')+'</h4>'+other.join(''):'')+'</section>');
+  }
+  function fieldReports() {
+    const s = game.s, me = s.player, own = game.owned(me);
+    const attacks = [], threats = [];
+    for (const a of own) for (const b of game.adj[a]) {
+      const owner = s.prov[b].owner;
+      if (owner === me || game.pact(me, owner)) continue;
+      const n = game.maxSend(a);
+      if (n&&!game.secured()) attacks.push({a, b, ratio: game.forecast(a, b, n)});
+      const enemy = s.prov[b].troops - 1;
+      if (enemy && game.isKingdom(owner)) threats.push({a, b, ratio: game.forecast(b, a, enemy)});
+    }
+    const best = list => list.sort((a, b) => b.ratio - a.ratio)[0];
+    const strike = best(attacks), danger = best(threats);
+    let rows = '';
+    if (strike && strike.ratio >= .65) {
+      const {a,b,ratio} = strike, word = oddsWord(ratio);
+      rows += '<button class="order" data-act="route" data-from="' + a + '" data-v="' + b + '">' + icon('attack') +
+        '<span>' + nm(game.P[a]) + ' → ' + nm(game.P[b]) + '<small style="color:' + word[1] + '">' + t(word[0]) + '</small></span>' + icon('arrow') + '</button>';
+    }
+    if (danger || strike) {
+      const {a,b} = danger || strike;
+      rows += '<button class="order" data-act="locate" data-v="' + a + '">' + icon('hold') +
+        '<span>' + t('defend', nm(game.P[a])) + '<small>' + (danger ? t('threaten', nm(game.P[b]), nm(game.P[a])) : t('recruitHint')) + '</small></span>' + icon('arrow') + '</button>';
+    }
+    const need = Math.ceil(game.ids.length * game.rules.winShare);
+    const goal = s.goals.find(x => !x.done && !x.lost);
+    return advisory()+'<div class="leader">' + rulerPortrait(me) + '<span><div class="eyebrow">' + nm(game.F[me]) + ' · ' + t('you') +
+      '</div><h3>' + esc(game.rulerName(me)) + '</h3></span></div>' +
+      '<div class="territories"><span>' + t('progress') + '</span><b>' + own.length + ' / ' + need + '</b></div><div class="meter"><i style="width:' +
+      Math.min(100, own.length / need * 100) + '%"></i></div>' +
+      (goal ? '<button class="mission" data-act="goals">' + icon('goals') + '<span><small>' + t('next') + ' · ' +
+        t('reward', game.goalDef(goal.id).reward) + '</small>' + fill(game.goalDef(goal.id).text) + '</span></button>' : '<p>' + (s.path?.grand?W.grandRule():t('keys',need)) + '</p>') +
+      (rows ? '<h4>' + t('advice') + '</h4>' + rows : '') +
+      (game.plan() ? '<div class="edict current"><i>' + glyphs[game.plan()] + '</i><span><b>' + t(game.plan()) + '</b><small>' + t(game.plan()+'D') + '</small></span></div>' : '') +
+      '<p class="hint">' + t('hintNone') + '</p>'+(campaign?gameBtn('explore',icon('book')+guideLabel(),'guide'):'<button class="guide" data-act="help">'+icon('book')+t('how')+'</button>');
+  }
+  function missionLine(){
+    const s=game.s, active=s.goals.find(q=>!q.done&&!q.lost);
+    const caption=game.secured()?W.securedRule():active?fill(game.goalDef(active.id).text):t('progress')+' · '+game.owned(s.player).length+' / '+Math.ceil(game.ids.length*game.rules.winShare);
+    return '<button class="objective" data-act="goals"><span class="goalBadge">'+lang('Goal','목표')+'</span><span>'+caption+'</span></button>';
+  }
+  function portraitLink(g,f){
+    if(!campaign)return '';
+    const image=campaign.face(g);
+    if(!image)return f?W.insignia(f):'';
+    return '<button class="seeMask" data-act="officers" data-v="'+game.s.gens.indexOf(g)+'" aria-label="'+nm(g)+'">'+image+'</button>';
+  }
+  // An officer's portrait is independent of the current year, captivity, and
+  // recruitment. Only the city action depends on the live state.
+  function characterList(){
+    if(characterCache)return characterCache;
+    const stories=[
+      ['dianwei','Dian Wei','전위','典韋','Jeon Wi','Ten I','At the gate, he buys time for {g:caocao} to escape.','문을 지켜 {g:caocao}가 피할 시간을 벌어 줍니다.'],
+      ['lubu','Lü Bu','여포','呂布','Yeo Po','Ryo Fu','A single well-aimed arrow helps him settle a quarrel between two armies.','정확한 화살 한 발로 두 군대의 다툼을 중재합니다.'],
+      ['masu','Ma Su','마속','馬謖','Ma Sok','Ba Shoku','He takes the high ground but leaves his troops cut off from water.','높은 곳에 진을 쳤지만 병사들이 물을 구할 길을 잃었습니다.']
+    ].map(([id,zh,hangul,hanja,ko,ja,en,kr])=>({id,name:{zh,hangul,hanja,ko,ja,kanji:hanja,hanzi:W.simplify(hanja)},bio:{en,ko:kr},story:true}));
+    return characterCache=W.castProfiles([...W.scenarios[zhWar].generals,...stories]);
+  }
+  function profileArt(g){
+    if(['zhangfei','caocao','guanyu'].includes(g.id))return '<i class="maskArt openingFace '+g.id+'" aria-hidden="true"></i>';
+    return W.campaign?.face(g)||W.castFace(g);
+  }
+  W.storyPortrait=key=>{
+    const g=characterList().find(who=>who.name.hanja===key);
+    return g?'<button type="button" data-character="'+esc(key)+'" aria-haspopup="dialog">'+profileArt(g)+'<span>'+esc(W.nm(g))+'</span></button>':'';
+  };
+  // Native dialogs can sit above both the book and a running story.
+  function readProfile(key,source,onClose){
+    const g=characterList().find(who=>who.name.hanja===key);
+    if(!g){onClose?.();return;}
+    const d=document.createElement('dialog');
+    d.className='readerProfile';
+    d.nameSample=()=>g.name;
+    const host=source.closest('dialog');
+    const scrollPage=host?.id==='bookReader'?host.querySelector('main'):null,top=scrollPage?.scrollTop;
+    if(host?.id==='bookReader'&&source.dataset.character){
+      d.classList.add('readingPeek');
+      const pos=source.getBoundingClientRect();
+      if(pos.bottom>innerHeight*.53)d.classList.add('aboveLine');
+      d.addEventListener('click',event=>{
+        if(event.target!==d)return;
+        const r=d.getBoundingClientRect();
+        if(event.clientY<r.top||event.clientY>r.bottom||event.clientX<r.left||event.clientX>r.right)d.close();
+      });
+    }
+    d.openMenu=button=>{
+      const list=host&&W.castShortcut(host,host.querySelector('[data-pick=menu]')||source)[0];
+      W.nav.menuList(button,[
+        ...(list?[[list[0],()=>{d.close();list[1]();}]]:[]),
+        [lang('Main menu','메인 메뉴'),W.nav.leave]
+      ]);
+    };
+    d.refreshNames=()=>{
+      const title=lang('Character','인물'),names=[...new Set([W.nm(g),g.name.hanja,g.name.zh,g.name.hangul])];
+      const bio=g.bio?W.profileText(fill(g.bio,W.scenarios[zhWar]),g):'';
+      const courtesy=g.courtesy?[...new Set([W.nm(g.courtesy),g.courtesy.hanja])].join(' · '):'';
+      const chapters=g.chapters?.slice(0,6).join(', ');
+      const role=characterRole(g);
+      const portrait=profileArt(g);
+      d.setAttribute('aria-label',title+' · '+W.nm(g));
+      d.innerHTML='<header>'+W.nav.menu()+'<span>'+title+'</span><button type="button" class="navKey navBack">'+W.nav.back()+'</button></header>'+
+        '<section><div class="profilePortrait">'+portrait+'</div><div class="identity"><h2>'+esc(names.shift())+'</h2>'+
+        '<p class="scripts">'+names.map(esc).join(' · ')+'</p><strong>'+esc(role)+'</strong></div>'+
+        '<div class="profileNotes">'+(courtesy?'<p>'+lang('Courtesy name','자')+' · '+esc(courtesy)+'</p>':'')+
+        (bio?'<p>'+bio+'</p>':g.tag?'<p>'+esc(W.profileTag(g.tag))+'</p>':'')+
+        (chapters?'<small>'+lang('Appears in','등장 회차')+' · '+chapters+(g.chapters.length>6?' …':'')+'</small>':'')+'</div></section>';
+      W.markNames(d.querySelector('.profileNotes'));
+    };
+    d.onclick=e=>{e.stopPropagation();if(e.target.closest('.navBack'))d.close();};
+    d.onkeydown=e=>e.stopPropagation();
+    d.onclose=()=>{d.remove();if(source.isConnected){source.focus({preventScroll:true});if(scrollPage)scrollPage.scrollTop=top;}onClose?.();};
+    d.refreshNames();document.body.append(d);d.showModal();
+  }
+  function officers(value,prior){
+    const data=W.scenarios[zhWar],s=game?.s;
+    const entries=characterList();
+    const favorite=['guanyu','zhangfei','liubei','zhugeliang','caocao','sunquan','zhaoyun','lubu','zhouyu','simayi','dianwei','masu'];
+    const byId=new Map(entries.map((g,i)=>[g.id,i]));
+    const order=[...new Set([...favorite.map(id=>byId.get(id)),...entries.keys()])];
+    const active=i=>!!(s?.gens[i]&&game.active(s.gens[i])&&game.P[s.gens[i].at]);
+    const normalize=t=>String(t).toLowerCase().normalize('NFD').replace(/[\p{M}\s’'-]/gu,'');
+    const role=characterRole;
+    const levels=[lang('Main cast','주요 인물'),lang('Supporting','조연'),lang('Brief roles','단역')];
+    const full=(g,detail=false)=>{
+      const {primary,note}=W.mapName(g,detail),n=g.family;
+      const first=primary.includes(' ')?primary.split(' ')[0]:primary.slice(0,n);
+      const family=n&&!/^(Lady |Empress |Elder |Consort |District )/.test(primary);
+      return '<span class="person">'+(family?'<span class="surname">'+esc(first)+'</span>'+esc(primary.slice(first.length)):esc(primary))+'</span>'+(note?' <span class="mapReading">'+esc(note)+'</span>':'');
+    };
+    const face=g=>campaign.face(g)||W.castFace(g);
+    const marker=g=>g.tag?'<small class="tag">'+esc(W.profileTag(g.tag))+'</small>':'';
+    const fav=id=>favorite.includes(id)?favorite.indexOf(id):-1;
+    order.sort((a,b)=>{const x=entries[a],y=entries[b];const score=z=>fav(z.id)>=0?fav(z.id):z.art>=0?20+z.art:z.tier===0?75:100;return score(x)-score(y)||x.name.zh.localeCompare(y.name.zh,'en');});
+    const terms=entries.map(g=>[role(g),...Object.values(g.name),...Object.values(g.courtesy||{}),...g.alias.split(' '),g.alias,g.tag,g.id,...(W.armory?.terms(g.id)||[]),...(g.id==='guanyu'?['Guanu','Kwan Yu','Guan Yü','Wanu','Gwanu']:g.id==='zhangfei'?['Changbi','Chang Bi','Jangbi','Chang Fei']:[])].map(normalize));
+    const count=order.filter(active).length;
+    const search=lang('Search all names or weapons','전체 이름 또는 무기 검색');
+    const match=terms.findIndex(names=>value&&names.includes(normalize(value)));
+    const start=prior?.current??byId.get(value)??(match>=0?match:value!==undefined&&entries[Number(value)]?Number(value):order[0]);
+    let mode=prior?.mode??entries[start].tier,current=start,visible=[],shown=0;
+    modal('<section class="roll"><header><h2>'+t('officers')+'</h2>'+gameBtn('close',W.nav.back())+'</header>'+
+      '<section id="officerDetail" aria-live="polite" aria-atomic="true"></section>'+
+      '<div class="castFilter"><div class="officerTools"><input type="search" id="findOfficer" autocomplete="off" spellcheck="false" placeholder="'+search+'" aria-label="'+search+'">'+
+      '<button type="button" data-tier="3" id="allOfficers">'+lang('All','전체')+' '+entries.length.toLocaleString()+'</button>'+
+      (game?'<button type="button" data-tier="4" id="onMap">'+lang('On map','지도')+' '+count+'</button>':'')+'</div>'+
+      '<div class="castTabs">'+levels.map((label,k)=>'<button type="button" data-tier="'+k+'">'+label+'<small>'+entries.filter(g=>g.tier===k).length+'</small></button>').join('')+'</div></div>'+
+      '<div class="maskTiles" aria-label="'+t('officers')+'"></div></section>');
+    const grid=$('box').querySelector('.maskTiles'),detail=$('officerDetail'),input=$('findOfficer');
+    function more(until=0){
+      const batch=visible.slice(shown,Math.max(shown+48,until));
+      grid.querySelector('.castMore')?.remove();
+      grid.insertAdjacentHTML('beforeend',batch.map(i=>'<button data-officer="'+i+'" aria-pressed="'+(i===current)+'" type="button">'+face(entries[i])+full(entries[i])+marker(entries[i])+'</button>').join(''));
+      shown+=batch.length;
+      if(shown<visible.length)grid.insertAdjacentHTML('beforeend','<button class="castMore" type="button">'+lang('Show more','더 보기')+' · '+shown+' / '+visible.length+'</button>');
+    }
+    function clue(g){
+      const c=g.courtesy;
+      let line=c?'<div class="alsoCalled">'+lang('Courtesy name','자')+' · '+annotated({name:c})+'</div>':'';
+      if(g.chapters?.length){
+        const cs=g.chapters;
+        line+='<div class="chapterClue">'+lang(cs.length>1?'Look in chapters ':'Look in chapter ','관련 회차 · ')+cs.slice(0,6).join(', ')+(cs.length>6?' …':'')+'</div>';
+      }
+      return line;
+    }
+    function select(i){
+      if(!entries[i])return;
+      current=i;
+      const def=entries[i],hero=s?.gens[i]||def,f=data.factions.find(o=>o.id===hero.fac);
+      const p=active(i)&&game.P[hero.at],years=def.story?[]:data.starts.filter(y=>W.hereAt(def,y.year)).map(y=>y.year);
+      const status=def.story?lang('Story character','이야기 인물'):p?annotated(p):
+        hero.held?lang('Captive','포로'):s?lang('Off map in ','지도에 없음 · ')+game.year():'';
+      const where=years.length?lang('Starts in ','시작 연도 ')+years.join(' · '):def.from?lang('Joins from ','등장 연도 ')+def.from:'';
+      const ranks=def.story?'':'<div class="ranks">'+t('gen',stars(hero.atk),stars(hero.def))+'</div><div class="talents">'+(hero.skills||[]).map(k=>t('sk_'+k)).join(' · ')+'</div>';
+      const action=p&&!lessonMode?gameBtn('goCity',t('showCity')+' · '+nm(p),'btn gold','data-v="'+p.id+'"'):(where?'<span class="yearNote">'+where+'</span>':'');
+      detail.innerHTML='<div class="officerCard">'+face(def)+'<div><h3>'+full(def,true)+'</h3><small>'+[levels[def.tier],role(def),f?nm(f):'',def.tag?esc(W.profileTag(def.tag)):'',!def.story?status:''].filter(Boolean).join(' · ')+'</small>'+ranks+'</div></div>'+
+        (W.armory?.card(def.id)||'')+(def.bio?'<p>'+W.profileText(fill(def.bio,data),def)+'</p>':'')+clue(def)+action+(!W.stageRoles?.includes(def.id)?'<small class="inkNote">'+lang('Original game portrait','게임 창작 초상화')+'</small>':'');
+      W.markNames(detail);
+      detail.scrollTop=0;
+      grid.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
+      grid.querySelector('[data-officer="'+i+'"]')?.setAttribute('aria-pressed','true');
+    }
+    grid.addEventListener('click',e=>{
+      const card=e.target.closest('[data-officer]');
+      if(card)select(+card.dataset.officer);
+      if(e.target.closest('.castMore'))more();
+    });
+    function filter(init=false){
+      const q=normalize(input.value);
+      visible=order.filter(i=>q?terms[i].some(term=>term.includes(q)):mode===4?active(i):mode===3||entries[i].tier===mode);
+      if(q)visible.sort((a,b)=>Number(terms[b].includes(q))-Number(terms[a].includes(q)));
+      for(const btn of $('box').querySelectorAll('[data-tier]'))btn.setAttribute('aria-pressed',String(+btn.dataset.tier===(q?3:mode)));
+      shown=0;grid.replaceChildren();grid.scrollTop=0;
+      if(!visible.length){
+        detail.innerHTML='';grid.innerHTML='<p id="noOfficer">'+lang('No match. Try a shorter name.','검색 결과가 없습니다. 다른 이름을 입력하세요.')+'</p>';return;
+      }
+      const next=init&&visible.includes(start)?start:visible[0];current=next;more(visible.indexOf(next)+1);select(next);
+    }
+    input.addEventListener('input',()=>filter());
+    for(const btn of $('box').querySelectorAll('[data-tier]'))btn.onclick=()=>{input.value='';mode=+btn.dataset.tier;filter();};
+    $('box').readSheet=()=>({current,mode,query:input.value,shown,grid:grid.scrollTop,detail:detail.scrollTop});
+    if(prior)input.value=prior.query;
+    filter(true);
+    if(prior){
+      if(shown<prior.shown)more(prior.shown);
+      grid.scrollTop=prior.grid;detail.scrollTop=prior.detail;return;
+    }
+    const chosen=grid.querySelector('[aria-pressed="true"]');
+    if(chosen)grid.scrollTop=Math.max(0,chosen.getBoundingClientRect().top-grid.getBoundingClientRect().top-4);
+  }
+  function cityCard(){
+    const f=game.F[game.s.prov[sel].owner],g=campaign.leader(game,sel);
+    const face=g&&campaign.face(g)?portraitLink(g):'';
+    const mine=game.owns(game.s.player,sel),cap=game.s.fac[f.id].capital===sel;
+    const owner=mine?lang('Yours','아군'):nm(f);
+    return '<div class="cityCard selectedTown" style="--ink:'+f.color+'">'+face+
+      '<div><h3>'+annotated(game.P[sel])+'</h3>'+garrison(sel)+
+      '<div class="cityOwner"><span>'+W.factionMark(f)+owner+(cap?lang(' · Capital',' · 수도'):'')+'</span>'+(g?'<span class="townOfficer">'+annotated(g)+'</span>':'')+'</div>'+
+      '<div class="meta">'+t('cityYield',game.P[sel].income)+' · '+t('defence',(game.defMult(sel)*game.rules.homeGround).toFixed(2))+'</div></div></div>';
+  }
+  function front(chooseCity=false){
+    // Only suggest an actual attack if the player has a viable route left this season.
+    const me=game.s.player;
+    let best;
+    for(const a of game.owned(me)){
+      const n=game.maxSend(a);
+      if(!n)continue;
+      for(const b of game.adj[a]){
+        const f=game.s.prov[b].owner;
+        if(f===me||game.pact(me,f))continue;
+        const r=game.forecast(a,b,n);
+        if(r>=.68&&(!best||r>best.r))best={a,b,r};
+      }
+    }
+    if(game.secured())best=null;
+    if(chooseCity)return best?.a;
+    return best?'<button class="order" data-act="route" data-from="'+best.a+'" data-v="'+best.b+'">'+icon('attack')+
+      '<span>'+t('newFront')+'<small>'+annotated(game.P[best.a])+' → '+annotated(game.P[best.b])+'</small></span>'+icon('arrow')+'</button>':
+      '<button class="order" data-act="overview">'+icon('arrow')+'<span>'+t('nextCity')+'<small>'+t('spendSeason')+'</small></span></button>';
+  }
+  function isObjective(id) {
+    const active=game.s.goals.find(q=>!q.done&&!q.lost);
+    return !!active&&W.tx(game.goalDef(active.id).text).includes('{p:'+id+'}');
+  }
+  function routes() {
+    const s = game.s, me = s.player, n = game.maxSend(sel);
+    if (!n) return campaign?front():'';
+    return '<h4>' + t('routes') + '</h4><div class="routes">' + game.adj[sel].map(id => {
+      const p = s.prov[id], own = p.owner === me, blocked = !own && (game.secured()||game.pact(me,p.owner));
+      const r=game.forecast(sel,id,n),odds=oddsWord(r);
+      return '<button class="order'+(campaign&&isObjective(id)?' goalTown':'')+'" data-act="' + (blocked ? 'locate' : 'route') + '" data-from="' + sel + '" data-v="' + id +
+        '">'+W.factionMark(game.F[p.owner])+'<span>' + annotated(game.P[id]) + ' · ' + num(p.troops) +
+        '<small style="color:' + (own || blocked ? 'var(--dim)' : odds[1]) + '">' + (own ? t('march') : blocked ? game.secured()?lang('Next season','다음 계절'):t('pact') : campaign?t('attack')+' · '+campaign.chance(r):t(odds[0])) +
+        '</small></span></button>';
+    }).join('') + '</div>';
+  }
+  function locate(id, from) {
+    survey(false);
+    if(from && (game.pact(game.s.player,game.s.prov[id].owner)||(game.secured()&&!game.owns(game.s.player,id))))from=null;
+    sel = from || id; target = from ? id : null;
+    sendN = game.maxSend(sel);
+    focusRoute();
+    refresh();
+  }
+  function focusRoute(paint=true) {
+    if (!sel) return;
+    const a=game.P[sel], b=game.P[target||sel], x=(a.x+b.x)/2, y=(a.y+b.y)/2;
+    if (is3d()) {
+      const dist=target?Math.max(320,Math.min(620,ch*1.1),(Math.abs(b.x-a.x)+130)*ch/cw*1.75,(Math.abs(b.y-a.y)+165)*1.6)
+        : Math.max(370,ch/Math.min(1.22,cw/335,ch/300)*1.51);
+      m3.focus(x,y+(target?12:-13),Math.min(m3.maxD, dist));m3.place();
+    } else {
+      view.k=Math.max(minK,Math.min(1.86,cw/(Math.abs(b.x-a.x)+(target?195:320)),ch/(Math.abs(b.y-a.y)+(target?190:300))));
+      view.x=cw/2-x*view.k;view.y=ch/2-y*view.k;clamp();
+    }
+    if(paint)draw();
+  }
+  function chartView(){
+    W.guideFeature=null;
+    if(is3d()){m3.focus(615,357,Math.min(m3.worldD,Math.max(1930,1.6*1460*ch/cw)));m3.place();return;}
+    fit(false);
+    view.k=Math.min(cw/1460,Math.max(ch-90,100)/1020);
+    view.x=cw*.5-615*view.k;view.y=ch*.5-357*view.k;clamp();
+  }
+  function survey(on){
+    if($('game').classList.contains('charted')===on)return;
+    W.guideFeature=null;$('game').classList.toggle('charted',on);resize();legend();
+  }
+  // One continuous board. On devices without WebGL the same controls and
+  // geographic annotations use the canvas renderer.
+  function troopControls(max){
+    const label=t('send',num(sendN),num(max));
+    const slider='<input aria-label="'+t('troopTitle')+'" type="range" id="slider" min="1" step="1" max="'+Math.ceil(max)+'" value="'+Math.ceil(sendN)+'">';
+    if(!campaign)return '<div class="send"><span>'+label+'</span>'+slider+'<small id="left"></small></div>';
+    const step=(delta,key,symbol)=>'<button type="button" class="troopStep" data-act="troopStep" data-v="'+delta+'" aria-label="'+t(key)+'">'+symbol+'</button>';
+    return '<div class="send troopControl"><button class="pickAmount" data-act="troopPicker" aria-haspopup="dialog">'+label+' ▾</button>'+
+      '<small id="left" aria-live="polite"></small><div class="troopSteps">'+step(-1,'removeTroops','−')+slider+step(1,'addTroops','+')+'</div></div>';
+  }
+  function setTroops(value){
+    const slider=$('slider');
+    if(!slider||!target||!Number.isInteger(value))return;
+    sendN=Math.max(1,Math.min(value,game.maxSend(sel)));
+    slider.value=Math.ceil(sendN);odds();
+  }
+  const gatherLabel=()=>lang('Gather troops','병력 집결');
+  function gatherButton(){
+    if(!campaign||lessonMode||!game.owns(game.s.player,sel))return '';
+    const max=game.gatherPlan(sel,Infinity,target).max;
+    return max?gameBtn('gather',gatherLabel()+' · +'+num(max),'btn gatherBtn','aria-haspopup="dialog"'):'';
+  }
+  function gatherTroops(state){
+    const s=game.s,me=s.player,max=game.gatherPlan(sel,Infinity,target).max,ready=game.maxSend(sel);
+    const foe=target&&!game.owns(me,target);
+    // Calculate the attack preview on a copy so Back never changes the board.
+    const trial=foe?new W.Game(scn,me,JSON.parse(JSON.stringify(s)),()=>.5):null;
+    const oddsAfter=n=>{
+      const p=trial.s.prov[sel];
+      p.troops=s.prov[sel].troops+n;p.ready=s.prov[sel].ready+n;
+      return trial.forecast(sel,target,trial.maxSend(sel));
+    };
+    let n=Math.min(max,5);
+    if(foe&&W.captureChance(oddsAfter(max))>=.85){
+      n=1;while(n<max&&W.captureChance(oddsAfter(n))<.85)n=Math.min(max,n+1);
+    }
+    if(state)n=state.n;
+    const step=(delta,key,symbol)=>'<button type="button" class="navKey" data-step="'+delta+'" aria-label="'+t(key)+'">'+symbol+'</button>';
+    modal('<section class="gather"><header><h2>'+gatherLabel()+'</h2>'+gameBtn('close',W.nav.back())+'</header>'+
+      '<p>'+lang('Total army','총병력')+' · '+num(game.troops(me))+'</p>'+
+      '<h3>'+annotated(game.P[sel])+'</h3><div id="gatherPreview" aria-live="polite"></div>'+
+      '<div class="gatherSteps">'+step(-1,'removeTroops','−')+
+      '<input type="range" min="1" max="'+Math.ceil(max)+'" step="1" value="'+Math.ceil(n)+'" id="gatherRange" aria-label="'+gatherLabel()+'">'+
+      step(1,'addTroops','+')+'<button type="button" class="navKey" data-step="'+max+'">'+lang('Max','최대')+'</button>'+'</div>'+
+      gameBtn('gatherNow','','btn gold')+
+      '<p>'+lang('Each city keeps at least 1,000 guards. Officers stay in place.','각 성에 최소 1,000명의 수비대가 남습니다. 장수는 이동하지 않습니다.')+'</p>'+
+      '<table><thead><tr><th>'+lang('From','출발지')+'</th><th>'+lang('Send','이동')+'</th><th>'+lang('Left','잔류')+'</th></tr></thead><tbody></tbody></table></section>');
+    const range=$('gatherRange'),box=$('box');
+    function preview(){
+      n=Math.min(max,Number(range.value));
+      const plan=game.gatherPlan(sel,n,target);
+      range.setAttribute('aria-valuetext',num(n));
+      const report=lang('Ready to march','출전 가능')+' · '+num(ready)+' → <b>'+num(Math.max(0,Math.min(s.prov[sel].ready+n,s.prov[sel].troops+n-1)))+'</b>';
+      $('gatherPreview').innerHTML=report+(foe?'<br>'+t('base')+' · '+annotated(game.P[target])+' · '+campaign.chance(oddsAfter(n)):'');
+      box.querySelector('[data-act=gatherNow]').textContent=lang('Gather '+num(n)+' troops',num(n)+' 집결');
+      box.querySelector('tbody').innerHTML=plan.orders.map(o=>'<tr><td>'+annotated(game.P[o.from])+
+        (o.front?'<small>'+lang('Border','접경지')+'</small>':'')+'</td><td>'+num(o.n)+'</td><td>'+num(o.left)+'</td></tr>').join('');
+      for(const b of box.querySelectorAll('[data-step]'))b.disabled=+b.dataset.step<0?n===1:n===max;
+    }
+    for(const b of box.querySelectorAll('[data-step]'))b.onclick=()=>{range.value=Math.ceil(n)+Math.ceil(Number(b.dataset.step));preview();};
+    range.oninput=preview;
+    box.readSheet=()=>({n});
+    preview();
+  }
+  function troopPicker(){
+    if(!sel||!target)return;
+    const p=game.s.prov[sel],max=game.maxSend(sel);
+    const amounts=Array.from({length:Math.ceil(max)},(_,i)=>'<button class="btn" data-act="troopSet" data-v="'+(i+1)+'" aria-pressed="'+(i+1===Math.ceil(sendN))+'">'+num(Math.min(max,i+1))+'</button>').join('');
+    const why=p.ready<p.troops-1?t('waitSeason',num(p.ready)):t('stayGuard');
+    modal('<div class="troopPicker"><header><h2>'+t('troopTitle')+'</h2><button class="btn" data-act="close">'+t('cancel')+'</button></header>'+
+      '<div>'+annotated(game.P[sel])+' → '+annotated(game.P[target])+'</div><p>'+t('canSend',num(max),num(p.troops))+' '+why+'</p>'+
+      (gatherButton()||(campaign&&!lessonMode?'<p>'+lang('Total army','총병력')+' · '+num(game.troops(game.s.player))+'<br>'+
+        lang('No reinforcements are ready along friendly roads. Recruit here or wait until next season.','아군 도로를 통해 모을 수 있는 병력이 없습니다. 이곳에서 징병하거나 다음 계절까지 기다리세요.')+'</p>':''))+
+      '<div class="troopList">'+amounts+'</div></div>');
+    $('box').querySelector('.troopList [aria-pressed=true]')?.focus({preventScroll:true});
+  }
+  function orderInfo() {
+    const s=game.s, defender=s.prov[target], foe=defender.owner!==s.player, max=game.maxSend(sel);
+    const plan=game.planBonus(sel,target), p=game.P[target], f=game.F[defender.owner];
+    const cap=s.fac[f.id].capital===target;
+    sendN=Math.max(1,Math.min(sendN,max));
+    const force=(fac,name,label,value)=>'<div class="force">'+(campaign&&foe?
+      '<div class="officerFace" id="'+label+'Face"></div>':W.insignia(fac))+
+      '<span><small>'+nm(fac)+' · '+t(label)+'</small><b>'+annotated(name)+'</b>'+
+      (campaign&&foe?'<span class="fieldName" id="'+label+'Name"></span>':'')+'</span>'+value+'</div>';
+    return '<div class="routeHead"><div class="eyebrow">'+icon(foe?'attack':'arrow')+t(foe?'attack':'march')+
+      '</div><h3>'+annotated(p)+'</h3><small>'+esc(W.tx(game.terrain[p.terrain||'plain'].name))+
+      (cap?t('capital'):'')+' · '+t('defence',(game.defMult(target)*game.rules.homeGround).toFixed(2))+'</small></div>'+
+      '<div class="forces">'+force(game.F[s.player],game.P[sel],'fieldArmy',campaign?'<button class="pickCommit" data-act="troopPicker" aria-haspopup="dialog"><strong id="commit"></strong></button>':'<strong id="commit"></strong>')+
+      force(f,p,'homeGuard','<strong>'+num(defender.troops)+'</strong>')+'</div>'+
+      troopControls(max)+
+      (foe?'<div class="forecast"><div class="territories"><strong id="odds"></strong><b id="ratio"></b></div>'+
+        '<div class="meter"><i id="balance"></i></div>'+
+        (plan.a>1?'<small>'+t(game.plan())+' +25%</small>':'')+'</div>':'')+
+      (foe&&campaign&&!lessonMode?W.riverOption(game,sel,target):'')+
+      (foe&&campaign?
+      '<div class="choices"><button class="btn gold" data-act="go">'+t('mapHit')+'</button>'+
+      '<button class="btn fieldLead" data-act="lead">'+icon('attack')+t('fieldHit')+'</button></div>'+
+      '<button class="rewardInfo" data-act="fieldRules">'+t('fieldBonus')+' <i>?</i></button>':
+      '<div class="row deploy"><button class="btn '+(foe?'red':'gold')+'" data-act="go">'+icon(foe?'attack':'arrow')+t(foe?'toBattle':'march')+
+        '</button></div>')+
+      '<aside id="scoutLine" aria-live="polite"></aside>'+
+      '<p id="leads" class="hint"></p><small>'+t('income',p.income)+'</small>'+
+      game.gensAt(target).map(g=>genLine(g)).join('');
+  }
+  function battleReport(ev){
+    const win=ev.kind==='win', L=W.local, city=annotated(game.P[ev.to]), back=annotated(game.P[ev.from]);
+    const total=ev.n-ev.aLoss;
+    const head=win?L('You took ','점령 성공 · ','攻下','占領 · ')+city:city+L(' held out',' 방어 성공','守住了','は陥落せず');
+    const troops=win?L(num(total)+' troops now guard '+city+'.',city+' 주둔 병력 '+num(total),'駐軍 '+num(total),'守備兵 '+num(total)):
+      total?L(num(total)+' retreated to '+back+'.',back+' 퇴각 병력 '+num(total),'撤回'+back+'的部隊 '+num(total),back+'へ撤退 '+num(total)):
+      L('No troops returned to ','복귀 병력 없음 · ','沒有部隊返回','帰還兵なし · ')+back;
+    const bonus=(ev.reward||0)+ev.goalsGold;
+    const reward=bonus?'<div class="spoils">+'+bonus+L(' gold',' 금',' 金',' 金')+' · '+
+      [ev.reward?L('Field','야전','野戰','野戦')+' +'+ev.reward:'',ev.goalsGold?L('Goal','목표','目標','目標')+' +'+ev.goalsGold:''].filter(Boolean).join(' / ')+'</div>':'';
+    const options=game.owned(game.s.player).filter(id=>game.maxSend(id)>0&&game.adj[id].some(n=>!game.pact(game.s.player,game.s.prov[n].owner))).sort((a,b)=>game.maxSend(b)-game.maxSend(a));
+    const next=game.secured()?null:options[0];
+    const action=next?'<button class="btn gold" data-act="nextReady" data-v="'+next+'">'+L('Orders at ','명령 · ','下令 · ','命令 · ')+annotated(game.P[next])+'</button>':
+      '<button class="btn gold" data-act="end">'+t('end')+'</button>';
+    const advice=game.secured()?W.securedRule():next?L(num(game.maxSend(next))+' ready at '+annotated(game.P[next])+'.',annotated(game.P[next])+' 출전 가능 '+num(game.maxSend(next)),annotated(game.P[next])+' 可出征 '+num(game.maxSend(next)),annotated(game.P[next])+' 出陣可能 '+num(game.maxSend(next))):
+      L('End the turn to ready your troops.','턴을 종료하면 병력이 준비됩니다.','結束回合即可整軍。','ターンを終えて兵を整えよう。');
+    return '<section class="battleReport" role="status"><div class="cityCard" style="--ink:'+game.F[win?ev.att:ev.def].color+'">'+
+      portraitLink(campaign.leader(game,ev.city),game.F[game.s.player])+'<div><h3>'+head+'</h3><div class="meta">'+troops+'</div></div></div>'+
+      '<div class="losses"><span>'+L('Your losses','아군 손실','我軍損失','自軍の損失')+'<b>'+num(ev.aLoss)+'</b></span><span>'+L('Enemy losses','적군 손실','敵軍損失','敵軍の損失')+'<b>'+num(ev.dLoss)+'</b></span></div>'+
+      reward+gameBtn('recapStage',lang('Battle review','전투 분석'),'btn reviewLink')+missionLine()+'<p>'+advice+'</p><div class="reportActions">'+action+
+      '<button class="btn" data-act="review">'+L('View city','도시 보기','查看城池','都市を見る')+'</button></div></section>';
+  }
+  function clearReport(){
+    if(game?.s.debrief){delete game.s.debrief;save();}
+  }
+  function orders() {
+    const s = game.s, me = s.player, F = s.fac[me];
+    const tools=gatherButton()+(boardOnly?'':gameBtn(target?'cancel':'overview',W.nav.back(),'navKey navBack'));
+    let h=tools?'<div class="provinceTools">'+tools+'</div>':'';
+    if (target) return h + orderInfo();
+    if(campaign&&s.debrief?.city===sel)return h+battleReport(s.debrief);
+    h += campaign?cityCard()+'<div class="missionRow">'+missionLine()+'</div>':provInfo(sel, true);
+    if (s.prov[sel].owner === me) {
+      if(campaign&&!lessonMode&&game.s.acts?.at(-1)?.turn!==s.turn)h+=advisory();
+      const m = game.recruitMax(me), c = game.rules.recruitCost;
+      if(campaign&&!lessonMode)h+=gameBtn('guardCity',game.fed(sel)?lang('Reinforce · Grain delivered','지원 · 군량 도착'):lang('Defend · Grain & troops','수비 · 군량과 지원군'),'btn cityWatch');
+      h += routes() + '<div class="row raise"><button class="btn" data-act="rec" data-v="1"' + (m < 1 ? ' disabled' : '') + '>' + t('raise1', c) + '</button>' +
+        '<button class="btn" data-act="rec" data-v="5"' + (m < 5 ? ' disabled' : '') + '>' + t('raise5', c*5) + '</button></div>' +
+        '<p class="hint">' + t(game.maxSend(sel)?'train':campaign&&s.prov[sel].troops===1?'stayGuard':'hintSpent') + (m < 1 ? t(F.gold < c ? 'noGold' : 'noFood') : '') + '</p>';
+    } else if (!game.secured()&&game.F[s.prov[sel].owner].neutral && game.touches(me, sel)) {
+      const c = game.tributeCost(me, sel);
+      h += '<button class="btn" data-act="tribute" data-v="' + sel + '"' + (F.gold < c ? ' disabled' : '') + '>' + t('tributeBtn', c) + '</button>';
+    }
+    return h + game.gensAt(sel).map(g => genLine(g)).join('');
+  }
+  function refresh(paint=true) {
+    if (!game) return;
+    legend();
+    const s = game.s, me = s.player, F = s.fac[me];
+    $('tSide').querySelector('i,.factionMark').outerHTML=W.factionMark(game.F[me]);
+    $('tMe').textContent = me==='lord'?lang('You','나'):W.kingdomName(game.F[me].name,true); $('tSide').style.setProperty('--c', game.F[me].color); $('tSide').dataset.act = 'side'; $('tSide').dataset.v = me;
+    const years=Math.floor(s.turn/4),months=(s.turn%4)*3;
+    const elapsed=W.ui==='ko'?years+'년 '+months+'개월':years+'y '+months+'mo';
+    const timeLabel=W.ui==='ko'?elapsed+' 경과':years+' year'+(years===1?'':'s')+' and '+months+' months elapsed';
+    $('tDate').innerHTML='<span>'+esc(game.date())+'</span><small id="elapsed" aria-label="'+timeLabel+'">'+'+'+elapsed+'<span>'+(W.ui==='ko'?' 경과':' elapsed')+'</span></small>';
+    $('tSide').title=timeLabel;
+    $('tGold').textContent = F.gold; $('tInc').textContent = t('perSeason', game.income(me)); $('tArmy').textContent = W.shortArmy(game.troops(me)); $('tArmy').title=num(game.troops(me)); $('tCap').textContent = '/ ' + W.shortArmy(game.supply(me));
+    if (lastGold !== null && lastGold !== F.gold) { const g = $('tGold'); g.classList.remove('bump'); void g.offsetWidth; g.classList.add('bump'); } lastGold = F.gold;
+    $('endBtn').disabled = !!s.over;
+    $('endBtn').title=game.date()+' → '+game.date(s.turn+1)+' · '+seasonEnd();
+    let h = '';
+    if (s.over) h = '<h3>' + t(s.over.won ? 'victory' : 'defeat') + ' · ' + t('scoreT', game.score()) + ' · ' + rank() + '</h3><div class="meta">' + esc(game.text(s.over.m)) + (scn.history ? '<br><small>' + fill(scn.history) + '</small>' : '') + '</div><div class="row"><button class="btn gold" data-act="again">' + t('again') + '</button><button class="btn plain" data-act="home">' + t('wars') + '</button></div>';
+    else if (pendCard >= 0) {
+      const c = s.hand[pendCard];
+      h = '<h3>' + t('c_' + c) + '</h3><p class="hint">' + t('pickTarget', t('d_' + c)) + '</p><button class="btn plain" data-act="cardno">' + t('cancel') + '</button>';
+    } else h = sel ? orders() : fieldReports();
+    $('panel').classList.toggle('marchOrders',!!target&&!s.over);
+    $('panel').scrollTop = 0;
+    $('panel').innerHTML = h;W.markNames($('panel'));
+    if (target && !s.over && $('slider')) {
+      const sl=$('slider');
+      sl.oninput=()=>setTroops(+sl.value);
+      sl.onchange=()=>{if(+sl.value!==sendN)setTroops(+sl.value);};
+      odds();
+    }
+    if(paint)draw();
+  }
+  function odds() {
+    if($('scoutLine')){
+      $('scoutLine').innerHTML='<strong>'+lang('Scout report','정찰 보고')+'</strong> '+scoutLine();
+    }
+    $('left').textContent = t('remaining',num(game.s.prov[sel].troops-sendN));
+    const gs = game.gensAt(sel,game.s.player);
+    $('leads').innerHTML = !gs.length ? '' : sendN*2 >= game.s.prov[sel].troops ?
+      t('leaders') + ' · ' + gs.map(annotated).join(', ') : t('stay',num(Math.ceil(game.s.prov[sel].troops/2)));
+    W.markNames($('leads'));
+    $('commit').textContent=num(sendN);
+    if(campaign){
+      const max=game.maxSend(sel),sl=$('slider');
+      sl.disabled=max<=1;sl.setAttribute('aria-valuetext',num(sendN));
+      sl.style.setProperty('--fraction',((Math.ceil(sendN)-1)/Math.max(1,Math.ceil(max)-1))*100+'%');
+      $('panel').querySelector('.pickCommit').setAttribute('aria-label',t('troopTitle')+' · '+num(sendN));
+      for(const step of $('panel').querySelectorAll('.troopStep'))step.disabled=step.dataset.v==='1'?sendN>=max:sendN<=1;
+    }
+    $('sendN').textContent = num(sendN); const o = $('odds'); if (!o) return;
+    const r = game.forecast(sel, target, sendN), w = oddsWord(r);
+    if(campaign){
+      for(const [id,city,n] of [['fieldArmy',sel,sendN],['homeGuard',target,null]]){
+        const g=campaign.leader(game,city,n);
+        const el=$(id+'Face');
+        el.innerHTML=portraitLink(g,game.F[game.s.prov[city].owner]);
+        const title=el.title=g?W.nm(g):t('captain');
+        $(id+'Name').textContent=title; W.markNames($(id+'Name'));
+        el.setAttribute('aria-label',el.title);
+      }
+    }
+    $('ratio').textContent = campaign?t('base')+' '+campaign.chance(r)+'  →  '+t('onVictory')+' '+campaign.chance(r*W.fieldBoost):t('boost') + ' ×' + r.toFixed(2);
+    $('balance').style.width = 100*r/(1+r) + '%'; o.textContent = t(w[0]); o.style.color = w[1];
+    if(campaign){
+      o.textContent=t('chance');o.style.color='#ededeb';
+      $('balance').style.width=100*W.captureChance(r)+'%';
+      $('balance').parentElement.style.setProperty('--winChance',100*W.captureChance(r*W.fieldBoost)+'%');
+      const alert=W.captureChance(r*W.fieldBoost)===0;
+      const row=$('panel').querySelector('.rewardInfo');
+      row.firstChild.textContent=t(alert?'noChance':'fieldBonus')+' ';
+      row.classList.toggle('alert',alert);
+    }
+  }
+  let toastT = 0;
+  function toast(x) { const e = $('toast'); e.textContent = x; W.markNames(e); e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), campaign?3600:2800); }
+  // Keep the route, not a copy of the campaign. Redraw each parent with the
+  // current language and data, then restore its focus and scroll position.
+  let sheetPath=[],drawingSheet=false;
+  function rememberSheet(){
+    const page=sheetPath.at(-1);
+    if(!page)return;
+    page.scroll=$('box').scrollTop;
+    page.focus=document.activeElement?.dataset.act;
+    page.open=[...$('box').querySelectorAll('details')].map(el=>el.open);
+    page.state=$('box').readSheet?.();
+  }
+  function drawSheet(){
+    const page=sheetPath.at(-1);
+    drawingSheet=true;
+    try{page.draw(page.state);}finally{drawingSheet=false;}
+    $('box').querySelectorAll('details').forEach((el,i)=>{el.open=!!page.open?.[i];});
+    $('box').scrollTop=page.scroll||0;
+    if(page.focus)$('box').querySelector('[data-act="'+page.focus+'"]')?.focus({preventScroll:true});
+  }
+  function redrawSheet(){rememberSheet();drawSheet();}
+  function visit(draw){
+    if(!$('modal').classList.contains('on'))sheetPath=[];
+    rememberSheet();
+    const opener=document.activeElement;
+    sheetPath.push({draw,opener});
+    drawSheet();
+  }
+  function route(a,v){
+    const pages={
+      menu:()=>menu(),settings:()=>menu('settings'),explore:()=>menu('explore'),
+      quick:quickGuide,primer,officers:state=>officers(v,state),help:()=>help(v||zhWar),scout,offers,
+      advisors:()=>modal('<h2>'+lang('Council','군사 회의')+' · '+game.date()+'</h2>'+gameBtn('close',W.nav.back())+advisory()),
+      brief:()=>brief(false),who,goals,cards,log:()=>chronicle(game.s.log.slice(-60)),
+      side:()=>modal('<h2>'+nm(game.F[v])+'</h2>'+sideCard(v,true)+gameBtn('close',W.nav.back())),
+      fieldRules:()=>modal('<h2>'+t('fieldBtn')+'</h2><p>'+t('fieldInfo')+'</p>'+gameBtn('close',W.nav.back()))
+    };
+    if(!Object.hasOwn(pages,a))return false;
+    visit(pages[a]);return true;
+  }
+  function modal(html) {
+    if(!drawingSheet)sheetPath=[];
+    const box = $('box'), dialog = $('modal');
+    box.readSheet=null;
+    box.innerHTML = html;
+    const exits=box.querySelectorAll('[data-act="close"]');
+    if(exits.length){
+      const heading=box.querySelector('h2');
+      let header=heading.closest('header');
+      if(!header){
+        header=document.createElement('header');heading.before(header);header.append(heading);
+      }
+      header.classList.add('sheetHead');
+      if(box.querySelector('.menuSheet,.practiceMenu'))heading.insertAdjacentHTML('beforeend',W.nav.version());
+      for(const button of exits)button.remove();
+      header.insertAdjacentHTML('beforeend',(sheetPath.length&&!box.querySelector('.menuSheet.menu')&&!lessonMode?W.nav.menu():'')+gameBtn('close',W.nav.back(),'navKey navBack'));
+    }
+    if(!exits.length&&dialog.dataset.lock){
+      // A turn decision must stay pending when the player changes the script.
+      box.insertAdjacentHTML('afterbegin','<div class="decisionNav">'+W.nav.menu()+gameBtn('leaveDecision',W.nav.back(),'navKey navBack')+'</div>');
+    }
+    W.markNames(box); dialog.classList.add('on');
+    const title = box.querySelector('h2'); if (title) title.id = 'dialogTitle';
+    box.scrollTop = 0;
+    box.focus({preventScroll:true});
+  }
+  function help(id) {
+    const g = game || new W.Game(W.scenarios[id], null);
+    modal('<h2>' + t('how') + '</h2><ul><li>' + ((game?g.s.path?.grand:grandChoice())?W.grandRule():t('h1', Math.ceil(g.ids.length * g.rules.winShare), g.ids.length)) + '</li><li>' + t('h2') + '</li><li>' + t('h3') + '</li><li>' + t('h4') + '</li><li>' + t('h5') + '</li><li>' + t('h8') + '</li><li>' + t('howLive') + '</li><li>' + t('h10') + '</li><li>' + t('h6') + '</li><li>' + t('h9') + '</li><li>' + t('h7') + '</li></ul><button class="btn gold" data-act="close">' + t('ok') + '</button>');
+  }
+  // This introduction always describes the historical founders. A later start
+  // can have different rulers and a saved campaign may have changed owners.
+  const primerTitle=()=>W.ui==='ko'?'삼국 시대란?':'What were the Three Kingdoms?';
+  function primerButton(){
+    return '<button class="primerLink" data-act="primer">'+primerTitle()+'</button>';
+  }
+  const museumLabel=()=>lang('Museum','박물관');
+  const historyLabel=()=>lang('History','역사');
+  function primer(){modal(historyArticle());}
+  function historyArticle(){
+    const K=W.ui==='ko', data=W.scenarios['three-kingdoms'];
+    const rulers=[
+      ['wei','caocao','In the north, $ united rival armies. His son became the first emperor of {kingdom}.','북쪽을 통일한 $의 아들이 첫 황제가 되었어요.'],
+      ['shu','liubei','In the southwest, $ built {kingdom} behind mountain passes and vowed to carry on the Han dynasty.','서남쪽에 나라를 세운 $의 꿈은 한 왕조를 잇는 것이었어요.'],
+      ['wu','sunquan','In the southeast, $ ruled {kingdom}. His fleet guarded the great Yangtze River.','동남쪽을 다스린 $의 수군은 장강을 지켰어요.']
+    ].map(([fid,gid,en,ko])=>{
+      const f=data.factions.find(o=>o.id===fid),g=data.generals.find(o=>o.id===gid);
+      const short=K?ko:en;
+      const name=annotated(g),label=annotated(f);
+      const sentence=short.replace('$',name).replace('{kingdom}',esc(W.nm(f))).replace('the Han dynasty','the '+W.historyName('han')+' dynasty');
+      return '<div class="historyRow" style="--king:'+f.color+'">'+campaign.face(g,f)+'<div><h3>'+label+'</h3><p>'+sentence+'</p></div></div>';
+    }).join('');
+    const [intro,record,romance]=W.historyText();
+    return '<article class="historyCard"><header><h2>'+primerTitle()+'</h2>'+gameBtn('close',W.nav.back())+'</header><p>'+intro+'</p>'+rulers+
+      '<h3>'+lang('The history','역사서')+' · 三國志</h3><p>'+record+'</p><h3>'+lang('The novel','소설')+' · 三國演義</h3><p>'+romance+'</p></article>';
+  }
+  function guideLabel(){return W.ui==='ko'?'도움말':'Help';}
+  function helpKey(){return '<button type="button" class="navKey helpKey" data-act="explore" aria-haspopup="dialog">'+guideLabel()+'</button>';}
+  function menuArt(){
+    const symbols={chart:'atlas',brief:'table',advisors:'people',offers:'feather',goals:'goals',who:'hold',navy:'ship',log:'scroll',recapStage:'replay',
+      courier:'feather',instant:'attack',novel:'film',readBook:'book',explore:'help',help:'book',quick:'focus',
+      officers:'people',primer:'scroll',river:'ship',roles:'hold',settings:'settings',home:'home'};
+    for(const item of $('box').querySelectorAll('.menuContents [data-act],.menuContents a')){
+      const mark=symbols[item.dataset.act]||(item.tagName==='A'?'cards':null);
+      if(mark)item.insertAdjacentHTML('afterbegin',icon(item.getAttribute('href')==='gallery.html'?'museum':mark));
+    }
+  }
+  W.openMenu=button=>{
+    if($('modal').dataset.lock&&$('modal').classList.contains('on')){
+      W.nav.menuList(button,[
+        [lang('Story mode','이야기 모드'),()=>W.watchNovel(button)],
+        [lang('Read the novel','원작 읽기'),()=>W.readChapter()],
+        [lang('Main menu','메인 메뉴'),()=>{save();$('modal').dataset.lock='';$('modal').classList.remove('on');home();}]
+      ]);
+      return;
+    }
+    route('menu');
+  };
+  function menu(tab='menu'){
+    const main=tab==='menu',guide=tab==='explore';
+    const title=main?lang('Menu','메뉴'):guide?guideLabel():lang('Settings','설정');
+    const group=(title,items)=>items?'<section><h4>'+title+'</h4><div class="menuItems">'+items+'</div></section>':'';
+    const link=(href,label)=>'<a class="btn" href="'+href+'">'+label+'</a>';
+    const instant=()=>gameBtn('instant',lang('Mini-games','미니 게임'));
+    let page;
+    if(main){
+      const play=group(lang('Play','플레이'),(W.fullGame?instant():'')+
+        (!game?(W.fullGame?gameBtn('quick',W.watchTurn()):riverButton()):!game.s.over?gameBtn('courier',lang('Red Hare courier','적토마 급보')):''));
+      const read=group(lang('Story & book','이야기와 책'),storyButton()+readButton()+gameBtn('officers',t('officers'))+
+        link('gallery.html#opera',lang('Opera art','경극 그림')));
+      const campaignLinks=game?group(lang('Campaign','캠페인'),
+        gameBtn('chart',$('game').classList.contains('charted')?lang('Orders','명령'):lang('Full map','전체 지도'))+gameBtn('brief',lang('Briefing','작전 개요'))+gameBtn('goals',lang('Goals','목표'))+
+        (!game.s.over&&!lessonMode?gameBtn('advisors',lang('Advice','조언'))+gameBtn('offers',lang('Negotiations','협상')):'')+
+        gameBtn('who',t('who'))+gameBtn('navy',lang('River fleet','수군'))):'';
+      const records=game?group(lang('Records','기록'),gameBtn('log',lang('Turn history','진행 기록'))+
+        (game.s.acts?.length?gameBtn('recapStage',lang('Recent orders','최근 명령')):'')):
+        (W.fullGame?'':group(lang('Learn','배우기'),gameBtn('quick',W.watchTurn())));
+      page=campaignLinks+read+play+records+
+        '<div class="menuItems utilities">'+gameBtn('explore',guideLabel())+gameBtn('settings',lang('Settings','설정'))+
+          (game||scn?gameBtn('home',game&&!game.s.over?lang('Save & exit','저장 후 나가기'):lang('Main menu','메인 메뉴')):'')+'</div>';
+    }else if(guide){
+      const factions= (game?.scn||W.scenarios[zhWar]).factions.map(f=>'<span>'+W.factionMark(f)+'<span class="placeName">'+esc(nm(f))+'</span></span>').join('');
+      const intro='<div class="helpIntro"><h4>'+lang('City symbols','도시 기호')+'</h4><div>'+factions+'</div><p>'+
+        lang('Pick a city with your symbol, then a connected city. Tap either again to deselect it. March to an ally or attack a rival. End turn when you’re ready.',
+          '내 세력 기호가 붙은 성을 고르고 길로 연결된 성을 누르세요. 다시 누르면 선택이 해제됩니다. 아군에게 이동하거나 적을 공격하고 준비가 되면 턴을 끝내세요.')+'</p></div>';
+      page=intro+'<div class="seasonRule">'+lang('City numbers show troops in thousands. Gold numbers mark your cities. The longest bar marks the largest army. Tap a city or its number for the exact count. Each soldier on the map represents about 1,000 troops. At least 1,000 must guard the city. Resting troops count toward that guard. Both sides can see troop totals. The last slider step sends everyone available. Starting armies and battle losses vary with each campaign.',
+        '지도에서 각 성의 숫자는 천 명 단위이며 병력이 가장 많은 성은 막대가 가득 찹니다. 금색 숫자는 아군입니다. 숫자나 기호를 누르면 자세히 볼 수 있어요. 지도와 병사 그림은 반올림한 수입니다. 병사 한 명은 약 천 명입니다. 성을 누르면 정확한 병력이 표시됩니다. 수비에 최소 천 명을 남겨야 하며 쉬는 병력도 포함됩니다. 양측이 서로의 총병력을 볼 수 있습니다. 슬라이더를 끝까지 밀면 출전 가능 병력을 모두 보냅니다. 시작 병력과 전투 피해는 매번 달라집니다.')+'</div><div class="seasonRule">'+seasonRule()+' '+seasonEnd()+'</div>'+group(lang('How to play','게임 방법'),gameBtn('quick',lessonMode?lang('Quick rules','기본 규칙'):lang('Campaign tutorial','캠페인 튜토리얼'))+
+        gameBtn('help',lang('Campaign rules','캠페인 규칙'),'btn','data-v="'+zhWar+'"')+
+        gameBtn('officers',t('officers'))+gameBtn('primer',lang('Historical background','시대 배경'))+
+        (!lessonMode&&W.fullGame?instant():''))+
+        (W.fullGame?group(lang('Stories & battles','이야기와 전투'),
+          link('?scene=battles#tales',lang('Interactive tales','선택 이야기'))+gameBtn('roles',lang('Play at Changban','장판교 역할 선택'))+
+          link('?scene=battles',lang('Hidden Tiger','숨은 호랑이'))+
+          (location.protocol!=='file:'?link('gallery.html#films',lang('Films','영상')):'')+readButton()):'');
+    }else{
+      page=group(lang('Language & sound','언어와 소리'),W.nav.language()+soundBtn());
+    }
+    if(main)page='<div class="menuItems">'+W.screenButton(true)+'</div><div class="menuItems menuPreferences">'+W.nav.names(true)+W.nav.language()+'</div>'+
+      '<div class="menuItems collections">'+link('gallery.html',museumLabel())+gameBtn('primer',historyLabel())+'</div>'+page;
+    modal('<h2>'+title+'</h2>'+gameBtn('close',W.nav.back())+'<section class="menuSheet '+tab+'"><div class="menuContents">'+page+'</div></section>');
+    menuArt();
+  }
+  function campaignProgress(){
+    const count=game.owned(game.s.player).length;
+    return '<div class="seasonProgress"><b>'+lang('Year ','')+(Math.floor(game.s.turn/4)+1)+lang(' · ','년 차 · ')+game.date()+'</b><b>'+count+' / '+game.ids.length+'</b></div>'+
+      '<div class="meter"><i style="width:'+100*count/game.ids.length+'%"></i></div>';
+  }
+  function chronicle(list, title) {
+    const rows = list.slice().reverse().map(e => '<li>'+W.factionMark(game.F[e.f]) + (title ? '' : '<small>' + game.date(e.t) + ':</small> ') + (e.kind === 'event' ? '<b style="color:#ffe9a8">' + esc(game.text(e.m)) + '</b>' : esc(game.text(e.m))) + '</li>').join('');
+    modal('<h2>' + (title || t('chronicle')) + '</h2>' + (title&&!game.plans().length?advisory():'')+(game.s.path?.grand?campaignProgress()+
+      (title&&game.s.turn%4===0?'<p>'+lang('A year has passed. Resume here next time or plan the new year.','한 해를 마쳤습니다. 다음에 이어 하거나 새해를 준비하세요.')+'</p>'+gameBtn('home',lang('Save & exit','저장 후 나가기')):''):'')+(rows ? '<ul style="list-style:none;padding-left:0">' + rows + '</ul>' : '<p>' + t('quiet') + '</p>') + '<button class="btn gold" data-act="close">' + t('ok') + '</button>');
+  }
+  function rank() { const p = game.score(); return t(p >= 450 ? 'rank4' : p >= 300 ? 'rank3' : p >= 180 ? 'rank2' : p >= 90 ? 'rank1' : 'rank0'); }
+  function goals() {
+    modal('<h2>' + t('goalsT') + ' · ' + t('scoreT', game.score()) + '</h2>' + (game.s.path?.grand?'<p>'+W.grandRule()+'</p>'+campaignProgress():'') + game.s.goals.map(x => { const d = game.goalDef(x.id); return '<div class="side" style="--c:' + (x.done ? 'var(--jade)' : x.lost ? 'var(--line)' : 'var(--lamp)') + ';opacity:' + (x.lost ? .55 : 1) + '"><b style="font-size:15px">' + fill(d.text) + '</b><br><small>' + t('reward', d.reward) + (x.done ? ' · ' + t('gDone') : x.lost ? ' · ' + t('gLost') : '') + '</small></div>'; }).join('') +
+      '<p><small>' + rank() + '</small></p><button class="btn gold" data-act="close">' + t('ok') + '</button>');
+  }
+  function cards() {
+    const h = game.s.hand;
+    modal('<h2>' + t('cardsT') + '</h2>' + (h.length ? h.map((c, i) => '<div class="card2"><div><b>' + t('c_' + c) + '</b><br><small>' + t('d_' + c) + '</small></div><button class="btn gold" data-act="card" data-v="' + i + '">' + t('useCard') + '</button></div>').join('') : '<p>' + t('noCards') + '</p>') +
+      '<button class="btn plain" data-act="close">' + t('ok') + '</button>');
+  }
+  function battle(b, then, campaign=game) {
+    W.play('battle'); busy = false;
+    if(b.campaignField)document.body.classList.add('episode','onField');
+    if (m3) m3.stop();
+    fight = new W.Combat(campaign, b, then, html => {
+      $('box').classList.add('combat');
+      $('box').innerHTML = html;
+      $('box').querySelector('h2').id = 'dialogTitle';
+      $('modal').classList.add('on');
+      $('box').focus({preventScroll:true});
+    }, soundBtn);
+  }
+  /* after the other sides have moved: history's choices first, then offers, then the news of the season */
+  function flow() {
+    if (!game) return; const s = game.s; $('modal').dataset.lock = '';
+    if (s.over) { $('modal').classList.remove('on'); return refresh(); }
+    if (s.pending.length) {
+      const e = game.EV[s.pending[0]]; $('modal').dataset.lock = '1';
+      return modal('<h2>' + esc(game.date()) + ' · ' + fill(e.title) + '</h2>' + (e.text ? '<p>' + fill(e.text) + '</p>' : '') + e.options.map((o, k) =>
+        '<p><button class="btn ' + (k ? '' : 'gold') + '" style="width:100%;text-align:left" data-act="opt" data-v="' + k + '">' + fill(o.label) + (k === (e.ai || 0) ? ' <small>(' + t('asHistory') + ')</small>' : '') + '</button></p>').join(''));
+    }
+    if (s.offers.length) {
+      const o = s.offers[0]; $('modal').dataset.lock = '1';
+      return modal('<h2>' + t('offerT', nm(game.F[o.from])) + '</h2><p>' + t('offerP', nm(game.F[o.from]), nm(game.F[o.against]), game.rules.pactTurns) + '</p><div class="row"><button class="btn gold" data-act="offer" data-v="y">' + t('accept') + '</button><button class="btn plain" data-act="offer" data-v="n">' + t('decline') + '</button></div>');
+    }
+    const me = 'f:' + s.player, news = s.log.slice(s.log.indexOf(newsFrom)+1).filter(x => x.kind !== 'battle' || x.m.indexOf(me) >= 0); newsFrom = s.log.at(-1);
+    refresh();
+    if ((news.length||game.s.path?.grand&&s.turn%4===0) && newsTitle){const title=newsTitle;$('modal').classList.remove('on');visit(()=>chronicle(news,title));}
+    else if (game.plans().length) council(); else { $('modal').classList.remove('on'); if (newsTitle) toast(t('yourMove', game.date())); }
+    newsTitle = '';
+  }
+
+  // The lesson borrows only the renderer. Keep the live Game object (including any
+  // pending order) untouched. No demo actions go through the saving click handler.
+  let lessonMode=null;
+  function beginLesson(fromHome=false){
+    if(lessonMode||!campaign||!game||busy||fight||$('modal').dataset.lock)return;
+    if(!fromHome)rememberSheet();
+    const priorPath=sheetPath;sheetPath=[];
+    const keep={game,sel,target,sendN,pendCard,lastGold,view:{...view},scroll:$('panel').scrollTop,
+      hide:W.hideMapLabels,charted:$('game').classList.contains('charted'),focus:document.activeElement,
+      w:innerWidth,h:innerHeight,cam:is3d()?[m3.tx,m3.tz,m3.d]:null};
+    const board=$('game'),panel=$('panel'),host=document.createElement('section');
+    // Only the sample orders are read-only. Keep Menu and full screen usable.
+    const lock=on=>{for(const id of ['tSide','endBtn','wrap'])$(id).inert=on;};
+    $('modal').classList.remove('on');
+    host.id='lesson';host.setAttribute('aria-label',W.watchTurn());board.append(host);
+    board.classList.remove('charted');board.classList.add('teaching');lock(true);
+    W.hideMapLabels=false;pendCard=-1;pts.clear();
+    const lesson=W.firstTurn(W.scenarios[zhWar]);
+    const trail=document.createElement('div');trail.id='lessonPath';board.append(trail);
+    function stopMarch(){
+      if(flash){cancelAnimationFrame(flash.frame);flash=null;}
+      if(is3d()){
+        m3.finish();m3.ownOv=null;m3.floats=[];m3.shake=0;
+      }
+    }
+    function position(center=false){
+      if(!lessonMode)return;
+      resize(false);
+      const [a,b]=lessonMode.camera;
+      const x=sel,y=target;
+      sel=a;target=a===b?null:b;
+      focusRoute(false);sel=x;target=y;draw();
+      if(lessonMode.guide){
+        const point=id=>is3d()?m3.cityScreen(id):[view.x+view.k*game.P[id].x,view.y+view.k*game.P[id].y];
+        W.lessonRoad(trail,point(a),point(b),game.P[a],game.P[b],cw,ch);
+      }else trail.replaceChildren();
+      const lit=panel.querySelector('.demoLit');
+      if(center&&lit)panel.scrollTop=Math.max(0,panel.scrollTop+lit.getBoundingClientRect().top-panel.getBoundingClientRect().top-(panel.clientHeight-lit.offsetHeight)/2);
+    }
+    function present(f){
+      stopMarch();
+      lessonMode.camera=f.camera;lessonMode.guide=f.guide;W.hideMapLabels=!!f.guide;
+
+      $('endBtn').classList.remove('demoLit');
+      W.game=game=f.g;sel=f.city;target=f.to;sendN=f.n;
+      refresh(false);
+      const marker=document.querySelector('#game '+f.highlight);
+      if(marker)marker.classList.add('demoLit');
+      $('endBtn').inert=marker!==$('endBtn');
+      for(const el of panel.querySelectorAll('button,a,input,select')){
+        if(f.guide&&el.dataset.act==='route'&&el.dataset.v===f.guide[1])el.classList.add('practiceTarget');
+        else if(el.dataset.act!=='officers'){
+          el.setAttribute('aria-disabled','true');el.tabIndex=-1;
+          if(el.matches('input,select'))el.disabled=true;
+        }
+      }
+      position(true);
+      if(f.event)showMarch(f.event);
+    }
+    // The orders remain a native scroll container, even when issuing orders
+    // is disabled. Never re-center a step while someone is reading it.
+    const browse=new AbortController();
+    const hold=()=>lessonMode?.action('read');
+    for(const k of ['pointerdown','wheel','keydown'])panel.addEventListener(k,hold,{passive:true,signal:browse.signal});
+    function returnToGuide(){
+      if(!priorPath.length)return;
+      sheetPath=priorPath;drawSheet();
+    }
+    board.holdPicker=()=>{
+      if(lessonMode.menu)return;
+      lessonMode.action('menu');return ()=>lessonMode?.action('dismiss');
+    };
+    function leave(){
+      delete board.holdPicker;
+      browse.abort();
+      stopMarch();lessonMode=null;board.inert=false;$('modal').classList.remove('on');lock(false);host.remove();trail.remove();board.classList.remove('teaching');
+      $('endBtn').classList.remove('demoLit');
+      board.classList.toggle('charted',keep.charted);
+      W.game=game=keep.game;sel=keep.sel;target=keep.target;sendN=keep.sendN;
+      pendCard=keep.pendCard;lastGold=keep.lastGold;view=keep.view;W.hideMapLabels=keep.hide;
+      if(fromHome){panel.replaceChildren();home();return returnToGuide();}
+      resize(false);refresh(false);
+      if(keep.cam)m3.focus(...keep.cam);
+      if(keep.w!==innerWidth||keep.h!==innerHeight){
+        if(keep.charted)chartView();else if(sel)focusRoute();
+      }
+      draw();panel.scrollTop=keep.scroll;
+      if(keep.focus?.isConnected&&keep.focus.closest('#game'))keep.focus.focus({preventScroll:true});
+      else $('menuBtn').focus({preventScroll:true});
+      returnToGuide();
+    }
+    function lessonMenu(){
+      const title=lang('Tutorial','튜토리얼')+' · '+host.dataset.step+' / '+lesson.count;
+      modal('<h2>'+title+'</h2><p>'+esc(host.querySelector('.lessonHead b').textContent)+'</p>'+
+        '<div class="practiceMenu">'+W.screenButton(true)+W.nav.names()+gameBtn('explore',guideLabel())+
+        gameBtn('lessonRestart',lang('Restart tutorial','처음부터 다시 보기'))+
+        gameBtn('lessonLeave',fromHome?lang('Main menu','메인 메뉴'):lang('Return to campaign','캠페인으로 돌아가기'))+
+        gameBtn('close',W.nav.back())+'</div>');
+    }
+    function menuAction(a,v,b){
+      if(['menu','scout','officers','explore','primer','quick','help'].includes(a)){
+        if(!lessonMode.menu){lessonMode.menu=true;lessonMode.action('menu');}
+        board.inert=true;
+        if(a==='menu')visit(lessonMenu);else route(a,v);
+        return;
+      }
+      if(a==='readBook'&&lessonMode.menu)return W.readChapter();
+      if((a==='novel'||a==='roles')&&lessonMode.menu)return W.watchNovel?.(b,a==='roles'?'changban-play':null);
+      if(!lessonMode.menu)return;
+      if(a==='lessonLeave'||a==='lessonTitle'){
+        priorPath.length=0;lessonMode.action('exit');
+        if(a==='lessonTitle')home();
+        return;
+      }
+      const key={close:'dismiss',lessonResume:'resume',lessonRestart:'restart'}[a];
+      if(!key)return;
+      $('modal').classList.remove('on');board.inert=false;lessonMode.menu=false;
+      lessonMode.action(key);
+      if(a==='close')$('menuBtn').focus({preventScroll:true});
+    }
+    lessonMode={position,menuAction,menu:false};
+    lessonMode.action=W.lessonControls(host,lesson,present,leave);
+  }
+
+  // Overlay the collection so Back restores the same menu, chapter or scene.
+  function showExcursion(source,href,title){
+    const resume=source.closest('dialog')?.holdPicker?.();
+    const pop=document.createElement('dialog');pop.id='excursion';
+    const legacy=href.includes('scene=')||/\/(media|gallery)\.html(?:[?#]|$)/.test(href);
+    pop.innerHTML=(legacy?'':'<header><button class="navKey navBack">'+W.nav.back()+'</button></header>')+'<iframe allowfullscreen></iframe>';
+    if(legacy)pop.classList.add('embeddedGame');
+    const frame=pop.querySelector('iframe');
+    // Standalone game views implement Back themselves. If a link leads to
+    // a reference page, provide the outer return control there instead.
+    frame.addEventListener('load',()=>{
+      const doc=frame.contentDocument;
+      if(!doc)return;
+      const inner=doc.body.classList.contains('episode')||!!doc.querySelector('.collectionNav');
+      pop.classList.toggle('embeddedGame',inner);
+      if(inner)pop.querySelector('header')?.remove();
+      else if(!pop.querySelector('header')){
+        pop.insertAdjacentHTML('afterbegin','<header><button class="navKey navBack">'+W.nav.back()+'</button></header>');
+        pop.querySelector('button').onclick=()=>pop.close();
+      }
+    });
+    frame.title=title;frame.src=href;
+    if(!legacy)pop.querySelector('button').onclick=()=>pop.close();
+    pop.onkeydown=e=>e.stopPropagation();
+    pop.onclose=()=>{
+      pop.remove();
+      const script=W.sharedScript();
+      if(script&&script!==W.lang)W.applyPreference('names',script);
+      source.focus({preventScroll:true});
+      resume?.();
+    };
+    document.body.append(pop);pop.showModal();
+  }
+  W.readingReferences=source=>[
+    [museumLabel(),()=>showExcursion(source,'gallery.html',museumLabel())],
+    [historyLabel(),()=>{
+      const resume=source.closest('dialog').holdPicker?.();
+      const d=document.createElement('dialog');
+      d.className='readingHistory';d.setAttribute('aria-label',historyLabel());
+      d.innerHTML=historyArticle();
+      const back=d.querySelector('button');
+      back.removeAttribute('data-act');back.className='navKey navBack';back.onclick=()=>d.close();
+      d.onkeydown=e=>e.stopPropagation();
+      d.onclose=()=>{d.remove();source.focus({preventScroll:true});resume?.();};
+      document.body.append(d);W.markNames(d);d.showModal();
+    }]
+  ];
+  /* ---------- buttons ---------- */
+  document.addEventListener('click', e => {
+    const link=e.target.closest('#modal.on .menuSheet a[href],#modal.on .roll a.viewStage,.battlePicker a[href]');
+    if(link&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){
+      e.preventDefault();
+      return showExcursion(link,link.href,link.textContent);
+    }
+    if(lessonMode){
+      const b=e.target.closest('[data-act]');
+      if(!lessonMode.menu&&b?.id==='endBtn'&&!b.inert){lessonMode.action('next');return;}
+      if(!lessonMode.menu&&lessonMode.guide&&(b?.dataset.act==='tryRoad'||b?.classList.contains('practiceTarget'))){
+        lessonMode.action('tryRoad');return;
+      }
+      if(b?.dataset.act==='close'||e.target===$('modal'))return dismiss();
+      if(b?.dataset.act==='scout'||b?.id==='menuBtn'||b?.matches('#top .helpKey')||b?.closest('#modal.on')||b?.matches('#panel [data-act="officers"]'))lessonMode.menuAction(b.dataset.act,b.dataset.v,b);
+      else if(b?.closest('#panel'))e.preventDefault();
+
+      return;
+    }
+    const b = e.target.closest('[data-act]'); if (!b) { if (e.target.id === 'modal' && !$('modal').dataset.lock) dismiss(); return; }
+    const a = b.dataset.act, v = b.dataset.v; if (b.tagName === 'A') e.preventDefault();
+    if (busy) { skip = true; if (m3) m3.finish(); return; }           // any button during a replay skips it
+    if (a === 'sound') {
+      W.sound = !W.sound; store.set('sound', W.sound);
+      if (W.sound) W.play('plan'); else W.silence();
+      document.querySelectorAll('.sound').forEach(x => { x.outerHTML = soundBtn(); });
+      return;
+    }
+    if(a==='leaveDecision'&&game&&!fight&&$('modal').dataset.lock){
+      save();$('modal').dataset.lock='';$('modal').classList.remove('on');home();return;
+    }
+    if (fight) {
+      if(a==='duelBack'&&fight.b.campaignField&&!fight.b.over){
+        fight.close();fight=null;
+        document.body.classList.remove('episode','onField');
+        refresh();focusRoute();$('panel').querySelector('[data-act=lead]')?.focus({preventScroll:true});return;
+      }
+      const leave=a==='onMap'&&fight.b.campaignField&&!fight.b.over;
+      if (leave||a === 'bdone' && fight.b.over) {
+        const f = fight;
+        fight = null;
+        f.close();
+        if(f.b.campaignField)document.body.classList.remove('episode','onField');
+        const ev=leave?f.game.finishField(f.b,true):f.game.conclude(f.b);
+        if(ev)f.then(ev);else refresh();
+      } else fight.act(a,v);
+      return;
+    }
+    if(a==='end'&&campaign&&game&&!game.s.turn&&!game.s.over)return visit(explainEnd);
+    if(a==='keepPlaying')return dismiss();
+    if(a==='advanceSeason'){$('modal').classList.remove('on');sheetPath=[];}
+    W.play(({ advanceSeason:'end', start:'start', resume:'start', adopt:'plan', end:'end', rec:'recruit', route:'select', go:'march', duel:'hit' })[a] || 'click');
+    if(a==='mapBack'){
+      if(!game)return;
+      if($('game').classList.contains('charted')){
+        survey(false);if(!sel)fit(false);else focusRoute();
+      }else if(pendCard!==-1)pendCard=-1;
+      else if(target)target=null;
+      else if(sel){sel=null;clearReport();}
+      else {save();home();return;}
+      refresh();return;
+    }
+    if(['overview','route','end','advanceSeason','review','nextReady','adopt','card','rec','go','lead'].includes(a))survey(false);
+    if(['overview','locate','route','end','advanceSeason','review','nextReady','adopt','card','rec','go','lead'].includes(a))clearReport();
+    if(a==='novel'||a==='roles')return W.watchNovel(b,a==='roles'?'changban-play':null);
+    if(a==='river')return W.riverBattle();
+    if(a==='adviceOrder'&&game&&!game.s.over&&!lessonMode){
+      const q=W.turnAdvice(game);if(!q)return;
+      $('modal').classList.remove('on');sheetPath=[];clearReport();pendCard=-1;
+      locate(q.to||q.city,q.to?q.city:null);
+      if(q.action==='gather')visit(gatherTroops);
+      if(q.action==='guard')$('panel').querySelector('[data-act=guardCity]')?.click();
+      return;
+    }
+    if(a==='navy'&&game&&!lessonMode)return W.fleetOrders(game,sel,target,()=>{save();refresh();},(from,to)=>{
+      sheetPath=[];$('modal').classList.remove('on');pendCard=-1;
+      clearReport();locate(to,from);
+    });
+    if(a==='instant')return W.battleMenu();
+    if(a==='recapStage'&&game)return b.classList.contains('reviewLink')?W.reviewBattle(game,game.s.debrief):W.reviewOrders(game,b);
+    if(a==='guardCity'&&game&&sel&&!target&&!game.s.over){
+      const to=sel;
+      return W.defenseCouncil(game,to,false,order=>{
+        if(!game.guardCity(to,order))return false;
+        const hero=campaign.leader(game,to)?.name.hanja;
+        game.s.acts=[...(game.s.acts||[]),{kind:'guard',hero,to,...order,turn:game.s.turn}].slice(-12);
+        save();refresh();toast(lang('Watch posted at ','수비 배치 · ')+W.nm(game.P[to]));return true;
+      });
+    }
+    if(a==='courier'&&game&&!lessonMode&&!game.s.over)return W.courier(game,()=>{save();refresh(false);});
+    if(a==='preview')return preview();
+    if(a==='readBook')return W.readChapter();
+    if(route(a,v))return;
+    if(a==='pick'){$('modal').classList.remove('on');return setup(zhWar);}
+    if(a==='tutorial')return beginLesson();
+    if(a==='review'){refresh();focusRoute();}
+    else if(a==='nextReady'){locate(v);}
+    else if (a === 'guide') help(v);
+    else if (a === 'practice') {
+      // A fresh campaign object and no calls to save, even when a save exists.
+      const example=W.scenarios[v].practice;
+      W.lang=boardScript(v);
+      const demo=new W.Game(W.scenarios[v],example.side,null,null,example.year);
+      demo.adopt(demo.F[example.side].plan);
+      // The novel's Tianshui encounter happens before Jiang Wei joins Shu.
+      // Only the throwaway practice game uses this earlier allegiance.
+      if(example.chapter===93){
+        Object.assign(demo.s.gens[demo.GI.jiangwei],{fac:'wei',at:example.to});
+        demo.s.prov[example.to].troops=3;
+      }
+      const b=demo.fight(example.from,example.to,example.chapter===93?5:demo.maxSend(example.from));
+      if(example.chapter===93){
+        b.duel.A=demo.GI.zhaoyun;b.duel.D=demo.GI.jiangwei;
+        b.story=93;b.ambush=true;
+      }
+      battle(b,()=>home(),demo);
+    }
+    else if (a === 'scn') setup(v);
+    else if (a === 'resume'&&campaign)resumeCampaign();
+    else if (a === 'resume') { setup(v); const sv = store.get('save:' + v); if (canResume(scn,sv)) start(sv.player,sv); }
+    else if (a === 'overview') { sel = target = null; refresh(); }
+    else if (a === 'adopt') { if (game.adopt(v)) {
+      save();flow();
+      if(campaign&&!game.s.turn){
+        const city=b.dataset.city||W.campaignFocus(game).home;
+        if(city){locate(city);store.set('city',city);}
+      }
+    } }
+    else if (a === 'locate' || a === 'route') locate(v, b.dataset.from);
+    else if (a === 'plus' || a === 'minus') zoom(a === 'plus' ? 1.34 : 1/1.34,cw/2,ch/2);
+    else if (a === 'home') { if(game&&!lessonMode&&!game.s.over){if(sel&&game.owns(game.s.player,sel))store.set('city',sel);save();} $('modal').classList.remove('on'); home(); }
+    else if (a === 'ui') { W.ui = v; store.set('ui', v); words(); if (game) { menu('settings'); refresh(); } else if (scn) setup(scn.id); else home(); }
+    else if (a === 'lang') { W.lang = v; chooseScript(scn.id,v);boardTitle(); if (game) { menu('settings'); refresh(); } else setup(scn.id); }
+    else if(a==='today')W.locator();
+    else if(a==='findLand')findLand(v);
+    else if (a === 'labels') { W.hideMapLabels=!W.hideMapLabels; draw(); if(is3d())m3.draw(); legend(); }
+    else if (a === 'chart') {
+      $('modal').classList.remove('on');sheetPath=[];
+      const expand=!$('game').classList.contains('charted');survey(expand);
+      if(expand)chartView();else if(!sel)fit(false);else focusRoute();refresh();
+    }
+    else if (a === 'focus') {survey(false);focusRoute();refresh();}
+    else if(a==='pace'){store.set('pace',v);campaignOptions(scn,startId);}
+    else if (a === 'year') { startId = v; store.set('start:' + scn.id, v); setup(scn.id); }
+    else if (a === 'start' || a === 'replace') {
+      const sv = store.get('save:' + scn.id);
+      if (a === 'start' && canResume(scn,sv)) return visit(()=>confirmCampaign(v, sv,b.dataset.city));
+      if(campaign)store.del('city');start(v,null,b.dataset.city); save();
+    }
+    else if(a==='continue'&&campaign)resumeCampaign();
+    else if (a === 'continue') { const sv = store.get('save:' + scn.id); start(sv.player, sv); }
+    else if (a === 'again') { $('modal').classList.remove('on'); setup(scn.id); }
+    else if (a === 'close') dismiss();
+    else if(a==='goCity'){$('modal').classList.remove('on');locate(v);focusRoute();}
+    else if (a === 'card') { const i = +v, c = game.s.hand[i]; $('modal').classList.remove('on');
+      if (W.CARDS[c]) { pendCard = i; sel = target = null; refresh(); }
+      else if (game.playCard(i)) { save(); refresh(); toast(t('cardUsed', t('c_' + c))); } }
+    else if (a === 'cardno') { pendCard = -1; refresh(); }
+    else if (a === 'opt') { game.choose(game.s.pending[0], +v); save(); flow(); }
+    else if (a === 'offer') { game.answer(0, v === 'y'); save(); flow(); }
+    else if (a === 'bribe') { const g = game.s.gens[+v], res = game.bribe(game.s.player, +v); if (res) { save(); $('modal').classList.remove('on'); refresh(); toast(t(res.ok ? 'bribeYes' : 'bribeNo', W.nm(g))); } }
+    else if (a === 'ransom') { if (game.ransom(+v)) { save(); refresh(); who(); } }
+    else if (a === 'tribute') { const nmP = W.nm(game.P[v]); if (game.tribute(game.s.player, v)) { save(); $('modal').classList.remove('on');sheetPath=[]; refresh(); toast(t('tributeDone', nmP)); } }
+    else if (a === 'truce') { if (game.buyTruce(game.s.player, v)) { save(); refresh(); visit(()=>modal('<h2>' + nm(game.F[v]) + '</h2>' + sideCard(v, true) + '<button class="btn gold" data-act="close">' + t('ok') + '</button>')); } }
+    else if (a === 'break') { if (game.breakPact(game.s.player, v)) { save(); refresh(); visit(()=>modal('<h2>' + nm(game.F[v]) + '</h2>' + sideCard(v, true) + '<button class="btn gold" data-act="close">' + t('ok') + '</button>')); } }
+    else if (a === 'fit') { $('modal').classList.remove('on'); fit(false); draw(); }
+    else if (a === 'troopStep')setTroops(Math.ceil(sendN)+Number(v));
+    else if (a === 'gather')visit(gatherTroops);
+    else if (a === 'gatherNow'){
+      const n=Math.min(game.gatherPlan(sel,Infinity,target).max,Number($('gatherRange')?.value));
+      if(!game.gather(sel,n,target))return;
+      $('modal').classList.remove('on');sheetPath=[];
+      if(target)sendN=game.maxSend(sel);
+      clearReport();save();refresh();
+      toast(lang('Ready to march','출전 가능')+' · '+num(game.maxSend(sel)));
+    }
+    else if (a === 'troopPicker')visit(troopPicker);
+    else if (a === 'troopSet'){
+      setTroops(Number(v));$('modal').classList.remove('on');
+      $('panel').querySelector('.pickAmount')?.focus({preventScroll:true});
+    }
+    else if (a === 'cancel') { target = null; refresh(); }
+    else if (a === 'rec') { if (game.recruit(game.s.player, sel, +v)) { save(); refresh(); } }
+    else if (a === 'go'||a==='lead'&&campaign) {
+      if(!sel||!target||game.s.over)return;
+      skip = false;
+      const was = {}; game.ids.forEach(id => { was[id] = game.s.prov[id].owner; });
+      const hero=campaign?.leader(game,sel,sendN)?.name.hanja,naval=game.fleetActive(sel,target);
+      const first = game.march(sel, target, sendN, { fight: !boardOnly,field:a==='lead' }); if (!first) return;
+      if (first.kind === 'pact') { target = null; refresh(); return toast(t('pactBars', W.nm(game.F[first.with]))); }
+      const after = ev => {
+        const next=ev.kind==='lose'?ev.from:ev.to;
+        if(campaign){
+          const me=game.s.fac[game.s.player],gold=me.gold;
+          const territory=game.ids.map(id=>game.s.prov[id].owner);
+          game.s.acts=[...(game.s.acts||[]),{hero,from:ev.from,to:ev.to,att:ev.att,kind:ev.kind,naval,
+            trap:ev.trap,field:ev.field,n:ev.n,aLoss:ev.aLoss||0,turn:game.s.turn,was:ev.was,
+            dLoss:ev.dLoss,def:ev.def,review:ev.review,territory}].slice(-12);
+          if(ev.kind==='win'){game.checkGoals();game.checkOver();}
+          if(ev.kind==='win'||ev.kind==='lose')game.s.debrief={...ev,hero,naval,city:next,goalsGold:me.gold-gold};
+          // Commit before the optional map animation in case the tab closes mid-march.
+          store.set('city',next);save();
+        }
+        const done = () => {
+          busy=false;if(m3)m3.ownOv=null;
+          sel=next;target=null;
+          if(!campaign&&ev.kind!=='move'){
+            const notice=t(ev.kind==='win'?'won':'lost',W.nm(game.P[ev.to]),num(ev.aLoss),num(ev.dLoss));
+            const extra=ev.reward?t('fieldReward'):ev.field?t(ev.field==='won'?'fieldWon':'baseOdds'):'';
+            toast(notice+(extra?' · '+extra:''));
+          }
+          save();refresh();if(campaign&&ev.kind!=='move')focusRoute();
+        };
+        if (is3d()) { busy = true; target = null; sel = null; m3.ownOv = was; replaying(); draw(); play(ev, done); }   // the town changes hands when the squad arrives
+        else { done(); showMarch(ev); }
+      };
+      if (first.kind === 'battle') battle(first.b, after); else after(first);
+    }
+    else if (a === 'end'||a==='advanceSeason') {
+      const before = game.s.turn, owners = {}, log0 = game.s.log.at(-1); game.ids.forEach(id => { owners[id] = game.s.prov[id].owner; });
+      sel = target = null; pendCard = -1; skip = false;
+      const finish = () => { if(campaign)store.del('city');busy = false; if (m3) m3.ownOv = null; save(); newsFrom = log0; newsTitle = t('happened', game.date(before)); flow(); };
+      const turn = r => {
+        if(!r.paused)save();                               // replay what the others did; when they attack you, stop and fight
+        const list = is3d() ? r.marches.slice(0, 12) : []; let i = 0;
+        const next = () => {
+          if (i < list.length && !skip) { const ev = list[i++]; if (!m3.sees(ev.to)) m3.glide(game.P[ev.to].x, game.P[ev.to].y + 40);
+            return setTimeout(() => play(ev, () => { if (ev.kind === 'win') owners[ev.to] = ev.att; draw(); setTimeout(next, 120); }), m3.goal ? 380 : 0); }
+          r.marches.forEach(ev => { if (ev.kind === 'win') owners[ev.to] = ev.att; });
+          if (!r.paused) return finish();
+          if (is3d()) m3.glide(game.P[r.battle.to].x, game.P[r.battle.to].y + 40);
+          battle(r.battle, ev => { const go = () => { if (ev.kind === 'win') owners[ev.to] = ev.att; busy = true; draw(); turn(game.resume()); }; if (is3d()) { busy = true; play(ev, go); } else go(); });
+        };
+        next();
+      };
+      busy = true; if (m3) m3.ownOv = owners; replaying(); draw(); turn(game.endTurn({ fight: !boardOnly }));
+    }
+  });
+  function replaying() {
+    $('panel').innerHTML = '<div class="replay"><button class="btn" data-act="skip">' + t('skip') + '</button></div>';
+  }
+  function dismiss() {
+    if($('modal').dataset.lock)return;
+    const current=sheetPath.pop();
+    if(sheetPath.length)return drawSheet();
+    if(lessonMode)return lessonMode.menuAction('close');
+    $('modal').classList.remove('on');
+    if(current?.opener?.isConnected)current.opener.focus({preventScroll:true});
+    else if(current?.opener?.dataset.act)document.querySelector('.screen.on [data-act="'+current.opener.dataset.act+'"]')?.focus({preventScroll:true});
+    if(game&&(game.s.pending.length||game.s.offers.length||game.plans().length))flow();
+  }
+  document.addEventListener('keydown', e => {
+    if(lessonMode&&!lessonMode.menu){
+      const key=({Escape:'exit',ArrowLeft:'back',ArrowRight:'next'})[e.key];
+      if(key){e.preventDefault();if(!e.repeat)lessonMode.action(key);}
+      return;
+    }
+    const dialog = $('modal');
+    if (!dialog.classList.contains('on')) {
+      if(e.key==='Escape'&&!e.repeat&&!game&&scn)return home();
+      if (e.key === 'Escape' && game && !busy) { if (!target) sel = null; target = null; pendCard = -1; refresh(); }
+      return;
+    }
+    if (e.key === 'Escape'&&!e.repeat){
+      e.preventDefault();
+      const leave=dialog.querySelector('[data-act=leaveDecision],[data-act=duelBack]');
+      if(leave)leave.click();else dismiss();
+    }
+    if (e.key === 'Tab') {
+      const items = [...dialog.querySelectorAll('button:not(:disabled),input,select,a[href],summary')].filter(b=>b.getClientRects().length);
+      const i = items.indexOf(document.activeElement);
+      if (i < 0 || (e.shiftKey ? i === 0 : i === items.length-1)) {
+        e.preventDefault(); items[e.shiftKey ? items.length-1 : 0]?.focus();
+      }
+    }
+  });
+  function play(ev, done) {
+    const texts = ev.kind === 'move' ? {} : { a: '−' + num(ev.aLoss), d: '−' + num(ev.dLoss), mid: ev.att === game.s.player ? t(ev.kind === 'win' ? 'win' : 'lose') : '' };
+    m3.flash(ev, game.F[ev.att].color, texts, done);
+  }
+  // Fit a selected order to the new aspect ratio after a phone rotation.
+  // Keep both the troop selection and an in-progress battle untouched.
+  let lastWide=innerWidth>innerHeight;
+  window.addEventListener('resize',()=>{
+    const wide=innerWidth>innerHeight,rotated=wide!==lastWide;
+    lastWide=wide;
+    const roads=document.querySelector('#modal.on .roadMap');
+    if(roads)W.paintRoadMap(roads,game);
+    if(lessonMode)return lessonMode.position();
+    resize();
+    if($('game').classList.contains('charted')&&rotated){chartView();draw();return;}
+    if(campaign&&rotated&&game&&sel&&!busy&&!fight&&$('game').classList.contains('on')){
+      if(target||is3d()||view.k>minK+.01)focusRoute();
+    }
+  });
+  home();
+  const q = new URLSearchParams(location.search).get('war');
+  if(q && W.scenarios[q])setup(q);
+  else if(boardOnly&&campaign&&!directBoard){
+    const url=new URL(location.href);
+    if(url.searchParams.get('ride')==='hare'){
+      W.battleMenu(true);url.searchParams.delete('ride');try{history.replaceState(history.state,'',url.href);}catch{}
+    }else if(url.searchParams.has('story')&&W.novelOrder)W.watchNovel(null,url.searchParams.get('story'));
+    else if(url.searchParams.has('explore')){route('explore');url.searchParams.delete('explore');try{history.replaceState(history.state,'',url.href);}catch{}}
+    else if(url.searchParams.has('officers'))route('officers',url.searchParams.get('officers')||'guanyu');
+    else if(url.searchParams.get('history')==='1')route('primer');
+    if(url.searchParams.get('tutorial')==='1')preview();
+    if(url.searchParams.has('story')||url.searchParams.has('history')||url.searchParams.has('tutorial')||url.searchParams.has('officers')){
+      url.searchParams.delete('story');
+      url.searchParams.delete('officers');
+      url.searchParams.delete('history');url.searchParams.delete('tutorial');
+      try{history.replaceState(history.state,'',url.href);}catch{}
+    }
+  }else if(boardOnly){
+    setup('three-kingdoms');
+    const sv=store.get('save:'+scn.id);
+    if(canResume(scn,sv)){
+      start(sv.player,sv);
+      const last=store.get('city');
+      if(campaign&&game.s.prov[last]?.owner===sv.player)locate(last);
+      else if(campaign&&!sv.turn&&sv.player==='shu'&&sv.start==='228')locate('hanzhong');
+    }
+    else{
+      startId='228';start('shu');
+      game.adopt('passes');flow();
+      if(campaign){store.set('city','hanzhong');save();}
+      locate('hanzhong');
+
+    }
+    if(campaign&&new URL(location.href).searchParams.get('history')==='1'){
+      const clean=new URL(location.href);clean.searchParams.delete('history');
+      try{history.replaceState(history.state,'',clean.href);}catch{}
+      primer();
+    }else if(campaign&&new URL(location.href).searchParams.get('tutorial')==='1'){
+      const clean=new URL(location.href);clean.searchParams.delete('tutorial');
+      try{history.replaceState(history.state,'',clean.href);}catch{}
+      beginLesson();
+    }else if(campaign&&['1','himalayas','coast'].includes(openAtlas)){
+      survey(true);chartView();refresh();
+      if(openAtlas==='himalayas')findLand('hills');
+      else if(openAtlas==='coast'&&is3d()){m3.focus(1161,158,Math.max(910,ch/cw*910));}
+      else if(openAtlas==='coast'){
+        view.k=Math.min(1.9,cw/581,Math.max(140,ch-64)/493);
+        view.x=cw*.5-1161*view.k;view.y=ch*.5-158*view.k;clamp();draw();
+      }
+    }
+  }
+})();
