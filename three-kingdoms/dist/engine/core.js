@@ -133,7 +133,7 @@
   const strength=x=>Math.round(x*1000)/1000;
   const validStrength=x=>Number.isFinite(x)&&strength(x)===x;
   W.mapArmy=n=>String(n>0?Math.max(1,Math.round(n)):0);
-  W.shortArmy=n=>W.mapArmy(n)+(W.ui==='ko'?'천':'k');
+  W.shortArmy=n=>W.ui!=='ko'?W.mapArmy(n)+'k':n>=10?String(Math.round(n)/10)+'만':W.mapArmy(n)+'천';
   // Invert the Poisson CDF relative to its mode. Starting at weight 1
   // avoids exp(-lambda) underflow for armies of tens of thousands. Stop
   // when an additional tail term no longer changes the floating-point sum.

@@ -46,7 +46,7 @@ W.fleetOrders=(game,from,to,save,focus)=>{
    '<h3>'+label(game,post)+'</h3>'+(game.fleetActive(post.from,post.to)&&game.maxSend(post.from)>0?
     '<p>'+supported()+'</p>'+control('cross',L('Plan attack','공격 준비')):
     '<p>'+L('The fleet returns next season.','다음 계절에 수군이 돌아옵니다.')+'</p>'):
-   (routes.length?'<h3>'+label(game,routes[picked])+'</h3>'+
+   (routes.length?'<h3>'+label(game,routes[picked]).replace(' → ',' <span class="routeArrow">→</span> ')+'</h3>'+
     '<p>'+(routes.length>1?L('Tap another arrow on the map to choose a different crossing. ','지도의 다른 화살표를 누르면 경로를 바꿀 수 있습니다. '):'')+intro+'</p>'+
     '<button class="btn gold" data-order="fight">'+L('Fight for this crossing','이 경로에서 수전 시작')+' ›</button>':
     '<p>'+L('No open crossing. Ready troops next to an enemy river city or in your own river city.','공격할 수 있는 물길이 없습니다. 강가의 성이나 인접 성에 병력을 준비하세요.')+'</p>');
@@ -88,7 +88,7 @@ function ship(enemy){
 }
 const channels=()=>[L('North','북쪽'),L('Center','중앙'),L('South','남쪽')];
 function fresh(hard){
- return {hard,hull:hard?3:4,enemy:hard?[3,4,3]:[2,3,2],lane:1,turn:0,charge:0,threat:[1],result:''};
+ return {hard,hull:hard?3:4,enemy:hard?[4,5,4]:[3,4,3],lane:1,turn:0,charge:0,threat:[1],result:''};
 }
 function exchange(s,order){
  if(s.result||!['brace','arrows','fire'].includes(order)||order==='fire'&&s.charge||!s.enemy[s.lane])return;

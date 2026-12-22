@@ -973,7 +973,12 @@ W.readChapter=async function(ch,close){
  const speechError=()=>stopVoice(tx('No voice responded. Enable a text-to-speech voice on this device or try another browser.','음성 재생을 시작할 수 없습니다. 기기의 음성 합성 설정을 확인하거나 다른 브라우저로 열어 보세요.'));
  function readNext(){
    if(!playing||!d.open)return;
-   const el=rows[row];if(!el)return stopVoice(tx('Chapter complete','이번 회 듣기 완료'));
+   const el=rows[row];
+   if(!el){
+     // The end of a chapter is not the end of the listening: turn to the next one and read on.
+     if(n>=120)return stopVoice(tx('The novel is complete','전권 듣기 완료'));
+     n++;draw();main.scrollTop=0;return listen(0);
+   }
    if(!parts.length){
      // One voice per passage, including names. Do not drain the device's
      // speech queue and load a new language in the middle of a sentence.

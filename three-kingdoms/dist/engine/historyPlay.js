@@ -79,10 +79,17 @@ W.storyOrder=function(replay,index){
      if(loss)[attack,defend]=[defend,attack];
      if(!t&&['burn','raid'].includes(kind))attack='fire';
      if(!t&&kind==='ambush')defend='fire';
-     if(choice){attack=choice;defend=battle.aiNext;}
+     if(choice){attack=choice;defend=mode.plan?mode.plan[t]:battle.aiNext;mode.last=defend;}
      engine.clash(battle,attack,defend);
      if(battle.over)mode.event=engine.conclude(battle);
    };
+   // When the player takes command the enemy no longer repeats himself. His three orders are drawn afresh,
+   // and the scouts can only say what he will NOT do, so each round is a real choice between two answers.
+   mode.vary=()=>{
+     const all=['charge','hold','flank'],pick=list=>list[Math.floor(Math.random()*list.length)];
+     mode.plan=[0,1,2].map(()=>pick(all));mode.spare=mode.plan.map(p=>pick(all.filter(k=>k!==p)));mode.last=null;
+   };
+   mode.clue=t=>mode.spare?.[t];
  }else if(kind!=='court'&&kind!=='council'){
    mode.move=()=>{if(!mode.event)mode.event=engine.march(a,b,6);};
  }
@@ -127,17 +134,26 @@ W.historyBoard=function(replay,canvas,strip,controls,reduced){
  function controlsForRound(){
    const b=order.battle;
    const button=(action,label)=>'<button data-order="'+action+'">'+label+'</button>';
+   const side=W.nm(game.F[order.att]),seen=order.last?word('The enemy chose ','적의 선택 · ')+order.tactic(order.last)+word('. ','. '):'';
    if(b.over){
-     controls.innerHTML='<p>'+word('Your battle ends here. The timeline keeps its historical outcome.','모의 전투가 끝났습니다. 연표에는 역사 속 결과가 유지됩니다.')+'</p><div>'+button('retry',word('Try again','다시 도전'))+'</div>';
+     const won=order.event?.kind==='win';
+     // Keep a record of the story battles won, on this device.
+     let wins=[];try{wins=JSON.parse(localStorage.getItem('warfare.story.wins')||'[]');}catch{}
+     if(won&&!wins.includes(index)){wins.push(index);try{localStorage.setItem('warfare.story.wins',JSON.stringify(wins));}catch{}}
+     const verdict=won?(order.loss?word('Victory! In history this attack failed. You changed the day.','승리! 역사에서는 실패한 공격입니다. 결과를 바꾸었습니다.'):word('Victory, as in history.','승리! 역사와 같은 결과입니다.')):
+       (order.loss?word('Beaten back, as in history.','패배. 역사와 같은 결과입니다.'):word('Beaten back. In history this attack succeeded.','패배. 역사에서는 성공한 공격입니다.'));
+     controls.innerHTML='<p>'+seen+'<b>'+verdict+'</b> '+word('Story battles won: ','이긴 이야기 전투: ')+wins.length+
+       '<br><small>'+word('The timeline keeps its historical outcome.','연표에는 역사 속 결과가 유지됩니다.')+'</small></p><div>'+button('retry',word('Try again','다시 도전'))+'</div>';
    }else{
-     const counter={charge:'hold',hold:'flank',flank:'charge'}[b.aiNext];
-     const hint=word('Enemy','적')+' · '+order.tactic(b.aiNext)+'  /  '+word('Counter','대응')+' · '+order.tactic(counter);
+     const hint=word('You lead ','지휘 · ')+side+' · '+word('Round ','')+(b.round+1)+word(' of 3','/3 합')+'<br>'+seen+
+       word('Scouts: he will not use ','정찰 보고 · 적이 쓰지 않을 진형: ')+'<b>'+order.tactic(order.clue(b.round))+'</b>'+word('.','')+
+       '<br><small>'+[['charge','flank'],['flank','hold'],['hold','charge']].map(([x,y])=>order.tactic(x)+' › '+order.tactic(y)).join(' · ')+word(' (left beats right)',' (왼쪽이 오른쪽을 이김)')+'</small>';
      controls.innerHTML='<p>'+hint+'</p><div>'+['charge','flank','hold'].map(k=>button(k,order.tactic(k))).join('')+'</div>';
    }
    controls.hidden=false;
  }
  function take(){
-   order=W.storyOrder(replay,index);manual=true;finished=false;progress=.48;flight=null;
+   order=W.storyOrder(replay,index);order.vary?.();manual=true;finished=false;progress=.48;flight=null;
    if(index>0)for(const id of game.ids)game.s.prov[id].owner=series[index-1].owners[id];
    command.hidden=true;controlsForRound();
  }

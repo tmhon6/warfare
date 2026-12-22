@@ -176,7 +176,9 @@ W.battleMenu=(openRide=false)=>{
  d.refreshNames=()=>{
  const link=(url,label,line,art)=>'<a href="'+url+'" class="'+art+'"><strong>'+label+'</strong><span>'+line+'</span></a>';
  d.view.innerHTML='<article>'+btn('practice','<strong>'+tx('Hulao Pass','호로관')+'</strong><span>'+tx('Learn to duel · Stop Red Hare. Practice at your pace or race the clock.','일기토 연습 · 적토마를 막으세요. 천천히 배우거나 시간에 도전하세요.')+'</span>','spearSchool')+link('?scene=duel',tx('Mounted duel','기마 일기토'),tx('Land three hits. Block or dodge, then counter and chain a bonus hit.','세 번 먼저 맞히세요. 막거나 피한 뒤 반격하고 추가 공격을 이어 가세요.'),'spears')+
- link('?scene=duel&role=command',tx('Command the ranks','부대 지휘'),tx('Choose a formation. Practice an ambush against a wedge or a wall.','무승부 직후부터 시작합니다. 진형을 정하고 화살을 쏘거나 매복하세요.'),'ranks')+
+ link('?scene=duel&role=command',tx('Command the ranks','부대 지휘'),tx('Choose a formation. Practice an ambush against a wedge or a wall.','진형을 고르고 쐐기진이나 방패진을 상대로 매복을 연습하세요.'),'ranks')+
+ link('?scene=changban',tx('Hold the bridge','장판교를 지켜라'),tx('Zhang Fei at Changban. Switch lanes, strike and roar to hold back the pursuit.','장판교의 장비. 길을 바꿔 가며 치고 호통쳐 추격을 막으세요.'),'spearSchool')+
+ link('?scene=convoy',tx('Guard the convoy','군량 수송대 호위'),tx('Three night watches on the road to Jieting. Choose guards and routes, on Standard or Veteran.','가정으로 가는 길의 세 번의 야경. 호위와 길을 고르세요. 보통과 고급이 있습니다.'),'ranks')+
  btn('naval','<strong>'+tx('River battle','수전')+'</strong><span>'+tx('Aim at enemy ships and brace for return fire.','적선을 조준하고 반격에 대비하세요.')+'</span>','boatCard')+
  btn('ride','<strong>'+red()+'</strong><span>'+tx('Race a message through the mountains.','산을 넘어 급보를 전하세요.')+'</span>','horseCard')+
  '<p>'+tx('Practice freely. Your campaign stays where you left it.','자유롭게 연습하세요. 진행 중인 게임은 그대로 유지됩니다.')+'</p></article>';
@@ -487,7 +489,7 @@ W.reviewBattle=(game,ev)=>{
      r.officer>1&&ev.n*2>=r.home&&tx('Commander +','장수 +')+percent(r.officer-1)
    ].filter(Boolean):[];
    d.view.innerHTML='<article><canvas aria-label="'+a+' → '+b+'"></canvas><div class="reviewCopy">'+
-    '<h3>'+a+' → '+b+'</h3><p>'+(won?tx('Captured. ','점령했습니다. '):tx('Repelled. ','공격이 막혔습니다. '))+after+'</p>'+
+    '<h3>'+a+' <span class="routeArrow">→</span> '+b+'</h3><p>'+(won?tx('Captured. ','점령했습니다. '):tx('Repelled. ','공격이 막혔습니다. '))+after+'</p>'+
     '<div class="forcesLeft">'+amount(tx('Attackers','공격군'),ev.n,ev.aLoss,game.F[ev.att].color)+
     amount(tx('Defenders','수비군'),ev.was,ev.dLoss,game.F[ev.def].color)+'</div>'+
     (r?'<p>'+tx('Defense at ','수비력 · ')+b+' ×'+r.ground.toFixed(2)+(boosts.length?' · '+boosts.join(' · '):'')+'</p>'+
@@ -495,7 +497,7 @@ W.reviewBattle=(game,ev)=>{
       '<label>'+tx('Send','출진')+' <output></output><input type="range" aria-label="'+tx('Troops to send','출진 병력')+'" min="1000" max="'+Math.round(r.available*1000)+'" step="1" value="'+Math.round(sent*1000)+'"></label>'+
       '<label><input type="checkbox" '+(field?'checked':'')+'> '+tx('Win the field battle (+25%)','야전 승리 (+25%)')+'</label>'+
       '<strong class="trialOdds" role="status"></strong><p class="decision"></p><small>'+tx('Practice only. Your campaign stays unchanged.','연습 결과는 캠페인에 반영되지 않습니다.')+'</small></section>':
-      '<p>'+tx('This older report only saved the outcome.','이전 전투는 결과만 저장되어 있습니다.')+'</p>')+'</div></article>';
+      '<p>'+(ev.field==='won'||ev.field==='lost'?tx('You led this battle yourself. The duel and then the armies decided it.','직접 지휘한 전투입니다. 일기토와 양군의 싸움으로 승부가 났습니다.'):tx('This older report only saved the outcome.','이전 전투는 결과만 저장되어 있습니다.'))+'</p>')+'</div></article>';
    const canvas=d.querySelector('canvas');resize.observe(canvas);paint();
    if(!r)return;
    const slider=d.querySelector('input[type=range]'),both=d.querySelector('input[type=checkbox]');
