@@ -243,9 +243,10 @@
     }else if(q.stun||p.cut)line=waiting;
     else if(q.rebuff>0)line=L('Too early · watch the tip','너무 빨라요 · 창끝을 보세요','太早了 · 留意槍尖','早すぎる · 槍先に注意');
     this.buttons.forEach((el,i)=>{
-      el.classList.remove('ready');el.classList.toggle('nextMove',i===key&&!el.disabled);
+      el.classList.remove('ready');el.classList.toggle('nextMove',i===key&&!el.disabled&&!(this.hot&&this.exchange>2));
     });
     const inst=$('instructions'),notice=$('guardNotice');
+    const brink=this.hot&&!this.first&&max(this.c.b.duel.score.A,this.c.b.duel.score.D)===this.goal-1&&!this.finished;
     const help=this.first&&go?(this.hot?L('Land 5 hits. Tap the gold button.','다섯 번 맞히세요. 금빛 버튼을 누르세요.','擊中五次。點金色按鈕。','五本先取。金色のボタンを押そう。')+' '+(({fierce:L('He is a fierce attacker: dodge his heavy blows and expect two in a row.','상대는 맹공형입니다. 무거운 일격은 피하고 연속 공격에 대비하세요.','對手猛攻：重擊要閃，提防連擊。','相手は猛攻型。重い一撃は避け、連撃に備えよ。'),guarded:L('He is a stout defender: he turns counters, so strike when he is truly open.','상대는 수비형입니다. 반격을 잘 받아치니 확실한 틈을 노리세요.','對手善守：會架開反擊，看準破綻再刺。','相手は守備型。反撃を受け流すので、確かな隙を突け。'),sly:L('He is a trickster: his timing keeps changing, so watch the spear.','상대는 책략형입니다. 박자가 계속 바뀌니 창끝을 보세요.','對手多詐：節奏多變，盯住槍尖。','相手は策士型。間合いが変わるので槍先を見よ。')})[this.manner]||''):L('Land 3 hits. Tap the gold button.','세 번 맞히세요. 금빛 버튼을 누르세요.','擊中三次。點金色按鈕。','三本先取。金色のボタンを押そう。')):line;
     inst.textContent=help;inst.dataset.hint=help;
     notice.textContent=line;notice.hidden=!!b||!line;
@@ -570,7 +571,7 @@
   blocksLabel(){return t('blocks',this.parries).replace('/3','/'+this.drawAt);}
   // How far the duel has come. Every point and every block quickens the rival.
   heat(){const d=this.c.b.duel;return this.hot?d.score.A+d.score.D+.5*this.parries:0;}
-  tempo(){return max(.52,1-.085*this.heat());}
+  tempo(){const d=this.c.b.duel,last=this.hot&&max(d.score.A,d.score.D)>=this.goal-1;return max(.45,1-.085*this.heat())*(last?.82:1);}
   point(which,parry=false){
    const {p,q,c}=this,d=c.b.duel;
    if(parry){this.parries++;this.message('justBlocked');W.play('steel');}

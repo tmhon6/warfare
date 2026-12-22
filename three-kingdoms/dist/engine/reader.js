@@ -1075,6 +1075,22 @@ W.readChapter=async function(ch,close){
   edition=id;
   try{localStorage.setItem('warfare.reader.lang',id);}catch{}
  }
+ // Choices made in the tales are kept on this device, so a chapter remembers what you decided.
+ const taleChoices=()=>{try{return JSON.parse(localStorage.getItem('warfare.reader.tales')||'{}');}catch{return {};}};
+ function paintTale(card,tale){
+   const [name,topic,scene,real,alt,whatIf,novel,ask]=tale.row,picked=taleChoices()[tale.i];
+   const say=(en,ko,tw,ja)=>W.local(en,ko,tw,ja);
+   // Not <button>: the reader strips its buttons bare, and these must look like choices on the page.
+   const option=(k,label)=>'<div class="talePick" role="button" tabindex="0" data-pick="'+k+'">'+label+'</div>';
+   const options=[option(0,real),option(1,alt)];if(tale.flip)options.reverse();
+   card.innerHTML='<div class="taleHead"><span>'+say('What would you do?','당신이라면?','你會怎麼做？','あなたならどうする？')+' · '+topic+'</span><strong>'+name+'</strong></div>'+
+     (picked===undefined?'<div class="taleBody">'+scene+'</div><div class="taleOptions">'+options.join('')+'</div>':
+      '<div class="taleBody"><em>'+say('Your choice','나의 선택','你的選擇','あなたの選択')+'</em> '+(picked?alt:real)+'</div>'+
+      (picked?'<div class="taleBody"><em>'+say('A different possibility','다른 가능성','另一種可能','別の可能性')+'</em> '+whatIf+'</div>':'')+
+      '<div class="taleBody"><em>'+say('In the novel','소설 속 이야기','小說裡','原作では')+'</em> '+novel+'</div>'+
+      '<blockquote>'+ask+'</blockquote><div class="taleOptions">'+option('again',say('Choose again','다시 선택','重新選擇','選び直す'))+'</div>');
+   W.markNames?.(card,true);
+ }
  function draw(position){
   stopVoice();labels();
   if(!W.libraryText)return;
@@ -1095,6 +1111,11 @@ W.readChapter=async function(ch,close){
   names(line('h3',''),head);
   line('aside',chinese?'羅貫中 · 三國演義':W.historyName('luo')+tx(' · Translated by C. H. Brewitt-Taylor, 1925. Contains violence. ',' 원작 · 1925년 브루잇테일러의 영문 번역. 폭력적 묘사가 있을 수 있습니다. ')+(adapt?tx('Tap an underlined name for a portrait.','밑줄 친 이름을 누르면 인물 정보를 볼 수 있습니다.'):''));
   line('aside',tx('Tap the middle of a paragraph to listen or bookmark.','문단 가운데를 누르면 듣거나 책갈피를 꽂을 수 있습니다.')).className='readingTip';
+  // A tale that belongs to this chapter opens it: decide first, then read how the novel tells it.
+  for(const tale of W.talesFor?.(n)||[]){
+    const card=document.createElement('section');card.className='taleCard';card.dataset.tale=tale.i;page.append(card);
+    paintTale(card,tale);
+  }
   const digest=line('details','');digest.className='origins chapterDigest';
   const toggle=document.createElement('summary');toggle.textContent=tx('Chapter summary','회차 요약');digest.append(toggle);
   const list=document.createElement('ul');digest.append(list);
@@ -1187,6 +1208,13 @@ W.readChapter=async function(ch,close){
  };
  d.onclick=e=>{
   e.stopPropagation();const b=e.target.closest('button'),k=b?.dataset.book;
+  const pick=e.target.closest('.talePick');
+  if(pick){
+   const card=pick.closest('.taleCard'),tale=(W.talesFor?.(n)||[]).find(x=>String(x.i)===card.dataset.tale),all=taleChoices();
+   if(pick.dataset.pick==='again')delete all[tale.i];else all[tale.i]=Number(pick.dataset.pick);
+   try{localStorage.setItem('warfare.reader.tales',JSON.stringify(all));}catch{}
+   paintTale(card,tale);return;
+  }
   if(k==='listen'){listen();return;}
   if(b?.dataset.character){
     const running=playing;pauseVoice();

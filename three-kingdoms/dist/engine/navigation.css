@@ -1004,9 +1004,6 @@ dialog#bookReader[open]>header .tongueKey[lang=zh-Hant]{font:700 18px/1 "Noto Se
 
 /* main menu: full screen as a bare icon, top left */
 #box .menuScreen{position:absolute;left:12px;top:max(10px,env(safe-area-inset-top));z-index:40}
-#box .menuScreen svg{width:22px;height:22px}
-#box .menuScreen button{width:40px;height:40px;display:grid;place-items:center;padding:0;border:1px solid #b8996066;border-radius:8px;background:#26221e;color:#f5d79d}
-#box .menuScreen button span{display:none}
 
 /* waiting for the map pictures */
 #artWait{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;min-width:230px;padding:11px 16px 13px;border:1px solid #b89960;border-radius:10px;background:#1b1815ee;color:#f5e3bd;font:600 15px/1.2 var(--body);text-align:center;overflow:hidden}
@@ -1015,3 +1012,24 @@ dialog#bookReader[open]>header .tongueKey[lang=zh-Hant]{font:700 18px/1 "Noto Se
 
 /* an arrow between two place names sits on the middle of the letters, whatever the heading font */
 .routeArrow{display:inline-block;position:relative;top:-.11em;font-family:var(--body);font-weight:400}
+
+/* a tale at the head of its chapter in the reader */
+#bookReader .taleCard{margin:18px 0 26px;padding:16px 16px 14px;border:1px solid #b8996088;border-left:4px solid #d9a441;border-radius:8px;background:#f3e6c81a}
+#bookReader .taleCard .taleHead span{display:block;font:700 .62em/1.2 var(--body);letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+#bookReader .taleCard .taleHead strong{display:block;margin:4px 0 8px;font-size:1.08em}
+#bookReader .taleCard .taleBody{margin:8px 0;font-size:.9em;line-height:1.5}
+#bookReader .taleCard .taleBody em{display:block;font:700 .68em/1.2 var(--body);font-style:normal;letter-spacing:.08em;text-transform:uppercase;opacity:.7;margin-bottom:2px}
+#bookReader .taleCard blockquote{margin:10px 0;padding-left:12px;border-left:3px solid #b8996088;font-style:italic;font-size:.9em}
+#bookReader .taleCard .taleOptions{display:grid;gap:8px;margin-top:10px}
+#bookReader .taleCard .talePick{min-height:48px;display:flex;align-items:center;padding:10px 14px;border:1px solid #6b4a1c;border-radius:8px;background:#3a2c1c;color:#fbe9c4;font:600 .8em/1.3 var(--body);cursor:pointer;-webkit-tap-highlight-color:transparent}
+#bookReader .taleCard .talePick:active{background:#55401f}
+
+/* map controls large enough for a thumb */
+@media (pointer:coarse){
+  #zoom button{width:44px!important;height:44px!important}
+  #mapBar #mapView button,#mapBar #legend button,#mapView button,.extraView button{min-height:44px!important}
+}
+
+/* scenes in the novel: what the map shows, and why it matters */
+#bookReader .inlineStory figcaption .sceneNote{display:block;margin-top:7px;font-style:normal;line-height:1.45}
+#bookReader .inlineStory figcaption .sceneNote b{display:block;font:700 .66em/1.2 var(--body);letter-spacing:.08em;text-transform:uppercase;opacity:.72;margin-bottom:1px}
