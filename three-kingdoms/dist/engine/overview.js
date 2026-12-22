@@ -29,8 +29,8 @@ W.campaignFocus=(game,selected)=>{
   if(goals.includes(home)&&ours(home)){
    action='guard';
    const threat=rival?L(city(rival)+' is nearby. ',city(rival)+' 방면을 경계하세요. '):'';
-   advice=threat+(s.grainWatch?.turn!==s.turn&&s.fac[me].gold>=2?
-    L('Choose Defend and send grain for 2 gold to raise defense by 50% this turn.','수비에서 금 2로 군량을 보내면 이번 턴 방어력이 50% 올라요.'):
+   advice=threat+(s.grainWatch?.turn!==s.turn&&s.fac[me].gold>=game.guardPrice()?
+    L('Choose Defend and send '+(game.guardPrice()?'grain for 2 gold':'1 grain')+' to raise defense by 50% this turn.','수비에서 '+(game.guardPrice()?'금 2로 군량을':'군량 1을')+' 보내면 이번 턴 방어력이 50% 올라요.'):
     L('Keep troops here to protect the city.','병력을 남겨 성을 지키세요.'));
   }else if(!ours(goalCity)&&game.pact(me,s.prov[goalCity].owner)){
    const pact=game.pact(me,s.prov[goalCity].owner);
@@ -45,10 +45,15 @@ W.campaignFocus=(game,selected)=>{
       city(goalCity)+' 방면의 승산을 확인하고 '+city(home)+' 수비 병력을 남기세요.');
    }else if(game.gatherPlan(home,Infinity,goalCity).max){
     action='gather';
-    advice=L('Use Gather troops in '+city(home)+' before attacking '+city(goalCity)+'.',
-     '먼저 병력 집결을 누르세요. 지금은 '+city(goalCity)+' 수비군이 강해요.');
+    advice=L('Use Gather troops in '+city(home)+' before attacking '+city(goalCity)+'. Check the odds again next season.',
+     '먼저 병력 집결을 누르세요. 다음 계절에 '+city(goalCity)+'의 승산을 확인하세요.');
    }else advice=L('Build up your army before attacking.','공격하기 전에 병력을 더 모으세요.');
   }
+ }
+ if(action==='gather'&&s.prov[home].ready<s.prov[home].troops-1){
+   action='city';
+   advice=L('Reinforcements in '+city(home)+' are resting. End the season, then check the odds at '+city(goalCity)+'.',
+   city(home)+'의 지원군이 쉬고 있습니다. 이번 계절을 마치고 '+city(goalCity)+'의 승산을 확인하세요.');
  }
  if(game.secured()){advice=W.securedRule();action='city';}
  if(me==='lord'&&home&&goalCity&&action===''&&!game.secured()){
@@ -59,13 +64,14 @@ W.campaignFocus=(game,selected)=>{
 W.campaignOverview=(g,focus,first,fill)=>{
  const s=g.s,me=s.player,{home,def,goals,advice}=focus;
  const name=id=>W.nm(g.P[id]),count=g.owned(me).length;
- const total=g.scn.provinces.length,win=Math.ceil(total*g.rules.winShare);
+ const total=g.scn.provinces.length,win=g.targetCities();
  const where=home?name(home):'',king=W.nm(g.F[me]);
  const title=me==='lord'?g.rulerName(me)+' · '+king:L('You lead ','내 세력 · ')+king;
- const key=g.scn.factions.slice().sort((a,b)=>(b.id===me)-(a.id===me)).map(f=>
+ const key=g.scn.factions.filter(f=>!s.path?.branch||f.neutral||s.fac[f.id].alive).sort((a,b)=>(b.id===me)-(a.id===me)).map(f=>
   '<span class="'+(f.id===me?'mine':'')+'">'+W.factionMark(f)+(f.neutral?W.nm(f):W.kingdomName(f.name,true))+' <b>'+g.owned(f.id).length+'</b></span>').join('');
  const goal=def?fill(def.text):L('Unite the land','천하 통일');
  return '<section class="openingMap"><div class="openingWho"><strong>'+W.factionMark(g.F[me])+title+'</strong><span>'+g.date()+'</span></div>'+
+  (s.path?.branch?'<p class="openingWin">'+L('Rewrite history · Chapter ','새 역사 · 제')+s.path.branch.chapter+L(' · Separate save','회 · 별도 저장')+'</p>':'')+
   '<canvas width="1000" height="700" role="img" aria-label="'+title+' · '+where+' · '+goals.map(name).join(', ')+'"></canvas>'+
   '<div class="openingKey">'+key+'</div>'+
   '<p class="openingWin">'+(s.path?.grand?L(count+' cities · Hold 24 of '+total+' to win, before a rival holds 19. Take up to two per season.',count+'개 성 · 다른 나라가 19개를 차지하기 전에 '+total+'개 가운데 24개를 차지하세요. 한 계절에 두 성까지 얻을 수 있습니다.'):L('You hold '+count+' of '+total+' cities. Win by holding '+win+' or defeating both rivals.',

@@ -319,11 +319,17 @@ W.turnMap=function(canvas,g,from,to,wide=false,progress=1,many=null){
    c.beginPath();c.arc(u,v,6,0,Math.PI*2);c.fillStyle='#ffeda3';c.fill();c.lineWidth=2;c.strokeStyle='#472b17';c.stroke();
  }
 };
+// Non-kingdom sides still need names in all seven scripts.
+W.earlySides={
+ court:{id:'court',emblem:'漢',color:'#be5050',name:{zh:'Han court',hangul:'한(漢) 조정',ko:'Han jojeong',hanja:'漢廷',hanzi:'汉廷',kanji:'漢朝',ja:'Kan chō'}},
+ yuan:{id:'yuan',emblem:'袁',color:'#c89842',name:{zh:'Yuan Shao',hangul:'원소(袁紹)',ko:'Won So',hanja:'袁紹',hanzi:'袁绍',kanji:'袁紹',ja:'En Shō'}},
+ rebels:{id:'rebels',emblem:'黃',color:'#ca9a41',name:{zh:'Yellow Turbans',hangul:'황건군',ko:'Hwanggeongun',hanja:'黃巾軍',hanzi:'黄巾军',kanji:'黄巾軍',ja:'Kōkingun'}}
+};
 W.historicalCampaign=function(){
  const K=W.ui==='ko',word=(en,ko)=>K?ko:en;
  const g=new W.Game(W.scenarios['three-kingdoms'],'shu',null,()=>.5,'208');
  g.s.year0=184;
- Object.assign(g.F,{jin:{id:'jin',color:'#ba82c8'},court:{id:'court',color:'#be5050'},yuan:{id:'yuan',color:'#c89842'}});
+ Object.assign(g.F,W.earlySides,{jin:{id:'jin',color:'#ba82c8',name:{zh:'Jin',hangul:'진(晉)',ko:'Jin',hanja:'晉',hanzi:'晋',kanji:'晋',ja:'Shin'}}});
  const held=Object.fromEntries(g.ids.map(id=>[id,'free']));
  const series=turns.map(([year,chapter,move,en,ko,detail,text,changes=''],i)=>{
    const [from,to=from]=move.split(' ');

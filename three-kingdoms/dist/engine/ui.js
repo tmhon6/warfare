@@ -22,7 +22,7 @@
     send: 'Send <b id="sendN">$1</b> of $2', against: ' against <b>$1</b>', attack: 'Attack', march: 'March', cancel: 'Cancel',
     troops: 'Troops: <b>$1</b>', canMarch: ' ($1 can march)', income: 'Gold each season: <b>$1</b>', capital: ', walled capital', defence: 'Defense ×$1', gen: '(attack $1, defense $2)',
     raise1: 'Raise 1,000 ($1 gold)', raise5: 'Raise 5,000 ($1 gold)', hintGo: 'Tap a linked province to march there or attack it.',
-    hintSpent: 'These troops are resting. Gather troops or recruit to march now.', noGold: ' Not enough gold to raise troops.',
+    hintSpent: 'Troops are resting. Reinforcements defend now and march next season.', noGold: ' Not enough gold to raise troops.',
     noFood: " Your lands can't feed a bigger army: take more provinces.",
     odds4: 'Very likely to win', odds3: 'Likely to win', odds2: 'Could go either way', odds1: 'Risky', odds0: 'Almost hopeless',
     won: 'Victory at $1. You lost $2, they lost $3.', lost: 'Beaten back at $1. You lost $2, they lost $3.', yourMove: '$1. Your move.',
@@ -66,7 +66,7 @@
     send: '$2 중 <b id="sendN">$1</b> 출전', against: ' · 상대 <b>$1</b>', attack: '공격', march: '진군', cancel: '취소',
     troops: '병력: <b>$1</b>', canMarch: ' ($1 진군 가능)', income: '계절마다 금: <b>$1</b>', capital: ', 성벽을 두른 수도', defence: '방어 ×$1', gen: '(공격 $1, 방어 $2)',
     raise1: '1,000명 모집 (금 $1)', raise5: '5,000명 모집 (금 $1)', hintGo: '길로 이어진 곳을 누르면 진군하거나 공격합니다.',
-    hintSpent: '병력이 휴식 중입니다. 지금 출전하려면 병력을 집결하거나 모집하세요.', noGold: ' 병사를 모을 금이 부족합니다.',
+    hintSpent: '병력이 휴식 중입니다. 지원군은 바로 수비하고 다음 계절에 출진합니다.', noGold: ' 병사를 모을 금이 부족합니다.',
     noFood: ' 지금 영토로는 더 큰 군대를 먹일 수 없습니다. 영토를 넓히세요.',
     odds4: '승리가 거의 확실', odds3: '이길 가능성이 높음', odds2: '승패를 알 수 없음', odds1: '위험함', odds0: '거의 가망 없음',
     won: '$1에서 승리! 아군 손실 $2, 적군 손실 $3.', lost: '$1에서 물러났습니다. 아군 손실 $2, 적군 손실 $3.', yourMove: '$1. 당신의 차례입니다.',
@@ -414,15 +414,29 @@
       '</p><div class="row"><button class="btn plain" data-act="close">' + t('cancel') +
       '</button><button class="btn red" data-act="replace" data-city="'+(city||'')+'" data-v="' + id + '">' + t('newWar') + '</button></div>');
   }
-  function start(player, save,city) {
+  // Keep campaigns from Story in separate slots, including their last map selection.
+  const forkKey=branch=>'story-save:'+branch.id+':'+Number(branch.won);
+  const lastCity=()=>game?.s.path?.branch?forkKey(game.s.path.branch)+':city':'city';
+  W.beginRewrite=(index,won)=>{
+    if(game&&!lessonMode)save();
+    const path=W.rewritePath(index,won),branch=path.branch;
+    const saved=store.get(forkKey(branch));
+    const resume=canResume(W.scenarios[zhWar],saved);
+    setup(zhWar);startId=path.year;
+    if(resume)start(saved.player,saved);
+    else start(branch.player,null,null,path);
+    save();
+  };
+  function start(player, save,city,alternate) {
     $('modal').classList.remove('on'); $('modal').dataset.lock = '';
     newsTitle = ''; pendCard = -1; skip = false; flash = null;
     $('game').classList.remove('charted');W.guideFeature=null;
     if(campaign&&!save){
       const pick=player==='lord'?W.lordChoices(scn,startId).find(q=>q.city===city):null;
       if(player==='lord'&&!pick)return;
-      scn=W.withPath(scn,{grand:grandChoice(),year:startId,city:pick?.city,hero:pick?.hero});
+      scn=W.withPath(scn,alternate||{grand:grandChoice(),year:startId,city:pick?.city,hero:pick?.hero});
     }
+    if(save)startId=save.start;
     game = new W.Game(scn, player, save, null, startId);scn=game.scn; sel = target = null; busy = false; lastGold = null; newsFrom = game.s.log.at(-1);
     if(campaign&&!save)game.muster();
     if (m3 && m3.scn !== scn) { m3.dispose(); m3 = null; }
@@ -431,7 +445,14 @@
     show('game'); fit(true); refresh();
     if (!save && !game.plans().length) visit(()=>brief(true)); else flow();
   }
-  function save() { if (game&&!lessonMode) store.set('save:' + scn.id, game.s); }
+  function save(){
+    if(!game||lessonMode)return;
+    const branch=game.s.path?.branch;
+    if(branch){
+      const key=forkKey(branch);
+      store.set(key,game.s);store.set('lastStoryCampaign',key);
+    }else store.set('save:'+scn.id,game.s);
+  }
   const is3d = () => !!(want3d && m3);
 
   /* ---------- the map ---------- */
@@ -656,7 +677,7 @@
      city(lastMove.to)+(lastMove.n?' · '+num(lastMove.n)+lang(' added to the guard',' 수비 증원'):'')+(lastMove.grain?lang(' · Grain delivered',' · 군량 도착'):''):lastMove&&lastMove.turn>=(last?.t??0)?city(lastMove.from)+' → '+city(lastMove.to)+' · '+
      ({win:lang('Captured','점령'),lose:lang('Attack repelled','공격 실패'),move:lang('Reinforced','지원 완료')})[lastMove.kind]:
      last?esc(game.text(last.m)):lang('The campaign has just begun.','원정이 막 시작되었습니다.');
-    const next=goal?fill(game.goalDef(goal.id).text):lang('Hold '+Math.ceil(game.ids.length*game.rules.winShare)+' cities to win.',Math.ceil(game.ids.length*game.rules.winShare)+'개 성을 지키면 승리합니다.');
+    const next=goal?fill(game.goalDef(goal.id).text):lang('Hold '+game.targetCities()+' cities to win.',game.targetCities()+'개 성을 지키면 승리합니다.');
     modal('<article class="scoutSheet"><h2>'+lang('Context','상황 설명')+'</h2>'+gameBtn('close',W.nav.back())+
       '<div class="scoutTown">'+city(id)+' · '+ownerLabel(id)+' · '+esc(game.date())+'</div>'+
       '<h4 class="roadTitle">'+lang('Connected cities','연결된 성')+'<em>'+lang('Troops in thousands','병력 단위 · 천 명')+'</em>'+'<small aria-hidden="true">↑ '+lang('N','북')+'</small></h4>'+
@@ -710,9 +731,9 @@
     if(sel)$('zoom').innerHTML += '<button data-act="focus" aria-label="'+t('focus')+'" title="'+t('focus')+'">'+icon('focus')+'</button>';
     const s = game.s; $('tools').innerHTML = s.over ? '' : '<button data-act="cards">' + icon('cards') + t('cardsT') + ' <b>' + s.hand.length + '</b></button>' + (s.goals.length ? '<button data-act="goals">' + icon('goals') + t('goalsT') + ' <b>' + s.goals.filter(x => x.done).length + '/' + s.goals.length + '</b></button>' : '');
     if(campaign&&!s.over)$('tools').insertAdjacentHTML('afterbegin',gameBtn('scout',lang('Context','상황 설명'),'mapHint'));
-    $('legend').classList.toggle('independent',s.player==='lord');$('legend').innerHTML = scn.factions.slice().sort((a, b) => (b.id === s.player) - (a.id === s.player)).map(f => '<button data-act="side" data-v="' + f.id + '" title="'+nm(f)+' · '+game.owned(f.id).length+'" aria-label="'+nm(f)+' '+game.owned(f.id).length+'" data-me="' + t('youTag') + '" class="' + (f.id === s.player ? 'me' : '') + (s.fac[f.id].alive ? '' : ' dead') + '">'+W.factionMark(f)+'<span>' +(f.id==='lord'?lang('You','나'):f.neutral?nm(f):esc(W.kingdomName(f.name,true)))+'</span>'+
+    $('legend').classList.toggle('independent',s.player==='lord');$('legend').innerHTML = scn.factions.filter(f=>!s.path?.branch||f.neutral||s.fac[f.id].alive).sort((a, b) => (b.id === s.player) - (a.id === s.player)).map(f => '<button data-act="side" data-v="' + f.id + '" title="'+nm(f)+' · '+game.owned(f.id).length+'" aria-label="'+nm(f)+' '+game.owned(f.id).length+'" data-me="' + t('youTag') + '" class="' + (f.id === s.player ? 'me' : '') + (s.fac[f.id].alive ? '' : ' dead') + '">'+W.factionMark(f)+'<span>' +(f.id==='lord'?lang('You','나'):f.neutral?nm(f):esc(W.kingdomName(f.name,true)))+'</span>'+
       // In the grand campaign every kingdom's city count is on its chip: yours runs to 24, a rival's to 19.
-      (s.path?.grand&&!f.neutral?'<b class="held'+(f.id!==s.player&&game.rules.rivalShare&&game.owned(f.id).length>=Math.ceil(game.ids.length*game.rules.rivalShare)-3?' near':'')+'">'+game.owned(f.id).length+'</b>':'')+'</button>').join('');
+      (s.path?.grand&&!f.neutral?'<b class="held'+(f.id!==s.player&&game.rules.rivalShare&&game.owned(f.id).length>=Math.ceil(game.ids.length*game.rules.rivalShare)-3?' near':'')+'">'+game.owned(f.id).length+'<span class="winNeed">/'+game.targetCities(f.id)+'</span></b>':'')+'</button>').join('');
   }
   function brief(first) {
     const s = game.s, me = s.player, f = game.F[me], others = scn.factions.filter(x => x.id !== me).map(x => sideCard(x.id, false)).join('');
@@ -782,7 +803,7 @@
       rows += '<button class="order" data-act="locate" data-v="' + a + '">' + icon('hold') +
         '<span>' + t('defend', nm(game.P[a])) + '<small>' + (danger ? t('threaten', nm(game.P[b]), nm(game.P[a])) : t('recruitHint')) + '</small></span>' + icon('arrow') + '</button>';
     }
-    const need = Math.ceil(game.ids.length * game.rules.winShare);
+    const need = game.targetCities();
     const goal = s.goals.find(x => !x.done && !x.lost);
     return advisory()+'<div class="leader">' + rulerPortrait(me) + '<span><div class="eyebrow">' + nm(game.F[me]) + ' · ' + t('you') +
       '</div><h3>' + esc(game.rulerName(me)) + '</h3></span></div>' +
@@ -796,7 +817,7 @@
   }
   function missionLine(){
     const s=game.s, active=s.goals.find(q=>!q.done&&!q.lost);
-    const caption=game.secured()?W.securedRule():active?fill(game.goalDef(active.id).text):t('progress')+' · '+game.owned(s.player).length+' / '+Math.ceil(game.ids.length*game.rules.winShare);
+    const caption=game.secured()?W.securedRule():active?fill(game.goalDef(active.id).text):t('progress')+' · '+game.owned(s.player).length+' / '+game.targetCities();
     return '<button class="objective" data-act="goals"><span class="goalBadge">'+lang('Goal','목표')+'</span><span>'+caption+'</span></button>';
   }
   function portraitLink(g,f){
@@ -1139,6 +1160,7 @@
       troopControls(max)+
       (foe?'<div class="forecast"><div class="territories"><strong id="odds"></strong><b id="ratio"></b></div>'+
         '<div class="meter"><i id="balance"></i></div>'+
+        (s.path?.grand?'<button class="rationCost" data-act="grain"></button>':'')+
         (plan.a>1?'<small>'+t(game.plan())+' +25%</small>':'')+'</div>':'')+
       (foe&&campaign&&!lessonMode?W.riverOption(game,sel,target):'')+
       (foe&&campaign?
@@ -1210,6 +1232,18 @@
     const timeLabel=W.ui==='ko'?elapsed+' 경과':years+' year'+(years===1?'':'s')+' and '+months+' months elapsed';
     $('tDate').innerHTML='<span>'+esc(game.date())+'</span><small id="elapsed" aria-label="'+timeLabel+'">'+'+'+elapsed+'<span>'+(W.ui==='ko'?' 경과':' elapsed')+'</span></small>';
     $('tSide').title=timeLabel;
+    let grain=$('tGrain');
+    if(!grain){
+      grain=document.createElement('button');grain.id='tGrain';grain.dataset.act='grain';
+      $('tGold').closest('.chip').after(grain);
+    }
+    grain.hidden=!s.path?.grand;
+    if(!grain.hidden){
+      const label=lang('Grain','군량'),due=game.grainDue(me,s.turn+1);
+      grain.innerHTML='<svg viewBox="0 0 20 24" aria-hidden="true"><path d="M10 1Q4 7 10 10Q16 7 10 1M2 6Q1 14 9 15Q9 8 2 6M18 6Q19 14 11 15Q11 8 18 6M2 13Q1 21 9 21Q9 15 2 13M18 13Q19 21 11 21Q11 15 18 13"/><path d="M9 9h2v15H9z"/></svg><span>'+label+'</span><b>'+F.grain+'</b>';
+      grain.setAttribute('aria-label',label+' '+F.grain+' · '+game.date(s.turn+1)+' +'+Math.min(30-F.grain,due));
+      grain.title=grain.getAttribute('aria-label');grain.classList.toggle('low',F.grain<2);
+    }
     $('tGold').textContent = F.gold; $('tInc').textContent = t('perSeason', game.income(me)); $('tArmy').textContent = W.shortArmy(game.troops(me)); $('tArmy').title=num(game.troops(me)); $('tCap').textContent = '/ ' + W.shortArmy(game.supply(me));
     if (lastGold !== null && lastGold !== F.gold) { const g = $('tGold'); g.classList.remove('bump'); void g.offsetWidth; g.classList.add('bump'); } lastGold = F.gold;
     $('endBtn').disabled = !!s.over;
@@ -1250,6 +1284,14 @@
     }
     $('sendN').textContent = num(sendN); const o = $('odds'); if (!o) return;
     const r = game.forecast(sel, target, sendN), w = oddsWord(r);
+    const cost=$('panel').querySelector('.rationCost');
+    if(cost){
+      const q=game.rations(sel,sendN),stock=game.s.fac[game.s.player].grain;
+      cost.textContent=lang('Grain ','군량 ')+stock+' → '+(stock-q.spent)+
+        (q.isolated?lang(' · Cut road +1',' · 고립 +1'):'')+
+        (q.factor<1?lang(' · Short rations, attack −',' · 군량 부족, 공격 −')+Math.round(100*(1-q.factor))+'%':'')+' ›';
+      cost.classList.toggle('low',q.factor<1);
+    }
     if(campaign){
       for(const [id,city,n] of [['fieldArmy',sel,sendN],['homeGuard',target,null]]){
         const g=campaign.leader(game,city,n);
@@ -1410,7 +1452,9 @@
         gameBtn('log',lang('Turn history','진행 기록'))+
         (game.s.acts?.length?gameBtn('recapStage',lang('Recent orders','최근 명령')):'')):'';
       // The mini-games are no longer offered: the menu keeps the campaign's tutorial, the story and the library.
-      const play=group(lang('Play','플레이'),W.fullGame?gameBtn('quick',lessonMode?lang('Quick rules','기본 규칙'):lang('Campaign tutorial','캠페인 튜토리얼')):riverButton());
+      const lastFork=store.get('lastStoryCampaign'),other=lastFork&&store.get(lastFork);
+      const forkLink=other?.path?.branch&&!other.over&&!game?gameBtn('resumeStory',lang('Rewrite history · Ch. ','새 역사 · 제')+other.path.branch.chapter+lang('','회')):'';
+      const play=group(lang('Play','플레이'),forkLink+(W.fullGame?gameBtn('quick',lessonMode?lang('Quick rules','기본 규칙'):lang('Campaign tutorial','캠페인 튜토리얼')):riverButton()));
       const story=group(lang('Story','이야기'),storyButton()+readButton()+gameBtn('officers',t('officers'))+gameBtn('primer',historyLabel()));
       // One door to the museum: its own tabs lead on to the opera art, the films and the game art.
       const library=group(lang('Library','자료실'),link('gallery.html',lang('Museum & opera art','박물관 · 경극 그림'))+films);
@@ -1438,7 +1482,7 @@
     menuArt();
   }
   function campaignProgress(){
-    const count=game.owned(game.s.player).length,goal=Math.ceil(game.ids.length*game.rules.grandShare);
+    const count=game.owned(game.s.player).length,goal=game.targetCities();
     return '<div class="seasonProgress"><b>'+lang('Year ','')+(Math.floor(game.s.turn/4)+1)+lang(' · ','년 차 · ')+game.date()+'</b><b>'+count+' / '+goal+'</b></div>'+
       '<div class="meter"><i style="width:'+Math.min(100,100*count/goal)+'%"></i></div>';
   }
@@ -1502,7 +1546,7 @@
         num(p.troops) + lang(' troops', '명'); };
     const none = c => W.CARDS[c] === 'foe' ? lang('No enemy city borders yours right now (a kingdom you have a truce with does not count).', '지금은 내 영토와 맞닿은 적의 성이 없습니다. 휴전 중인 나라는 대상이 아닙니다.') : lang('You hold no city to use this on.', '사용할 내 성이 없습니다.');
     const row = (c, i) => { const kind = W.CARDS[c], spots = kind ? where(c) : [];
-      const head = '<div><b>' + t('c_' + c) + '</b><br><small>' + t('d_' + c) + '</small></div>';
+      const head = '<div><b>' + t('c_' + c) + '</b><br><small>' + (c==='harvest'&&game.s.path?.grand?lang('Gain 8 gold and 3 grain (up to 30).','금 8과 군량 3을 얻습니다(최대 30).'):t('d_' + c)) + '</small></div>';
       if (!kind) return '<div class="card2">' + head + '<button class="btn gold" data-act="card" data-v="' + i + '">' + t('useCard') + '</button></div>';
       if (!spots.length) return '<div class="card2 idle">' + head + '<small class="cardWhy">' + none(c) + '</small></div>';
       return '<div class="card2 aimed">' + head + '<small class="cardWhy">' + (kind === 'foe' ? lang('Choose the enemy city:', '적의 성을 고르세요:') : lang('Choose your city:', '내 성을 고르세요:')) + '</small><div class="cardSpots">' +
@@ -1801,6 +1845,7 @@
       if(q.action==='guard')$('panel').querySelector('[data-act=guardCity]')?.click();
       return;
     }
+    if(a==='grain'&&game?.s.path?.grand)return W.granary(game);
     if(a==='navy'&&game&&!lessonMode)return W.fleetOrders(game,sel,target,()=>{save();refresh();},(from,to)=>{
       sheetPath=[];$('modal').classList.remove('on');pendCard=-1;
       clearReport();locate(to,from);
@@ -1845,6 +1890,14 @@
       battle(b,()=>home(),demo);
     }
     else if (a === 'scn') setup(v);
+    else if(a==='resumeStory'){
+      const other=store.get(store.get('lastStoryCampaign'));
+      if(other?.path?.branch&&canResume(W.scenarios[zhWar],other)){
+        setup(zhWar);start(other.player,other);
+        const last=store.get(lastCity());
+        if(game.s.prov[last]?.owner===other.player)locate(last);
+      }
+    }
     else if (a === 'resume'&&campaign)resumeCampaign();
     else if (a === 'resume') { setup(v); const sv = store.get('save:' + v); if (canResume(scn,sv)) start(sv.player,sv); }
     else if (a === 'overview') { sel = target = null; refresh(); }
@@ -1852,12 +1905,12 @@
       save();flow();
       if(campaign&&!game.s.turn){
         const city=b.dataset.city||W.campaignFocus(game).home;
-        if(city){locate(city);store.set('city',city);}
+        if(city){locate(city);store.set(lastCity(),city);}
       }
     } }
     else if (a === 'locate' || a === 'route') locate(v, b.dataset.from);
     else if (a === 'plus' || a === 'minus') zoom(a === 'plus' ? 1.34 : 1/1.34,cw/2,ch/2);
-    else if (a === 'home') { if(game&&!lessonMode&&!game.s.over){if(sel&&game.owns(game.s.player,sel))store.set('city',sel);save();} $('modal').classList.remove('on'); home(); }
+    else if (a === 'home') { if(game&&!lessonMode&&!game.s.over){if(sel&&game.owns(game.s.player,sel))store.set(lastCity(),sel);save();} $('modal').classList.remove('on'); home(); }
     else if (a === 'ui') { W.ui = v; store.set('ui', v); words(); if (game) { menu('settings'); refresh(); } else if (scn) setup(scn.id); else home(); }
     else if (a === 'lang') { W.lang = v; chooseScript(scn.id,v);boardTitle(); if (game) { menu('settings'); refresh(); } else setup(scn.id); }
     else if(a==='today')W.locator();
@@ -1877,8 +1930,8 @@
       const city=b.dataset.city,go=()=>{if(campaign)store.del('city');start(v,null,city); save();};
       // The northern expeditions open with their film: Zhao Yun at the gate of Tianshui.
       const first=scn.starts.find(x=>String(x.id)===String(startId))||scn.starts[0],north=String(first.id)==='228';
-      store.del('film0:'+scn.id);store.del('film1:'+scn.id);if(north)store.set('film0:'+scn.id,1);
-      if(campaign)interlude(north?0:null,go,[lang('Three Kingdoms','삼국지'),first.year+(W.ui==='en'?' CE':W.ui==='ko'?'년':''),W.tx(first.name)]);else go();
+      store.del('film0:'+scn.id);store.del('film1:'+scn.id);const openNorth=north&&['shu','wei'].includes(v);if(openNorth)store.set('film0:'+scn.id,1);
+      if(campaign)interlude(openNorth?0:null,go,[lang('Three Kingdoms','삼국지'),first.year+(W.ui==='en'?' CE':W.ui==='ko'?'년':''),W.tx(first.name)]);else go();
     }
     else if(a==='firstGame'){
       const first=scn.starts.find(x=>String(x.year)==='208');
@@ -1929,7 +1982,8 @@
       // Leading the fight for Tianshui yourself begins with the same film, once.
       if(a==='lead'&&campaign&&W.chapterText){
         // The first battle you lead in the northern expeditions opens on the road to Jieting; any campaign that reaches Tianshui sees its gate.
-        const k=String(startId)==='228'&&!store.get('film1:'+scn.id)?1:target==='tianshui'&&!store.get('film0:'+scn.id)?0:null;
+        const western=['tianshui','hanzhong','changan','wuwei'];
+        const k=game.s.path?.branch?null:String(game.s.start)==='228'&&western.includes(sel)&&western.includes(target)&&!store.get('film1:'+scn.id)?1:target==='tianshui'&&!store.get('film0:'+scn.id)?0:null;
         if(k!=null){store.set('film'+k+':'+scn.id,1);return interlude(k,()=>b.click());}
       }
       skip = false;
@@ -1948,7 +2002,7 @@
           if(ev.kind==='win'){game.checkGoals();game.checkOver();}
           if(ev.kind==='win'||ev.kind==='lose')game.s.debrief={...ev,hero,naval,city:next,goalsGold:me.gold-gold};
           // Commit before the optional map animation in case the tab closes mid-march.
-          store.set('city',next);save();
+          store.set(lastCity(),next);save();
         }
         const done = () => {
           busy=false;if(m3)m3.ownOv=null;
@@ -1968,7 +2022,7 @@
     else if (a === 'end'||a==='advanceSeason') {
       const before = game.s.turn, owners = {}, log0 = game.s.log.at(-1); game.ids.forEach(id => { owners[id] = game.s.prov[id].owner; });
       sel = target = null; pendCard = -1; skip = false;
-      const finish = () => { if(campaign)store.del('city');busy = false; if (m3) m3.ownOv = null; save(); newsFrom = log0; newsTitle = t('happened', game.date(before)); flow(); };
+      const finish = () => { if(campaign)store.del(lastCity());busy = false; if (m3) m3.ownOv = null; save(); newsFrom = log0; newsTitle = t('happened', game.date(before)); flow(); };
       const turn = r => {
         if(!r.paused)save();                               // replay what the others did; when they attack you, stop and fight
         const list = is3d() ? r.marches.slice(0, 12) : []; let i = 0;
@@ -1978,11 +2032,18 @@
           r.marches.forEach(ev => { if (ev.kind === 'win') owners[ev.to] = ev.att; });
           if (!r.paused) return finish();
           if (is3d()) m3.glide(game.P[r.battle.to].x, game.P[r.battle.to].y + 40);
-          battle(r.battle, ev => { const go = () => { if (ev.kind === 'win') owners[ev.to] = ev.att; busy = true; draw(); turn(game.resume()); }; if (is3d()) { busy = true; play(ev, go); } else go(); });
+          const afterDefense=ev=>{ const go = () => { if (ev.kind === 'win') owners[ev.to] = ev.att; busy = true; draw(); turn(game.resume()); }; if (is3d()) { busy = true; play(ev, go); } else go(); };
+          const incoming=r.battle;
+          if(!incoming.defenseOffer)return battle(incoming,afterDefense);
+          W.intercept(game,incoming,lead=>{
+            if(lead)return battle(incoming,afterDefense);
+            const ev=game.assault(incoming.from,incoming.to,incoming.n,false);
+            afterDefense(ev);
+          });
         };
         next();
       };
-      busy = true; if (m3) m3.ownOv = owners; replaying(); draw(); turn(game.endTurn({ fight: !boardOnly }));
+      busy = true; if (m3) m3.ownOv = owners; replaying(); draw(); turn(game.endTurn({fight:!boardOnly,intercept:boardOnly&&game.s.path?.grand&&!lessonMode}));
     }
   });
   function replaying() {

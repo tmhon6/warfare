@@ -110,7 +110,7 @@
     (scn.generals || []).forEach((g, i) => { if (g.id) this.GI[g.id] = i; });
     this.ids = scn.provinces.map(p => p.id);
     this.EV = {}; (scn.events || []).forEach(e => { this.EV[e.id] = e; });
-    if (save) { this.s = save; this.start = W.startOf(scn, save.start); Object.assign(this.rules, this.start.rules || {}); return; }
+    if (save) { this.s = save; this.start = W.startOf(scn, save.start); Object.assign(this.rules, this.start.rules || {}); this.openGranaries(); return; }
     const st = this.start = W.startOf(scn, startId); Object.assign(this.rules, st.rules || {});
     const s = this.s = { v: 3, scn: scn.id, start: st.id, year0: st.year || scn.startYear, player: player, turn: 0, prov: {}, fac: {}, gens: [], log: [], over: null, pacts: {}, block: {}, flags: {}, fired: {}, pending: [], offers: [], hand: [], fx: { fort: {}, empty: {}, fire: -1 }, goals: [] };
     if(scn.path)s.path=scn.path;
@@ -126,8 +126,40 @@
     scn.factions.forEach(f => { const g = W.rulerAt(scn, st, f.id); if (g) { const x = s.gens[this.GI[g.id]]; s.fac[f.id].ruler = this.GI[g.id]; if (x.away) { x.away = false; this.seat(x); } x.loyal = 5; } });
     (st.pacts || []).forEach(p => { this.pactSet(p[0], p[1], p[2], p[3], true); });
     if (player) { s.goals = (((scn.goals || {})[st.id] || {})[player] || []).map(g => ({ id: g.id, done: false, lost: false })); this.drawCard(); this.drawCard(); }
+    this.openGranaries();
   }
   const G = Game.prototype;
+  G.targetCities=function(f=this.s.player){
+    const r=this.rules;
+    return Math.ceil(this.ids.length*(!this.s.path?.grand?r.winShare:f===this.s.player?r.grandShare:r.rivalShare));
+  };
+  // A reserve feeds expeditions. Garrison upkeep is already covered by the supply cap.
+  G.openGranaries=function(){
+    if(!this.s.path?.grand)return;
+    for(const f of this.kingdoms())this.s.fac[f].grain??=5+Math.ceil(this.owned(f).length/3);
+  };
+  G.supplyRoads=function(f){
+    const origin=this.s.fac[f].capital, linked=new Set();
+    if(origin&&this.owns(f,origin))linked.add(origin);
+    for(const city of linked)for(const id of this.adj[city])if(this.owns(f,id))linked.add(id);
+    return linked;
+  };
+  G.harvest=function(f){
+    return 3+Math.ceil(this.supplyRoads(f).size/3);
+  };
+  G.grainDue=function(f,turn){
+    return turn%4===2?this.harvest(f):1;
+  };
+  G.rations=function(from,n){
+    const f=this.s.prov[from].owner, stock=this.s.fac[f]?.grain;
+    if(!this.s.path?.grand||stock==null||n<=0)return {factor:1,cost:0,spent:0};
+    const isolated=!this.supplyRoads(f).has(from);
+    const cost=Math.ceil(n/5)+(isolated?1:0),spent=Math.min(stock,cost);
+    return {isolated,cost,spent,factor:1-.2*(cost-spent)/cost};
+  };
+  G.guardPrice=function(){
+    return this.s.path?.grand&&this.s.fac[this.s.player].grain>0?0:2;
+  };
   // The v3 save and scenario unit is a thousand. Preserve it, but settle
   // movements and losses at the resolution of one soldier.
   const strength=x=>Math.round(x*1000)/1000;
@@ -213,13 +245,13 @@
     if(s.over||!s.prov[to]||!this.owns(me,to)||!validStrength(n)||n<0||(n>0&&n<1)||(!n&&!grain))return false;
     const local=from===to;
     if(n&&(local?!Number.isInteger(n)||n>this.recruitMax(me):!this.adj[to].includes(from)||!this.owns(me,from)||n>this.maxSend(from)))return false;
-    if(grain&&(s.grainWatch?.turn===s.turn||s.fac[me].gold<2+(local?n*this.rules.recruitCost:0)))return false;
+    if(grain&&(s.grainWatch?.turn===s.turn||s.fac[me].gold<this.guardPrice()+(local?n*this.rules.recruitCost:0)))return false;
     if(n){
       if(local)this.recruit(me,to,n);
       else this.march(from,to,n);
     }
     if(grain){
-      s.fac[me].gold-=2;
+      if(this.guardPrice())s.fac[me].gold-=2;else s.fac[me].grain--;
       s.grainWatch={turn:s.turn,city:to};
     }
     return true;
@@ -383,7 +415,7 @@
     const A = this.s.prov[from], D = this.s.prov[to], k = this.rules.starBonus;
     const bonus = this.planBonus(from, to);
     const attack = n * 2 >= A.troops ? this.bonus(from, A.owner).atk : 0;
-    return ((this.fleetActive(from,to)?1.5:1) * bonus.a * n * (1 + k * attack)) / (bonus.d * Math.max(1, D.troops) * this.defMult(to) * this.rules.homeGround * (1 + k * this.bonus(to, D.owner).def));
+    return (this.rations(from,n).factor * (this.fleetActive(from,to)?1.5:1) * bonus.a * n * (1 + k * attack)) / (bonus.d * Math.max(1, D.troops) * this.defMult(to) * this.rules.homeGround * (1 + k * this.bonus(to, D.owner).def));
   };
   /* March n troops along a road. Into a friend's province it is a move. Into an enemy's it is a battle:
      settled at once by numbers and luck, or, with opts.fight, handed back as a battle to be fought round by round. */
@@ -463,6 +495,9 @@
     const s = this.s, A = s.prov[from], D = s.prov[to], f = A.owner, df = D.owner;
     const lead = n * 2 >= A.troops ? this.gensAt(from, f) : [], guard = this.gensAt(to, df);
     const ev = { from: from, to: to, n: n, att: f, def: df, was: D.troops };
+    // Pay once, when a battle is settled. Forecasts and canceled fields are free.
+    const rations=this.rations(from,n);
+    if(rations.cost){ev.grainSpent=rations.spent;s.fac[f].grain-=rations.spent;}
     A.troops=strength(A.troops-n); A.ready=Math.max(0,strength(A.ready-n));
     if (win) {
       aLeft=Math.min(n,Math.max(1,strength(aLeft))); let left=Math.min(D.troops,Math.max(0,strength(dLeft)));
@@ -510,7 +545,7 @@
       A:this.champion(gA),D:this.champion(gD),score:{A:0,D:0},passes:[],won:null,intent:this.duelIntent()
     } };
     const bonus = this.planBonus(from, to);
-    b.modA = bonus.a; b.modD = bonus.d;
+    b.modA = bonus.a*this.rations(from,n).factor*(this.fleetActive(from,to)?1.5:1); b.modD = bonus.d;
     b.drums = false;b.arrows={A:2,D:2};
     b.fireA = this.has(gA, 'fire') || (f === s.player && s.fx.fire === s.turn); b.fireD = this.has(gD, 'fire') || (df === s.player && s.fx.fire === s.turn);
     b.aiNext = this.aiTactic(b, f === s.player ? 'D' : 'A'); this.setPeek(b);
@@ -521,10 +556,24 @@
     const k = this.rules.starBonus;
     return { a: b.A * (1 + k * this.best(b.gA, 'atk')) * b.modA, d: b.D * (1 + k * this.best(b.gD, 'def')) * this.defMult(b.to) * this.rules.homeGround * b.modD };
   };
+  // Read only committed orders. The enemy must never see a pending button press.
+  W.counterTo={charge:'hold',hold:'flank',flank:'charge'};
+  W.shapeName=k=>({charge:['Wedge','쐐기진'],hold:['Shield wall','방패진'],flank:['Wide wings','학익진'],fire:['Fire','화공']})[k]?.[W.ui==='ko'?1:0]||k;
+  W.formationReason=(a,d)=>{
+    const ko=W.ui==='ko';
+    if(a==='fire'||d==='fire')return a==='hold'||d==='hold'?(ko?'방패가 불길을 줄입니다':'Shields limit the flames'):(ko?'불길이 대열을 흩뜨립니다':'Fire breaks the line');
+    if(a===d)return ko?'같은 진형 · 병력과 지형이 중요합니다':'Matched lines · strength and terrain count';
+    const win=BEATS[a]===d?a:d;
+    return ({charge:['Wedge splits the wings','쐐기진이 양익을 가릅니다'],hold:['Shields stop the wedge','방패가 쐐기진을 막습니다'],flank:['Wings surround the wall','양익이 방패진을 에워쌉니다']})[win][ko?1:0];
+  };
   G.lean = function (b, side) {                       // what a commander is inclined to do
     const gs = side === 'A' ? b.gA : b.gD, w = { charge: 1, hold: 1, flank: 1 }, at = this.best(gs, 'atk'), de = this.best(gs, 'def'), p = this.power(b), r = side === 'A' ? p.a / p.d : p.d / p.a;
     if (at > de) w.charge += 1; if (de > at) w.hold += 1; if (this.has(gs, 'charge')) w.charge += 1.5; if (this.has(gs, 'wall')) w.hold += 1.5; if (this.has(gs, 'ambush')) w.flank += 1.5;
     if (r < 0.8) w.hold += 1; if (r > 1.4) w.charge += 0.7; if (side === 'D') w.hold += 0.5;
+    if(b.formations&&b.round){
+      const last=b.log.at(-1)?.['t'+(side==='A'?'D':'A')],counter=W.counterTo[last];
+      if(counter)w[counter]+=b.log.at(-2)?.['t'+(side==='A'?'D':'A')]===last?9:3.5;
+    }
     return w;
   };
   G.aiTactic = function (b, side) {
@@ -564,16 +613,17 @@
   };
   // Ranged fire attrits a formation until the infantry engage. Cover and
   // friendly troops in the line of fire reduce a volley after the advance.
-  G.volleyHit = function (b,side,open) {
+  G.volleyHit = function (b,side,open,formation) {
     if(b.over||!engaged(b))return 0;
     const other=side==='A'?'D':'A';
-    const loss=Math.min(b[other]*.24,b[side]*(open?.104:.053));
+    const protection=formation==='hold'?.48:formation==='charge'?1.15:1;
+    const loss=Math.min(b[other]*.24,b[side]*(open?.104:.053)*protection);
     b[other]-=loss;return loss;
   };
   G.round = function (b, mine, drums) {                       // the player's tactic against the computer's; either side may be the player
     if (b.over || !engaged(b)) return b; const s = this.s, pA = b.att === s.player; let tA = pA ? mine : b.aiNext, tD = pA ? b.aiNext : mine;
     const foe = pA ? b.gD : b.gA;                      // a commander with insight sometimes answers what he sees coming
-    if (!b.lure && !b.peek && this.has(foe, 'insight') && mine !== 'fire' && this.rnd() < 0.4) { const counter = Object.keys(BEATS).find(k => BEATS[k] === mine); if (pA) tD = counter; else tA = counter; }
+    if (!b.lure && !b.peek && !b.formations && this.has(foe, 'insight') && mine !== 'fire' && this.rnd() < 0.4) { const counter = Object.keys(BEATS).find(k => BEATS[k] === mine); if (pA) tD = counter; else tA = counter; }
     return this.clash(b, tA, tD, drums && !b.drums);
   };
   G.clash = function (b, tA, tD, drums) {
@@ -647,7 +697,10 @@
     else if (card === 'fort') s.fx.fort[id] = s.turn + 4;
     else if (card === 'empty') s.fx.empty[id] = s.turn;
     else if (card === 'fire') s.fx.fire = s.turn;
-    else if (card === 'harvest') s.fac[me].gold += 8;
+    else if (card === 'harvest') {
+      s.fac[me].gold += 8;
+      if(s.path?.grand)s.fac[me].grain=Math.min(30,s.fac[me].grain+3);
+    }
     s.hand.splice(i, 1); return true;
   };
 
@@ -791,13 +844,13 @@
 
   G.checkOver = function () {
     const s = this.s; if (s.over) return s.over;
-    const need = Math.ceil(this.ids.length * this.rules.winShare), ks = this.kingdoms();
-    if(s.path?.grand){ const mine=this.owned(s.player).length; if(mine>=Math.ceil(this.ids.length*this.rules.grandShare))return s.over={won:true,m:[mine===this.ids.length?'united':'youHold']}; }
+    const need = this.targetCities(), ks = this.kingdoms();
+    if(s.path?.grand){ const mine=this.owned(s.player).length; if(mine>=need)return s.over={won:true,m:[mine===this.ids.length?'united':'youHold']}; }
     if (!s.fac[s.player].alive) s.over = { won: false, m: ['gone', 'f:' + s.player] };
     else if (ks.length === 1&&!s.path?.grand) s.over = { won: true, m: ['allFallen'] };
     else if(s.path?.grand){
       // In the grand campaign a rival wins by growing too large, so it has to be watched and checked.
-      const limit=Math.ceil(this.ids.length*this.rules.rivalShare);
+      const limit=this.targetCities(null);
       if(this.rules.rivalShare)ks.forEach(k => { if (!s.over && k !== s.player && this.owned(k).length >= limit) s.over = { won: false, m: ['theyHold', 'f:' + k] }; });
     }
     else ks.forEach(k => {
@@ -818,7 +871,7 @@
      With opts.fight, an attack on the player stops the turn and hands back the battle ({ paused, battle }); fight it, call conclude, then resume(). */
   G.endTurn = function (opts) {
     const s = this.s; if (s.over) return { log: [], marches: [] };
-    this.run = { from: s.log.at(-1), shown: [], order: this.scn.factions.map(f => f.id).filter(id => id !== s.player), oi: 0, todo: null, ti: 0, fight: !!(opts && opts.fight) };
+    this.run = { from: s.log.at(-1), shown: [], order: this.scn.factions.map(f => f.id).filter(id => id !== s.player), oi: 0, todo: null, ti: 0, fight: !!opts?.fight, intercept:!!opts?.intercept };
     return this.resume();
   };
   G.resume = function () {
@@ -834,7 +887,12 @@
     for(const order of s.acts||[]){
       if(order.kind==='guard'&&order.turn===s.turn)order.held=this.owns(s.player,order.to);
     }
-    if (!s.over) { s.turn++; this.newSeason(); if (s.fac[s.player].alive) this.startTurn(s.player); this.checkOver(); }
+    if (!s.over) { s.turn++; this.newSeason();
+      if(s.path?.grand)for(const id of this.kingdoms()){
+        const stock=s.fac[id],delivery=this.grainDue(id,s.turn);
+        stock.grain=Math.min(30,(stock.grain??0)+delivery);
+      }
+      if (s.fac[s.player].alive) this.startTurn(s.player); this.checkOver(); }
     this.run = null; return { log: s.log.slice(s.log.indexOf(R.from)+1), marches: R.shown };
   };
 
@@ -900,12 +958,25 @@
         if (n < 1) return;
         const r = this.forecast(id, t, n), o = s.prov[t].owner;
         if (this.pact(f, o) || (o === s.player && s.fx.empty[t] === s.turn)) return;
-        if (r < (this.F[o].neutral ? this.rules.lordCaution : this.rules.aiCaution)) return;
+        if (this.F[o].neutral) {
+          if(r<this.rules.lordCaution)return;
+        }else if(s.path?.grand){
+          // Choose before rolling the battle. A tempting capital is worth a closer contest.
+          const prize=s.fac[o].capital===t||o===lead;
+          const odds=W.captureChance(r);
+          const threshold=(prize?.40:.51)+(this.rules.aiCaution>1.5?.08:0);
+          if(odds<threshold||this.rnd()>Math.min(1,.52+1.35*(odds-threshold)))return;
+        }else if(r<this.rules.aiCaution)return;
         const v = this.P[t].income * 2 + (s.fac[o].capital === t ? 6 : 0) + (o === lead && o !== f ? 2 : 0) + Math.min(r, 3) + this.rnd();
         if (v > bv) { bv = v; best = t; bn = n; }
       });
       if (best) {                                   // an attack on the player is a battle the player fights
-        const ev = this.march(id, best, bn, R.fight && s.prov[best].owner === s.player ? { fight: true } : null);
+        const defense=s.prov[best].owner===s.player&&(R.fight||R.intercept);
+        const ev = this.march(id,best,bn,defense?{fight:true}:null);
+        if(defense&&R.intercept&&ev?.b){
+          R.intercept=false; // One offer per season. Later attacks use the normal map odds.
+          Object.assign(ev.b,{defenseOffer:true,role:'command'});
+        }
         if (ev && ev.kind === 'battle') return ev; if (ev && shown) shown.push(ev);
       }
     }

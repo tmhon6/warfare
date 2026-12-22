@@ -10,8 +10,69 @@ W.lordChoices=(data,start)=>{
    return {city,hero:person.id,person,base:test.P[city]};
  })).sort((a,b)=>b.base.income-a.base.income);
 };
+// Turn an isolated encounter into an optional alternate campaign. Off-map passes
+// affect a nearby campaign city. These opening stakes are a game interpretation.
+const district={1:'ye',5:'luoyang',25:'xuchang',30:'ye',49:'jiangling',59:'changan',84:'jiangling',95:'tianshui',104:'changan'};
+const castName=key=>{
+ const entry=W.castIndex.find(row=>row[1][2]===key);
+ if(!entry)return {zh:key,hanja:key};
+ return Object.fromEntries(['zh','hangul','hanja','hanzi','kanji','ko','ja'].map((lang,i)=>[lang,entry[1][i]]));
+};
+W.rewritePath=(index,won)=>{
+ const replay=W.historicalCampaign(),event=replay.series[index],order=W.storyOrder(replay,index);
+ if(!order.battle)throw Error('This chapter has no battle');
+ const {chapter,year,id,owners}=event;
+ return {grand:true,year:'alt-'+id,branch:{id,chapter,year,won,player:order.att,
+   rival:chapter===1?'rebels':order.def,hero:order.people[0],city:district[chapter]||event.to,
+   owners:{...owners}}};
+};
+function alternate(data,path){
+ const {id,chapter,year,won,player,rival,hero,city,owners}=path.branch;
+ const own={...owners},troops={},at={},fac={},capital={},gold={};
+ if(chapter===1)Object.assign(own,{luoyang:'court',chenliu:'court',jinyang:'rebels',beiping:'rebels'});
+ if(year>=197&&year<=199)Object.assign(own,{ye:'yuan',jinyang:'yuan',beiping:'yuan'});
+ if(year===207)own.jinyang='yuan';
+ own[city]=won?player:rival;
+ const held=f=>Object.keys(own).filter(k=>own[k]===f);
+ // An outpost must remain even after a lost last stand.
+ if(!held(player).length)own[chapter===5?'chenliu':'hanzhong']=player;
+ if(rival!=='free'&&!held(rival).length){
+   const port=data.provinces.find(p=>p.id!==city&&own[p.id]==='free');
+   if(port)own[port.id]=rival;
+ }
+ const generals=data.generals.slice(),factions=data.factions.slice();
+ for(const [f,key] of [['court',chapter===1?'皇甫嵩':'董卓'],['rebels','張角'],['yuan','袁紹']]){
+   if(!held(f).length)continue;
+   const ruler=castName(key),base=held(f)[0];
+   factions.push({...W.earlySides[f],plan:'walls',ruler,line:['story-'+f],capital:base,gold:14,
+     intro:{en:'An alternate campaign.',ko:'새 역사를 시작합니다.'},about:{en:'An independent army.',ko:'독립 세력입니다.'}});
+   generals.push({id:'story-'+f,name:ruler,fac:f,at:base,atk:3,def:3,loyal:5,skills:['rally']});
+ }
+ for(const f of factions){
+   const cities=held(f.id);
+   if(!cities.length||f.neutral)continue;
+   capital[f.id]=cities.includes(f.capital)?f.capital:cities[0];
+   gold[f.id]=f.id===player?16:12;
+ }
+ const base=won?city:capital[player];
+ let officer=generals.find(g=>g.name.hanja===hero);
+ if(!officer){
+   officer={id:'story-hero',name:castName(hero),fac:player,at:base,atk:3,def:3,skills:['wall']};
+   generals.push(officer);
+ }
+ at[officer.id]=base;fac[officer.id]=player;
+ troops[city]=won?7:5;
+ if(!won)troops[base]=10;
+ const start={id:path.year,year,own,at,fac,capital,gold,troops,main:true,name:{en:'Rewrite history',ko:'새 역사'}};
+ const goal={id:'turningPoint',reward:10,keep:won,by:won?year:year+5,text:won?
+   {en:'Hold {p:'+city+'} through the first year',ko:'첫해 동안 {p:'+city+'} 지키기'}:
+   {en:'Capture {p:'+city+'}',ko:'{p:'+city+'} 점령'},
+   test:g=>g.owns(player,city)};
+ return {...data,path,factions,generals,events:[],starts:[start],goals:{[path.year]:{[player]:[goal]}}};
+}
 W.withPath=(data,path)=>{
  if(!path)return data;
+ if(path.branch)return alternate(data,path);
  const {grand,city,hero,year}=path;
  const rules={...data.rules,...(grand?{winShare:1}:{})};
  const result={...data,path,rules};
@@ -53,9 +114,9 @@ W.turnAdvice=g=>{
    if(f===me||g.pact(me,f))continue;
    const town=place(b),objective=text.includes('{p:'+b+'}');
    const threat=g.isKingdom(f)&&p[b].troops>1?g.forecast(b,a,p[b].troops-1):0;
-   if(!watch&&(threat>.82||key)&&s.fac[me].gold>=2&&s.grainWatch?.turn!==s.turn){
-    offer(65+(key?35:0)+Math.min(40,threat*15),a,L('Protect '+home+' from '+town+'. Spend 2 gold on grain for 50% more defense this season.',
-     town+' 방면에 대비해 '+home+'에 군량을 보내세요. 금 2로 이번 계절 방어력이 50% 증가합니다.'),null,'guard');
+   if(!watch&&(threat>.82||key)&&s.fac[me].gold>=g.guardPrice()&&s.grainWatch?.turn!==s.turn){
+    offer(65+(key?35:0)+Math.min(40,threat*15),a,L('Protect '+home+' from '+town+'. Send '+(g.guardPrice()?'grain for 2 gold':'1 grain')+' for 50% more defense this season.',
+     town+' 방면에 대비해 '+home+'에 군량을 보내세요. 이번 계절 방어력이 50% 증가합니다.'),null,'guard');
    }
    if(g.secured(me))continue;
    const odds=n?W.captureChance(g.forecast(a,b,n)):0;
@@ -66,16 +127,24 @@ W.turnAdvice=g=>{
    }else if(g.F[f].neutral&&s.fac[me].gold>=g.tributeCost(me,b)){
     offer(61,b,L('Offer '+g.tributeCost(me,b)+' gold to bring '+town+' over without a battle.',town+'에 금 '+g.tributeCost(me,b)+'를 주고 싸움 없이 합류시키세요.'));
    }else if(g.gatherPlan(a,Infinity,b).max){
-    offer((objective?98:36)+odds*8,a,L('Gather troops at '+home+' before attacking '+town+'. Check what remains at each border city.',
-     home+'에 병력을 모은 뒤 '+town+' 공략을 준비하세요. 각 성에 남을 수비병도 확인하세요.'),n?b:null,'gather');
+    offer((objective?98:36)+odds*8,a,L('Gather troops at '+home+' before attacking '+town+'. Check the odds next season.',
+     home+'에 병력을 모은 뒤 '+town+' 공략을 준비하세요. 다음 계절에 승산을 확인하세요.'),n?b:null,'gather');
    }else if(g.recruitMax(me)>0){
-    offer(objective?82:33,a,L('Recruit at '+home+' before marching on '+town+'. New recruits can move immediately.',
-      home+'에서 병력을 모집한 뒤 '+town+' 진격을 준비하세요. 신병은 바로 이동할 수 있습니다.'));
+    offer(objective?82:33,a,L('Recruit at '+home+' before marching on '+town+'. They defend now and march next season.',
+      home+'에서 병력을 모집한 뒤 '+town+' 진격을 준비하세요. 신병은 바로 수비하고 다음 계절에 출진합니다.'));
    }
   }
  }
  const city=own.find(id=>g.adj[id].some(b=>!g.owns(me,b)))||own[0];
  if(city)offer(0,city,g.secured(me)?W.securedRule():L('Keep a reserve at '+place(city)+'. End the turn when you’re ready to collect income.',place(city)+'에 예비 병력을 남기고 턴을 마치면 수입이 들어옵니다.'));
+ // Give the council and the briefing the same objective and staging city.
+ const focus=W.campaignFocus?.(g);
+ if(focus?.action&&focus.goalCity&&focus.home&&!g.secured()){
+   const {home,goalCity,action,advice}=focus;
+   const specific=options.find(o=>o.city===home&&o.action===action&&o.to===goalCity);
+   return {advisor,city:home,action,to:['gather','attack'].includes(action)&&g.maxSend(home)?goalCity:null,
+     line:action==='attack'&&specific?specific.line:advice};
+ }
  const choice=options.sort((a,b)=>b.score-a.score)[0];
  return choice&&{...choice,advisor};
 };

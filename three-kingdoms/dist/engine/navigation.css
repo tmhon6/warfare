@@ -1097,3 +1097,57 @@ dialog#bookReader[open]>header .tongueKey[lang=zh-Hant]{font:700 18px/1 "Noto Se
   body #modal #box .menuSheet .menuContents .menuItems button.sound{width:auto!important;max-width:none!important;grid-column:1/-1}
   body #modal #box .menuSheet .menuContents .menuItems button.sound::after{display:inline!important;content:attr(aria-label);position:static;border:0;width:auto;height:auto;transform:none;opacity:1;background:none;font:inherit;color:inherit}
 }
+
+/* Campaign stores and tactical decisions */
+#game #tGrain:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 4px;min-height:40px;border:0;background:none;box-shadow:none;color:#f0d798;font-size:inherit;font-variant-numeric:tabular-nums}
+#tGrain svg{width:15px;height:21px;fill:currentColor}
+#tGrain.low,.rationCost.low{color:#ffad81!important}
+#panel .rationCost{border:0;box-shadow:none;background:none;color:#f1d59d;padding:4px 0;margin:0;font-size:14px;min-height:30px}
+#legend .held .winNeed{font-size:.87em;opacity:.85;font-weight:500}
+.supplyNotes{font-size:16px;line-height:1.5;padding-inline:6px}
+dialog.defenseChoice{color:#fff5de;background:linear-gradient(155deg,#252a2a,#121415);border:1px solid #9a8559;border-radius:9px;width:min(90vw,390px);padding:22px;text-align:center;line-height:1.42}
+.defenseChoice::backdrop{background:#070808aa}
+.defenseChoice section small{display:block;color:#edd39a;margin:8px auto}
+.defenseChoice h2{font-size:1.65rem;margin:.4em 0}
+.defenseChoice button{margin:6px auto;width:100%;min-height:46px}
+#novel .storyTactics button small{display:block;font-size:12px;opacity:.86;font-weight:400;margin-top:3px}
+#novel .storyTactics [data-order=scout]{width:100%;margin-top:5px}
+#novel .storyTactics [data-order=rewrite]{color:#1a1712;background:#e4c68a}
+#box .formationGlyph{width:28px;height:26px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:3}
+#box .stage[data-beat] #guardNotice{overflow:hidden;padding-bottom:7px}
+#box .stage[data-beat] #guardNotice::before,#box .stage[data-beat] #guardNotice::after{content:"";height:4px;position:absolute;bottom:0;pointer-events:none}
+#box .stage[data-beat] #guardNotice::before{right:0;width:var(--window);background:#eeb95188}
+#box .stage[data-beat] #guardNotice::after{left:0;width:100%;background:#ffe6a3;transform-origin:left;transform:scaleX(var(--beat))}
+#box .stage[data-beat=now] #guardNotice{color:#1b160c;background:#ffda85}
+#box .stage[data-beat=now] #guardNotice::after{background:#6b4c13}
+@media(max-width:760px){
+ #game #tGrain span,#game #tGrain~.chip span[data-t]{display:none}
+ #game #top .res:has(#tGrain:not([hidden])){display:flex;align-items:center;gap:6px;flex-shrink:0}
+ #game #top #tGrain{font-size:14px;padding:0 1px;gap:2px}
+ #game #mapBar #legend:has(.winNeed){flex-wrap:wrap;gap:3px}
+ #game #mapBar #legend:has(.winNeed) button{gap:3px;padding-inline:4px;font-size:12px}
+}
+@media(max-width:460px){
+ #game #top .res:has(#tGrain:not([hidden])) .chip{font-size:14px;gap:2px}
+ #game #top .res:has(#tGrain:not([hidden])) .chip small{display:none}
+ #game #mapBar #legend:has(.winNeed) button:not(.me)>span:not(.factionMark){display:none}
+ #game #mapBar #legend:has(.winNeed) button.me>span{display:none}
+}
+#box .stage.coached[data-beat] #guardNotice:not([hidden]){opacity:1;color:#fff0c4;background:#171716eb;line-height:1.22}
+#box .stage.coached[data-beat=now] #guardNotice:not([hidden]){background:#ffda85;color:#1b160c}
+#box .stage .camButtons:not(.expanded) [data-act=motion]{display:none!important}
+#box .stage .camButtons [data-act=motion][aria-pressed=true]{color:#f2ce8b;box-shadow:inset 0 -2px #efc57b}
+body #modal #box .stage.arena>button.navKey.navBack[data-act=duelBack]{background:#151515dc!important;text-shadow:0 1px 2px #000;color:#fff4da!important;border-radius:5px}
+#box #command .shapeStrip .formationGlyph{display:inline-block;vertical-align:middle;width:22px;height:20px;margin-right:4px}
+#box #command .shapeStrip button>span{display:inline-block;vertical-align:middle}
+#box #command .tactics button[data-act=tac][aria-pressed=true]:disabled{opacity:1}
+@media(max-width:500px){
+ #box #command .shapeStrip button{display:flex;flex-direction:column;align-items:center;justify-content:center}
+ #box #command .shapeStrip .formationGlyph{width:20px;height:16px;margin-right:0}
+}
+
+#box .stage.arena.locked .spearTiming{bottom:9%}
+@media(orientation:landscape) and (max-height:550px){
+ #box .stage.arena.locked .spearTiming{bottom:4%;padding-block:7px 4px}
+ #box .stage.arena.locked .spearTiming span{font-size:13px;margin-top:7px}
+}

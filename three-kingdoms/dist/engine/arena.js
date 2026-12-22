@@ -86,6 +86,7 @@
    // A campaign duel is the long, hot one: first to five, a rival who speeds up as the
    // points mount and who strikes twice in a row. Lessons and practice keep the gentle rules.
    this.hot=!!c.b.campaignField&&!c.b.rescue;
+   this.precision=this.hot||!!c.b.quickBattle&&!c.b.practiceDuel;
    this.goal=c.b.rescue?2:this.hot?5:3;this.drawAt=this.hot?6:3;this.span=this.hot?70:span;
    if(this.hot)c.time=this.span;
    // Who the rival is decides how he fights. A fierce attacker presses with heavy blows that must be dodged,
@@ -136,7 +137,10 @@
     const options=W.local('Options','설정','選項','設定');more.textContent=options;more.className='moreControls';
     more.setAttribute('aria-label',options);
     more.setAttribute('aria-expanded','false');
-    this.camBar.append(more);
+    const motion=document.createElement('button');
+    motion.dataset.act='motion';motion.setAttribute('aria-pressed',String(c.field.reduced));
+    motion.textContent=W.ui==='ko'?'동작 줄이기':'Reduce motion';
+    this.camBar.append(motion,more);
     this.camBar.addEventListener('click',e=>{
      if(!e.target.closest('button'))return;
      const open=e.target===more&&more.getAttribute('aria-expanded')!=='true';
@@ -205,6 +209,8 @@
     this.intro=null;this.dialogue.remove();$('box').classList.remove('mustering');
     this.c.frameAt=0;this.c.field.dirty=true;this.hud();
   }
+  // The same clock drives the opponent, touch hints and parry resolution.
+  contactWindow(){return this.q.style==='lance'?.48:.42;}
   coach(){
     const {p,q,c}=this,L=W.local,go=this.canRush(),b=this.bind,open=this.inBand();
     const waiting=L('Watch the spear','창끝을 보세요','留意槍尖','槍先を見よう');
@@ -222,6 +228,16 @@
     else if(p.rush)line=L('Get ready to thrust','찌르기 준비','準備出槍','突きの準備');
     else if(this.hide)line=t('coverHelp');
     else if(p.stun)line=L('Recovering…','회복 중…','恢復中…','体勢を戻している…');
+    else if(this.precision&&p.bounce&&this.coolText)line=this.text;
+    else if(this.precision&&q.wind>0){
+      const heavy=q.style==='lance',sweep=q.style==='delay',time=q.wind;
+      if(p.dodge||p.guard)line=heavy&&p.guard?L('Heavy blow breaks guard','강타에 방어가 뚫립니다'):sweep&&p.dodge?L('Sweep catches a dodge','회피를 노리는 휩쓸기'):L('Wait for contact','맞닿을 때까지 기다리세요');
+      else if(time>this.contactWindow())line=heavy?L('Heavy blow · wait to dodge','강타 · 회피 준비'):sweep?L('Sweep · wait to block','휩쓸기 · 방어 준비'):q.flurry?L('Double strike · two blocks','연속 찌르기 · 두 번 막기'):L('Watch the point · wait','창끝을 보고 기다리세요');
+      else{
+        key=heavy?2:1;
+        line=heavy?L('Dodge now!','지금 회피!'):q.flurry?L('Block 1 of 2','첫 타 방어!'):L('Block now!','지금 방어!');
+      }
+    }
     else if(q.wind>0&&p.slip&&p.slip>=q.wind)line=L('Sidestep · get ready','회피 중 · 반격 준비','側閃 · 準備反擊','回避中 · 反撃の準備');
     else if(q.wind>0&&q.style==='lance'&&p.guard&&p.early&&!p.evade){
       if(q.wind>.68)line=L('Early block · prepare to dodge','방어가 빨라요 · 회피 준비','格擋太早 · 準備閃避','防御が早い · 回避の準備');
@@ -242,13 +258,21 @@
       key=0;line=L('Tap Charge · Auto-aim on','돌진을 누르세요 · 자동 조준','點擊衝鋒 · 自動瞄準','突進をタップ · 自動照準');
     }else if(q.stun||p.cut)line=waiting;
     else if(q.rebuff>0)line=L('Too early · watch the tip','너무 빨라요 · 창끝을 보세요','太早了 · 留意槍尖','早すぎる · 槍先に注意');
+    if(this.precision&&q.wind&&!c.paused&&!this.finished&&!this.intro&&!this.bind){
+      const reach=this.contactWindow();
+      this.stage.dataset.beat=q.wind<=reach?'now':'watch';
+      this.stage.style.setProperty('--beat',String(1-q.wind/q.duration));
+      this.stage.style.setProperty('--window',String(reach/q.duration*100)+'%');
+    }else delete this.stage.dataset.beat;
     this.buttons.forEach((el,i)=>{
-      el.classList.remove('ready');el.classList.toggle('nextMove',i===key&&!el.disabled&&!(this.hot&&this.exchange>2));
+      el.classList.remove('ready');el.classList.toggle('nextMove',i===key&&!el.disabled);
     });
     const inst=$('instructions'),notice=$('guardNotice');
     const brink=this.hot&&!this.first&&max(this.c.b.duel.score.A,this.c.b.duel.score.D)===this.goal-1&&!this.finished;
-    const help=this.first&&go?(this.hot?L('Land 5 hits. Tap the gold button.','다섯 번 맞히세요. 금빛 버튼을 누르세요.','擊中五次。點金色按鈕。','五本先取。金色のボタンを押そう。')+' '+(({fierce:L('He is a fierce attacker: dodge his heavy blows and expect two in a row.','상대는 맹공형입니다. 무거운 일격은 피하고 연속 공격에 대비하세요.','對手猛攻：重擊要閃，提防連擊。','相手は猛攻型。重い一撃は避け、連撃に備えよ。'),guarded:L('He is a stout defender: he turns counters, so strike when he is truly open.','상대는 수비형입니다. 반격을 잘 받아치니 확실한 틈을 노리세요.','對手善守：會架開反擊，看準破綻再刺。','相手は守備型。反撃を受け流すので、確かな隙を突け。'),sly:L('He is a trickster: his timing keeps changing, so watch the spear.','상대는 책략형입니다. 박자가 계속 바뀌니 창끝을 보세요.','對手多詐：節奏多變，盯住槍尖。','相手は策士型。間合いが変わるので槍先を見よ。')})[this.manner]||''):L('Land 3 hits. Tap the gold button.','세 번 맞히세요. 금빛 버튼을 누르세요.','擊中三次。點金色按鈕。','三本先取。金色のボタンを押そう。')):line;
-    inst.textContent=help;inst.dataset.hint=help;
+    const help=this.first&&go?(this.hot?L('Land 5 hits. Tap the gold button.','다섯 번 맞히세요. 금빛 버튼을 누르세요.','擊中五次。點金色按鈕。','五本先取。金色のボタンを押そう。')+' '+(({fierce:L('He is a fierce attacker: dodge his heavy blows and expect two in a row.','상대는 맹공형입니다. 무거운 일격은 피하고 연속 공격에 대비하세요.','對手猛攻：重擊要閃，提防連擊。','相手は猛攻型。重い一撃は避け、連撃に備えよ。'),guarded:L('He defends patiently. Counter as soon as you see an opening.','상대는 수비형입니다. 반격을 잘 받아치니 확실한 틈을 노리세요.','對手善守：會架開反擊，看準破綻再刺。','相手は守備型。反撃を受け流すので、確かな隙を突け。'),sly:L('He is a trickster: his timing keeps changing, so watch the spear.','상대는 책략형입니다. 박자가 계속 바뀌니 창끝을 보세요.','對手多詐：節奏多變，盯住槍尖。','相手は策士型。間合いが変わるので槍先を見よ。')})[this.manner]||''):L('Land 3 hits. Tap the gold button.','세 번 맞히세요. 금빛 버튼을 누르세요.','擊中三次。點金色按鈕。','三本先取。金色のボタンを押そう。')):line;
+    const guide=this.precision&&!this.first&&!b&&!this.chain&&!c.paused?
+      L('Block sweeps · Dodge heavy blows · Counter after contact','휩쓸기는 방어 · 강타는 회피 · 맞받은 뒤 반격'):help;
+    inst.textContent=guide;inst.dataset.hint=guide;
     notice.textContent=line;notice.hidden=!!b||!line;
     notice.dataset.mode=this.chain?'chain':key>=0?'suggested':'';
     this.stage.classList.toggle('firstMove',this.first);
@@ -364,6 +388,11 @@
    }
    this.prepare();q.duration=q.wind=.64;
    if(action==='dodge'||action==='guard'){
+     // Breaking away resets the distance. It cannot manufacture a free counter.
+     if(this.precision){
+       q.wind=q.flurry=0;q.cool=.86;p.bounce=.32;p.cool=.38;p.follow=.21;
+       this.message('turned',.46);return;
+     }
      q.duration=q.wind=.31;this.action(action);return;
    }
    p.bounce=.27;p.cool=.72;p.follow=.21;
@@ -490,7 +519,7 @@
   message(id,life=.72){this.text=t(id);this.coolText=life;}
   gaze(side,span){
    const el=this.eyePanel;
-   if(!el)return;
+   if(!el||this.c.field.reduced)return;
    if(this.c.b.campaignField){
      const art=W.campaign.face(this.c.game.s.gens[this.c.b.duel[side==='shu'?'A':'D']]);
      if(!art)return;
@@ -513,6 +542,9 @@
    const {c,p,q}=this;
    const skill=['thrust','guard','dodge'].indexOf(a);
    if(this.chain&&skill>=0){
+     if(this.precision&&!this.chain.queued&&skill!==this.chain.key){
+       this.dropChain();this.hud();return;
+     }
      if(skill===this.chain.key&&!this.chain.queued){
        this.chain.queued=true;W.play('select');this.hud();
      }
@@ -534,6 +566,14 @@
    }
    this.start();
    if(p.stun)return;
+   // A strike commits the rider. Do not chain simultaneous inputs into a free dodge or auto-counter.
+   if(this.precision&&a==='thrust'&&q.wind&&(p.guard||p.dodge)){
+     // Releasing a guard to strike before impact leaves the rider open.
+     p.guard=0;p.bounce=.26;p.cool=.5;
+     this.text=W.local('Too soon · wait for contact','너무 빨라요 · 막은 뒤 찌르세요');this.coolText=.62;
+     return;
+   }
+   if(this.precision&&skill>=0&&(p.cut||p.bounce||p.dodge||p.guard&&!q.exposed))return;
    if(p.rush){
     if(a==='thrust')return;
     p.rush=0;
@@ -543,7 +583,7 @@
     p.yaw=dir(p,q);this.lookAt();W.play('charge');this.hud();return;
    }
    // A thumb tap near the end of a dodge or just before contact is queued.
-   if(a==='thrust'&&(p.dodge||(q.wind>0&&(p.guard||p.slip>=q.wind)))){
+   if(!this.precision&&a==='thrust'&&(p.dodge||(q.wind>0&&(p.guard||p.slip>=q.wind)))){
     p.queued=max(.58,q.wind+.35);this.hud();return;
    }
    if(p.dodge)return;
@@ -557,11 +597,12 @@
    }else if(a==='guard'&&!p.guardCool&&!p.cut){
     p.early=q.style==='lance'&&(!q.wind||q.wind>(c.b.plan==='pass'?.78:.62));
     p.blockLength=this.hot&&this.exchange>2?.5:max(c.b.plan==='pass'?.81:.69,this.guided?q.wind+.23:0);p.guard=p.blockLength;p.guardCool=this.hot&&this.exchange>2?.7:.92;this.lookAt();p.yaw=dir(p,q);
+    if(this.precision){p.guard=p.blockLength=this.contactWindow()+.02;p.guardCool=.85;}
     W.play('click');
    }else if(a==='dodge'&&!p.evade){
     const v=this.movement();p.dash=side?this.yaw+side*PI/2:hypot(v.x,v.z)>.2?atan2(v.z,v.x):this.yaw+this.sweep*PI/2;
     p.dashSide=sin(p.dash-this.yaw);
-    const read=q.wind>0&&q.wind<=(q.style==='lance'?.69:.46);
+    const read=q.wind>0&&q.wind<=(this.precision?this.contactWindow():q.style==='lance'?.69:.46);
     if(read)q.aim=dir(q,p);
     p.dodge=.42;p.evade=1.19;p.slip=read?q.wind+.52:.46;p.cut=p.guard=0;W.play('march');
    }
@@ -671,8 +712,7 @@
   prepare(){
     const q=this.q;
     const n=this.exchange++;
-    // A planted lance commits earlier than an ordinary thrust. Repeated
-    // early guards turn the point but give up the counterattack.
+    // A planted lance commits early. A sweep punishes a repeated sidestep.
     q.style=this.guided&&n>0&&(n%3===1||this.parries&&q.style!=='lance')?'lance':
       n%3===0?'drive':n%3===1?'quick':'delay';
     if(this.hot&&n>0){
@@ -682,13 +722,15 @@
     // Vary the approach after the introductory straight attack. Keep a
     // dive readable and never follow a dive with another dive.
     if(this.guided&&n>1&&q.style!=='lance')q.style=Math.random()<.56?'delay':'quick';
+    if(this.precision&&n>0&&this.sameDefense>=2)q.style=this.lastDefense==='guard'?'lance':'delay';
     q.duration=(q.style==='lance'?1.22:q.style==='quick'?.94:q.style==='delay'?1.46:1.15)+.13*Math.random();
     if(this.hot){
       q.duration*=max(.62,1-.06*this.heat())*(this.manner==='guarded'?1.1:this.manner==='fierce'?.94:this.manner==='sly'?.85+.4*Math.random():1);
       // Now and then two blows come as one attack. The first must be turned and the second met at once.
-      q.flurry=!this.second&&q.style!=='lance'&&this.heat()>=1.5&&Math.random()<(this.manner==='fierce'?.7:this.manner==='guarded'?.2:.45);
+      q.flurry=!this.second&&q.style!=='lance'&&q.style!=='delay'&&this.heat()>=1.5&&Math.random()<(this.manner==='fierce'?.7:this.manner==='guarded'?.2:.45);
     }
     this.second=false;
+    if(this.precision)q.duration=max(q.duration,.83);
     q.wind=q.duration;q.aim=dir(q,this.p);q.guard=0;q.cut=q.follow=0;
     W.play('drums');
   }
@@ -813,8 +855,8 @@
     const open=!between(p,q,this.cover),gap=dist(p,q);
     if(last>.275&&p.cut<=.275&&!p.stun){
       if(!open||gap>(p.mounted?3.38:3.06)||abs(angle(dir(p,q)-p.yaw))>.66){this.linked=false;this.message('clashMiss',.44);}
-      else if(this.hot&&q.exposed&&p.special!=='break'&&!this.linked&&Math.random()<min(.7,.17*c.b.duel.score.A+(this.manner==='guarded'?.22:this.manner==='fierce'?-.05:0))){
-        // The further ahead you are, the better he reads your counter: he turns it and answers at once.
+      else if(this.hot&&q.exposed&&p.special!=='break'&&!this.linked&&!p.special&&q.exposed<.24){
+        // A late, unprepared cut can be turned. A clean parry or sidestep always pays off.
         q.exposed=0;this.deflect();q.duration=q.wind=min(q.wind||.76,.76);q.flurry=false;
         this.text=this.words.riposte;this.coolText=.62;
       }
@@ -826,16 +868,24 @@
     }
     if(!this.finished&&!this.bind&&wind&&!q.wind&&!q.stun&&open){
       q.cut=.25;q.follow=.34;q.cool=1.33*this.tempo();
-      if(gap>3.46||p.dodge||abs(angle(dir(q,p)-q.aim))>.52){
+      const heavy=this.precision&&q.style==='lance',sweep=this.precision&&q.style==='delay';
+      const defense=p.guard?'guard':p.dodge||p.slip?'dodge':'';
+      this.sameDefense=defense===this.lastDefense?this.sameDefense+1:1;this.lastDefense=defense;
+      const evaded=gap>3.46||p.dodge||abs(angle(dir(q,p)-q.aim))>.52||(heavy&&p.slip);
+      if(heavy&&p.guard&&gap<=3.46||sweep&&!p.guard&&gap<4.15){
+        p.queued=0;this.point('D');
+        this.text=heavy?W.local('Guard broken · dodge heavy blows','강타는 회피하세요'):W.local('Sweep · block the arc','휩쓸기는 막으세요');
+        this.coolText=1.1;
+      }else if(evaded&&!(sweep&&p.guard&&gap<4.15)){
         this.readCharge=false;
         q.exposed=1.44;p.opening=p.slip?'sweep':null;this.sweep*=-1;this.message('counter',.7);
         if(p.slip&&!c.field.reduced){this.slow=.55;W.play('cue');}
-      }else if(p.guard&&q.style==='lance'&&p.early){
+      }else if(!this.precision&&p.guard&&q.style==='lance'&&p.early){
         p.guard=0;p.guardCool=.38;p.bounce=.23;p.queued=0;p.opening=null;
         q.cool=.74;q.rebuff=.68;this.readCharge=true;
         this.contact((p.x+q.x)/2,1.85,(p.z+q.z)/2);W.play('steel');
       }else if(p.guard&&q.flurry){
-        // The first blow of a double strike is turned, but he is not open: the second follows at once.
+        // A double strike leaves no opening until the second block.
         p.guard=0;p.guardCool=0;p.queued=0;p.opening=null;
         this.contact((p.x+q.x)/2,1.85,(p.z+q.z)/2);W.play('steel');c.impactWord('guard',this.impact);
         this.second=true;this.prepare();q.style='quick';q.duration=q.wind=.68;q.cool=0;q.flurry=false;
@@ -943,13 +993,19 @@
         if(sub.textContent!==tip)sub.textContent=tip;
       }
       if(this.chain)this.buttons.forEach((b,i)=>b.disabled=c.paused||this.chain.queued||this.chain.key!==i);
+      else if(this.precision&&!this.bind&& !this.finished){
+        if(p.bounce||p.dodge||p.cut||p.guard&&!q.exposed){
+          this.buttons.forEach(el=>el.disabled=true);
+          if(!c.paused&&!p.stun&&!p.bounce&&q.wind&&(p.guard||p.dodge))this.buttons[0].disabled=false;
+        }
+      }
       else if(!c.paused&&!this.finished&&q.wind&&!p.stun&&(p.guard||p.slip>=q.wind))this.buttons[0].disabled=false;
       if(!this.finished)this.coach();
       else $('guardNotice').hidden=true;
     }
   }
   release(){
-    this.endIntro();this.dropChain();this.meter?.remove();
+    delete this.stage.dataset.beat;this.endIntro();this.dropChain();this.meter?.remove();
     this.stage.classList.remove('coached','firstMove');
     this.released=true;this.events.abort();this.clearInputs();
     this.stage.classList.remove('arena','special','locked','storyDuel','takingBreak');this.gauge?.remove();

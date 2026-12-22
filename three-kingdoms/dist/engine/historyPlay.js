@@ -64,7 +64,7 @@ W.storyOrder=function(replay,index){
  }
  const engine=new W.Game(scn,att,null,()=>.5),s=engine.s;
  const mode={kind,people,style,local,engine,att,def,loss,palette:[color(att),color(def)],
-   label:word(...orders[kind]),result:word(...results[kind]),tactic:k=>word(...tactics[k])};
+   label:word(...orders[kind]),result:word(...results[kind]),tactic:k=>W.shapeName(k)};
  if(def){
    // Balance the opening lines against this position's terrain and officers.
    const force=Math.max(3,Math.round(8/engine.forecast(a,b,8)));
@@ -79,17 +79,24 @@ W.storyOrder=function(replay,index){
      if(loss)[attack,defend]=[defend,attack];
      if(!t&&['burn','raid'].includes(kind))attack='fire';
      if(!t&&kind==='ambush')defend='fire';
-     if(choice){attack=choice;defend=mode.plan?mode.plan[t]:battle.aiNext;mode.last=defend;}
+     if(choice){attack=choice;defend=battle.aiNext;mode.last=defend;mode.previous=attack;}
      engine.clash(battle,attack,defend);
      if(battle.over)mode.event=engine.conclude(battle);
+     else if(mode.manual)mode.readLine();
    };
-   // When the player takes command the enemy no longer repeats himself. His three orders are drawn afresh,
-   // and the scouts can only say what he will NOT do, so each round is a real choice between two answers.
-   mode.vary=()=>{
-     const all=['charge','hold','flank'],pick=list=>list[Math.floor(Math.random()*list.length)];
-     mode.plan=[0,1,2].map(()=>pick(all));mode.spare=mode.plan.map(p=>pick(all.filter(k=>k!==p)));mode.last=null;
+   // Once per battle, spend your scout to see an actual order. Otherwise read the line.
+   // The historical playback above does not consult this RNG.
+   mode.vary=(random=Math.random)=>{
+     mode.manual=battle.formations=true;engine.rnd=random;
+     mode.scout=-1;mode.last=null;battle.fireD=false;
+     mode.readLine=()=>{
+       const lean=engine.lean(battle,'D');
+       mode.likely=Object.keys(lean).sort((a,b)=>lean[b]-lean[a])[0];
+       mode.chance=Math.round(100*lean[mode.likely]/Object.values(lean).reduce((a,b)=>a+b,0));
+     };
+     battle.aiNext=engine.aiTactic(battle,'D');mode.readLine();
    };
-   mode.clue=t=>mode.spare?.[t];
+   mode.scoutNow=()=>{if(mode.manual&&!battle.over&&mode.scout===-1)mode.scout=battle.round;};
  }else if(kind!=='court'&&kind!=='council'){
    mode.move=()=>{if(!mode.event)mode.event=engine.march(a,b,6);};
  }
@@ -134,7 +141,8 @@ W.historyBoard=function(replay,canvas,strip,controls,reduced){
  function controlsForRound(){
    const b=order.battle;
    const button=(action,label)=>'<button data-order="'+action+'">'+label+'</button>';
-   const side=W.nm(game.F[order.att]),seen=order.last?word('The enemy chose ','적의 선택 · ')+order.tactic(order.last)+word('. ','. '):'';
+   const side=W.nm(game.F[order.att]),seen=order.last?
+     order.tactic(order.previous)+' / '+order.tactic(order.last)+' · '+W.formationReason(order.previous,order.last)+'<br>':'';
    if(b.over){
      const won=order.event?.kind==='win';
      // Keep a record of the story battles won, on this device.
@@ -143,12 +151,15 @@ W.historyBoard=function(replay,canvas,strip,controls,reduced){
      const verdict=won?(order.loss?word('Victory! In history this attack failed. You changed the day.','승리! 역사에서는 실패한 공격입니다. 결과를 바꾸었습니다.'):word('Victory, as in history.','승리! 역사와 같은 결과입니다.')):
        (order.loss?word('Beaten back, as in history.','패배. 역사와 같은 결과입니다.'):word('Beaten back. In history this attack succeeded.','패배. 역사에서는 성공한 공격입니다.'));
      controls.innerHTML='<p>'+seen+'<b>'+verdict+'</b> '+word('Story battles won: ','이긴 이야기 전투: ')+wins.length+
-       '<br><small>'+word('The timeline keeps its historical outcome.','연표에는 역사 속 결과가 유지됩니다.')+'</small></p><div>'+button('retry',word('Try again','다시 도전'))+'</div>';
+       '<br><small>'+word('Rewrite history starts a separate campaign. Your original save is safe.','새 역사는 별도의 캠페인에 저장됩니다. 기존 세이브는 유지됩니다.')+'</small></p><div>'+
+       button('history',word('Continue history','역사 계속'))+button('rewrite',word('Rewrite history','역사 바꾸기'))+button('retry',word('Retry','재도전'))+'</div>';
    }else{
-     const hint=word('You lead ','지휘 · ')+side+' · '+word('Round ','')+(b.round+1)+word(' of 3','/3 합')+'<br>'+seen+
-       word('Scouts: he will not use ','정찰 보고 · 적이 쓰지 않을 진형: ')+'<b>'+order.tactic(order.clue(b.round))+'</b>'+word('.','')+
-       '<br><small>'+[['charge','flank'],['flank','hold'],['hold','charge']].map(([x,y])=>order.tactic(x)+' › '+order.tactic(y)).join(' · ')+word(' (left beats right)',' (왼쪽이 오른쪽을 이김)')+'</small>';
-     controls.innerHTML='<p>'+hint+'</p><div>'+['charge','flank','hold'].map(k=>button(k,order.tactic(k))).join('')+'</div>';
+     const intel=order.scout===b.round?word('Confirmed · ','정찰 확인 · ')+order.tactic(b.aiNext):
+       word('Likely · ','예상 · ')+order.tactic(order.likely)+' '+order.chance+'%';
+     const hint=side+' · '+(b.round+1)+'/3 · '+intel+'<br>'+seen;
+     controls.innerHTML='<p>'+hint+'</p><div>'+['charge','hold','flank'].map(k=>
+       button(k,order.tactic(k)+'<small>'+word('Beats ','우세 · ')+order.tactic(W.counterTo[W.counterTo[k]])+'</small>')).join('')+
+       '</div>'+(order.scout<0?button('scout',word('Scout once','정찰 1회')):'');
    }
    controls.hidden=false;
  }
@@ -159,7 +170,8 @@ W.historyBoard=function(replay,canvas,strip,controls,reduced){
  }
  function choice(action){
    if(action==='retry')take();
-   else if(manual&&['charge','hold','flank'].includes(action)){
+   else if(action==='scout'&&manual){order.scoutNow();controlsForRound();}
+   else if(manual&&!order.battle.over&&['charge','hold','flank'].includes(action)){
      order.round(action);progress=order.event?1:.48+.12*order.battle.round;controlsForRound();
    }
  }
@@ -227,6 +239,6 @@ W.historyBoard=function(replay,canvas,strip,controls,reduced){
    }
    c.restore();
  }
- return {load,extent,render,take,choice,get traveling(){return !!flight;},get manual(){return manual;}};
+ return {load,extent,render,take,choice,get outcome(){return manual&&order?.event?order.event.kind:null;},get traveling(){return !!flight;},get manual(){return manual;}};
 };
 })(window.WARFARE);

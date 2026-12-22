@@ -111,7 +111,9 @@
       this.field.commandMap=this.b.quickBattle&&this.b.role==='command';
       this.phase='duel';this.time=3.3;this.recovery=0;this.pass=null;
       this.elapsed=0;this.shots=[];this.reload=0;this.approach=0;
-      this.firstPerson=!!(this.b.lesson&&!this.b.rescue&&this.b.role!=='command');
+      // Start in the film-like tracking view. First person stays a single tap away.
+      this.firstPerson=!!(this.b.lesson&&!this.b.rescue&&!this.b.campaignField&&this.b.role!=='command');
+      this.b.formations=!!(this.b.campaignField||this.b.defenseOffer||this.b.quickBattle);
       this.camStart();
       if(this.b.lesson&&this.b.role!=='command'){
         this.time=W.arenaDuration;
@@ -134,6 +136,9 @@
       };
       document.addEventListener('keydown',this.keys);
       if(this.b.role==='command'){
+        if(this.b.defenseOffer){
+          this.b.duel.won='tie';this.field.chapter=true;this.deploy();return;
+        }
         // Commander starts with the novel's undecided duel, with no input required.
         for(let i=0;i<4;i++)this.game.duelPass(this.b,this.b.duel.intent);
         this.deploy();
@@ -191,7 +196,7 @@
       this.phase='deploy';this.live=false;this.order=null;this.time=seconds;this.firstPerson=false;
       this.header.innerHTML=this.armiesHTML;this.header.classList.remove('duelHead');
       $('command').classList.remove('challenge');this.camStart();
-      this.previewUntil=performance.now()+2200;this.paintOrders();this.sync();if(!this.b.quickBattle)this.note(this.b.melee?t(this.b.duel.won===this.me?'duelUp':'duelDown',Math.round(100*W.duelEdge(this.b))):t('drawn'));W.play('drums');
+      this.previewUntil=performance.now()+2200;this.paintOrders();this.sync();if(!this.b.quickBattle&&!this.b.defenseOffer)this.note(this.b.melee?t(this.b.duel.won===this.me?'duelUp':'duelDown',Math.round(100*W.duelEdge(this.b))):t('drawn'));W.play('drums');
     }
     duelTick(dt) {
       if(this.arena){this.arena.tick(dt);return;}
@@ -218,12 +223,14 @@
     paintOrders(){
       const {b,game:g,me}=this;
       const deploy=this.phase==='deploy';
-      const button=(a,v,label,tip,symbol)=>'<button data-act="'+a+'" data-v="'+v+'">'+icon(symbol)+
+      const button=(a,v,label,tip,symbol)=>'<button data-act="'+a+'" data-v="'+v+'">'+(a==='shape'||a==='tac'&&v!=='fire'?diagram(v):icon(symbol))+
         '<span><b>'+label+'</b>'+term(a==='infantry'?a:v)+
         '<small>'+tip+'</small></span></button>';
       const L=W.local;
       const names={charge:L('Wedge','쐐기진','鋒矢陣','鋒矢の陣'),hold:L('Shield wall','방패진','盾牆','盾の壁'),flank:L('Wide wings','학익진','鶴翼陣','鶴翼の陣')};
       this.formationNames=names;
+      const outline={charge:'M4 15L16 4 28 15M4 23L16 12 28 23',hold:'M4 6H28M4 14H28M4 22H28',flank:'M3 5L7 16 16 22 25 16 29 5M11 6L16 12 21 6'};
+      const diagram=k=>'<svg class="formationGlyph" viewBox="0 0 32 28" aria-hidden="true"><path d="'+outline[k]+'"/></svg>';
       const opts=Object.keys(beats).concat(b['fire'+me]?['fire']:[]);
       const shape=Object.keys(beats).map(x=>button('shape',x,names[x],t('winWith',names[beats[x]]),x)).join('');
       const orders=deploy?button('infantry','charge',t('infantry'),t('advance'),'charge'):
@@ -246,14 +253,14 @@
       if(deploy&&free){
         this.shape??='hold';
         $('tactical').insertAdjacentHTML('beforebegin','<div class="shapeStrip">'+shape+'</div>');
-        this.field.high=true;this.cameraLabel();
+        this.field.high=!!this.field.commandMap||this.field.reduced;this.cameraLabel();
       }
       if(free&&!b.lureUsed){
         $('tactical').querySelector('.reserve').insertAdjacentHTML('afterbegin','<button data-act="lure">'+(deploy?L('Hide wings','양익 숨기기','兩翼埋伏','両翼を隠す'):L('Feigned retreat','거짓 후퇴','佯退','偽装退却'))+'</button>');
       }
       const weight=g.lean(b,this.foe);
       this.fav=Object.keys(beats).sort((a,b)=>weight[b]-weight[a])[0];
-      $('round').textContent=deploy?(b.melee?W.local('The armies meet','양군이 맞섭니다','兩軍對陣','両軍対峙'):t('rout')):t('roundT',b.round+1);
+      $('round').textContent=deploy?(b.defenseOffer?L('Defend','수비'):b.melee?W.local('The armies meet','양군이 맞섭니다','兩軍對陣','両軍対峙'):t('rout')):t('roundT',b.round+1);
       $('enemy').textContent=deploy?(b.story?t('trap'):t('deploy')):
         b.peek?t('scouted',names[b.peek]||t(b.peek)):
         this.tell&&this.tellRound===b.round&&this.phase==='troops'?W.local('Scouts: their line is forming a ','정찰 보고 · 적이 진형을 바꿉니다: ','斥候：敵軍正變陣為','斥候：敵は陣を変えている：')+(names[this.tell]||t(this.tell))+W.local('! Answer it now.',' · 지금 대응하세요!','！快應對。','！今すぐ対応を。'):
@@ -317,7 +324,7 @@
         W.markNames?.($('instructions'));
       }
       $('command').classList.toggle('playing',this.live);
-      if(this.b.campaignField&&deploy&&!this.live)$('instructions').textContent=W.local('Draw! Send infantry or fire arrows.','무승부! 보병 또는 궁병을 보내세요.','平手！派步兵或放箭。','引き分け！歩兵か弓兵を選ぼう。');
+
       $('command').classList.toggle('forming',deploy);
       if(this.b.plan&&this.b.plan!=='campaign'&&this.phase==='troops'&&!this.b.round&&!this.paused)
         $('instructions').textContent=this.b.plan==='gate'?
@@ -332,7 +339,7 @@
       if(this.hiddenWings)tip.textContent=this.drill==='hold'?
         say('No chase! Try Infantry to see why, or switch to Wide wings.','추격하지 않아요! 보병으로 확인하거나 학익진을 고르세요.'):
         say('Wings hidden. Tap Infantry to bait a wedge.','양익 매복 중. 보병을 보내 쐐기진을 유인하세요.');
-      if(this.phase==="troops"&&!this.b.lureUsed&&this.b.quickBattle){
+      if(this.phase==="troops"&&!this.b.lureUsed&&this.b.quickBattle&&!this.b.formations){
         const charge=this.b.aiNext==='charge';
         tip.textContent=charge?say('Wedge advancing! Tap Feigned retreat.','쐐기진 접근! 거짓 후퇴로 유인하세요.'):
           say('No pursuit. Save your trap for a wedge.','추격하지 않아요. 쐐기진에 매복을 쓰세요.');
@@ -342,6 +349,21 @@
         say('Wedge trapped! Choose your next formation.','쐐기진 포위 성공! 다음 진형을 고르세요.'):
         say('No pursuit. Counter their next formation.','추격하지 않았어요. 다음 진형에 맞서세요.');
       if(this.b.lure)this.signalTrap();
+      if(this.b.formations&&!this.drill&&!this.b.lure&&!this.hiddenWings){
+        const b=this.b,known=b.peek||this.tellRound===b.round&&this.tell;
+        if(deploy){
+          tip.textContent=say('Pick a line, then launch a volley or advance. Shields block arrows.','진형을 고른 뒤 사격하거나 전진하세요. 방패는 화살을 막습니다.');
+        }else if(this.phase==='troops'){
+          const locked=this.committed===b.round;
+          const last=b.log.at(-1),read=last?.['t'+this.me];
+          const first=known?say('Scouts favor ','정찰 예상 · ')+W.shapeName(known):read&&beats[read]?
+            say('They may counter your ','이전 진형에 대비합니다 · ')+W.shapeName(read):say('Watch their center','중앙을 살피세요');
+          $('enemy').textContent=first;
+          tip.textContent=locked?say('Committed · ','명령 확정 · ')+W.shapeName(this.order):
+            say('Holding ','현재 · ')+W.shapeName(this.order)+say(' · One change this round',' · 이번 합에 한 번 변경');
+          for(const el of $('tactical').querySelectorAll('[data-act=tac],[data-act=lure]'))el.disabled=locked;
+        }
+      }
       if(this.paused)tip.textContent=t('paused');
       tip.setAttribute('role','status');
       $('command').classList.toggle('bait',!!(this.hiddenWings||this.b.lure));
@@ -374,7 +396,7 @@
         impact:this.pass?1.08-this.recovery:0,decided:!!b.over,
         white:[me,foe].map(side=>d[side]===this.game.GI.zhaoyun)
       }:null;
-      return {live:this.live&&this.phase==='troops',duel,shots:this.shots,
+      return {formations:b.formations,live:this.live&&this.phase==='troops',duel,shots:this.shots,
         orders:[this.order||this.shape||'hold',b.aiNext||this.fav],hidden:!!this.hiddenWings,lure:this.hiddenWings?.01:b.lure?Math.max(.01,1-this.time/this.lureStart):0,
         winner:!duel&&b.over?((b.over==='win')===this.mineA?1:-1):0,strength:this.display};
     }
@@ -396,6 +418,11 @@
     act(a,v){
       const {b,game:g}=this;
       if(this.panelOpen)return;
+      if(a==='motion'){
+        const f=this.field;f.reduced=!f.reduced;f.dirty=true;
+        $('box').querySelector('[data-act=motion]').setAttribute('aria-pressed',String(f.reduced));
+        this.sync();return;
+      }
       if(a==='cam'){
         if(this.arena?.finished)return;
         const f=this.field;f.zoom=1;f.orbit=0;f.dirty=true;
@@ -425,6 +452,7 @@
         this.shape=this.hiddenWings?'flank':'hold';
         this.previewUntil=performance.now()+2300;this.field.dirty=true;W.play('select');
       }
+      if(b.formations&&this.phase==='troops'&&this.committed===b.round&&['tac','lure'].includes(a))return;
       if(a==='lure'&&this.phase==='troops'&&!b.lureUsed&&(!b.plan||b.plan==='campaign'||b.round)){
         b.lure=b.lureUsed=true;$('exchange').classList.remove('shown');this.order='flank';this.drums=false;this.time=Math.max(3.6,this.time);this.lureStart=this.time;
         this.field.high=true;this.field.dirty=true;this.cameraLabel();W.play('drums');
@@ -434,7 +462,9 @@
       if(this.phase==='troops'){
         if(a==='drums'&&!b.drums){this.drums=!this.drums;if(this.drums)W.play('drums');}
         if(a==='tac'&&!b.lure&&(beats[v]||v==='fire'&&b['fire'+this.me])){
-          this.order=v;W.play('select');
+          if(this.order===v)return;
+          if(b.formations)this.committed=b.round;
+          this.order=v;this.field.dirty=true;W.play('select');
         }
       }
       if(a==='bauto'){
@@ -481,7 +511,7 @@
       const r=b.log.at(-1), edge=r.edge*(this.mineA?1:-1);
       if(r.lossA||r.lossD)this.impactWord(this.order==='charge'?'charge':this.order==='hold'?'shield':'melee',edge>=0?.58:.42);
       this.note('<span>'+(this.formationNames?.[r['t'+this.me]]||t(r['t'+this.me]))+' −'+fmt(r['loss'+this.me])+'</span><b>'+
-        t(edge>0?'edge1':edge<0?'edgeM':'edge0')+'</b><span>'+(this.formationNames?.[r['t'+this.foe]]||t(r['t'+this.foe]))+' −'+fmt(r['loss'+this.foe])+'</span>');
+        (b.formations?W.formationReason(r.tA,r.tD):t(edge>0?'edge1':edge<0?'edgeM':'edge0'))+'</b><span>'+(this.formationNames?.[r['t'+this.foe]]||t(r['t'+this.foe]))+' −'+fmt(r['loss'+this.foe])+'</span>');
       if(r.lure){
         this.note(b.lureOutcome==='caught'?W.local('They gave chase! Both wings close.','유인 성공! 양쪽에서 포위합니다.','敵軍追擊，兩翼合圍！','追撃を誘い、両翼から包囲！'):W.local('They held back. Your center is exposed.','적이 따라오지 않아 중앙이 노출됩니다.','敵軍未追，中軍暴露。','敵は追わず、中央が露出。'));
         delete b.lureOutcome;
@@ -599,9 +629,10 @@
           shot.age+=dt;
           if(shot.age>=1.45&&!shot.hit){
             shot.hit=true;
-            const loss=this.game.volleyHit(this.b,shot.side,shot.open);
+            const targetShape=shot.side===this.me?this.b.aiNext:this.order||this.shape;
+            const loss=this.game.volleyHit(this.b,shot.side,shot.open,this.b.formations?targetShape:null);
             if(loss)this.impactWord('volley',shot.index?.38:.62);
-            if(!this.b.lure)this.note(t('volleyHit',nm(this.game.F[this.ids[shot.index]]),fmt(loss)));
+            if(!this.b.lure)this.note((this.b.formations&&targetShape==='hold'?W.local('Shielded · ','방패 엄호 · '):'')+t('volleyHit',nm(this.game.F[this.ids[shot.index]]),fmt(loss)));
             W.play('steel');
           }
         }
@@ -614,7 +645,7 @@
           // Halfway through a round the enemy's line starts to take shape. The scouts call it, and are right
           // about three times in four, so there is something to read and still time to answer it.
           {const b=this.b;
-           if(!b.lure&&!b.peek&&!b.quickBattle&&this.tellRound!==b.round&&!(this.approach>0)&&this.time<=seconds*.58&&this.time>0&&Object.hasOwn(beats,b.aiNext)){
+           if(!b.lure&&!b.peek&&(!b.quickBattle||b.formations)&&this.tellRound!==b.round&&!(this.approach>0)&&this.time<=seconds*.58&&this.time>0&&Object.hasOwn(beats,b.aiNext)){
              this.tellRound=b.round;
              const others=Object.keys(beats).filter(k=>k!==b.aiNext);
              this.tell=Math.random()<.74?b.aiNext:others[Math.floor(Math.random()*others.length)];

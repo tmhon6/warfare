@@ -257,6 +257,13 @@ W.watchNovel=function(button,jump){
    const choice=e.target.closest('[data-order]');
    if(choice){
      const key=choice.dataset.order;
+     if(key==='history'){draw();pause(false);return;}
+     if(key==='rewrite'&&board.outcome){
+       const victory=board.outcome==='win';
+       store();d.close();document.querySelector('#bookReader[open]')?.close();
+       W.beginRewrite(n,victory);
+       return;
+     }
      board.choice(key);changed=true;copy.scrollTop=0;
      return;
    }

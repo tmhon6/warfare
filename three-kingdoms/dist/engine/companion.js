@@ -15,6 +15,31 @@ const sheet=(name,title,onclose)=>{
  d.onclose=()=>{d.remove();onclose?.();if(old?.isConnected)old.focus({preventScroll:true});};
  document.body.append(d);d.showModal();d.view=d.querySelector('main');return d;
 };
+W.granary=g=>{
+ const s=g.s,me=s.player,stock=s.fac[me].grain,linked=g.supplyRoads(me),cut=g.owned(me).filter(id=>!linked.has(id));
+ const d=sheet('watchCouncil',tx('Grain reserves','군량 창고'));
+ const names=cut.map(id=>W.nm(g.P[id])).join(', ');
+ d.view.innerHTML='<div class="watchPlan"><section class="watchBanner"><small>'+g.date()+'</small><h3>'+
+   tx('Grain ','군량 ')+stock+' / 30</h3><p>'+g.date(s.turn+1)+'  +'+Math.min(30-stock,g.grainDue(me,s.turn+1))+'</p></section>'+
+   '<div class="supplyNotes"><p>'+tx('Autumn harvest','가을 수확')+'  +'+g.harvest(me)+' · '+linked.size+tx(' cities linked to your capital. Other seasons bring 1 grain each.','개 성이 수도와 연결됩니다. 다른 계절에는 1씩 들어옵니다.')+'</p>'+
+   '<p>'+tx('Attacks cost 1 grain per 5,000 troops, rounded up. A cut road costs 1 more. Short rations reduce attack by up to 20%. Friendly marches are free.',
+    '공격 시 5천 명마다 군량 1을 씁니다(올림). 보급로가 끊기면 1이 더 듭니다. 부족하면 공격력이 최대 20% 낮아집니다. 아군 이동은 무료입니다.')+'</p>'+
+   '<p>'+tx('Send 1 grain to a city for +50% defense this season. If empty, buy the delivery for 2 gold.','한 성에 군량 1을 보내면 이번 계절 수비력 +50%. 군량이 없으면 금 2로 구입합니다.')+'</p>'+
+   (names?'<p>'+tx('Cut off · ','고립 · ')+names+'</p>':'')+
+   '<p class="hint">'+tx('At Wuzhang Plains, soldiers grew food near the front to keep the expedition supplied.','오장원에서 병사들은 군량을 확보하기 위해 전선 가까이에서 농사를 지었습니다.')+'</p></div></div>';
+};
+W.intercept=(g,b,resolve)=>{
+ const d=document.createElement('dialog');
+ d.className='defenseChoice';d.setAttribute('aria-labelledby','defenseTitle');
+ d.innerHTML='<section><small>'+g.date()+' · '+W.nm(g.F[b.att])+'</small><h2 id="defenseTitle">'+tx('Defend ','방어 · ')+W.nm(g.P[b.to])+'</h2><p>'+
+   W.nm(g.P[b.from])+' → '+W.nm(g.P[b.to])+'</p><p>'+Math.round(b.n*1000).toLocaleString()+tx(' attacking · ','명 공격 · ')+Math.round(b.D*1000).toLocaleString()+tx(' defending','명 수비')+
+   '</p><p>'+tx('Chance to hold on the map · ','지도 수비 성공률 · ')+Math.round(100*(1-W.captureChance(g.forecast(b.from,b.to,b.n))))+'%</p>'+
+   btn('lead',tx('Lead the defense','직접 수비'),'btn gold')+btn('auto',tx('Resolve on map','지도에서 해결'),'btn')+
+   '<small>'+tx('You may take command once per season.','한 계절에 한 번 직접 지휘할 수 있습니다.')+'</small></section>';
+ d.oncancel=e=>e.preventDefault();
+ d.onclick=e=>{e.stopPropagation();const el=e.target.closest('[data-side]');if(!el||!d.open)return;d.close();d.remove();resolve(el.dataset.side==='lead');};
+ document.body.append(d);d.showModal();
+};
 // One planning surface for the campaign and the rewindable spring lesson.
 W.defenseCouncil=(g,city,lesson,commit)=>{
  const s=g.s,me=s.player,own=s.prov[city];
@@ -24,12 +49,12 @@ W.defenseCouncil=(g,city,lesson,commit)=>{
  const routes=g.adj[city].filter(id=>g.owns(me,id)&&g.maxSend(id));
  const title=tx('Defend ','수비 · ')+place(city);
  const d=sheet('watchCouncil',title);
- const cost=g.rules.recruitCost;
+ const cost=g.rules.recruitCost,price=g.guardPrice();
  const option=id=>'<option value="'+id+'">'+(id===city?tx('Recruit here · '+cost+' gold per 1,000','현지 모집 · 1천 명당 금 '+cost):place(id)+' → '+place(city))+'</option>';
  d.view.innerHTML='<div class="watchPlan"><section class="watchBanner"><small></small><h3></h3><p></p></section>'+
  '<div class="watchOrders"><label>'+tx('Reinforce from','지원 출발지')+'<select>'+[...routes,city].map(option).join('')+'</select></label>'+
  '<div class="watchCount">'+btn('less','−')+'<strong></strong>'+btn('more','+')+'</div><small class="stay"></small>'+
- '<label class="ration"><input type="checkbox"><span><b>'+tx('Send grain · 2 gold','군량 수송 · 금 2')+'</b><small></small></span></label></div>'+
+ '<label class="ration"><input type="checkbox"><span><b>'+(price?tx('Send grain · 2 gold','군량 수송 · 금 2'):tx('Send 1 grain · ','군량 1 수송 · 보유 ')+s.fac[me].grain)+'</b><small></small></span></label></div>'+
  '<div class="watchRead" role="status"><b></b><div><i></i></div><p></p></div></div>'+
  '<footer>'+btn('commit',tx('Give orders','명령 확정'),'gold')+'</footer>';
  const q=key=>d.view.querySelector(key),source=q('select'),box=q('input'),go=q('[data-side=commit]'),minus=q('[data-side=less]'),plus=q('[data-side=more]');
@@ -41,9 +66,9 @@ W.defenseCouncil=(g,city,lesson,commit)=>{
  const order=()=>({from:source.value,n,grain:box.checked});
  function paint(){
    const from=source.value,local=from===city,gold=s.fac[me].gold;
-   const cap=local?Math.min(g.recruitMax(me),Math.floor((gold-(box.checked?2:0))/cost)):g.maxSend(from);
+   const cap=local?Math.min(g.recruitMax(me),Math.floor((gold-(box.checked?price:0))/cost)):g.maxSend(from);
    n=Math.min(Math.max(0,n),Math.max(0,cap));
-   box.disabled=!!watch||gold-(local?n*cost:0)<2;
+   box.disabled=!!watch||gold-(local?n*cost:0)<price;
    const {ok,held,threat,def,gold:left,source:origin,leaders}=g.guardTrial(city,order());
    minus.disabled=!n;plus.disabled=n>=cap;go.disabled=!ok;
    q('.watchCount strong').textContent=(local?tx('Raise ','모집 '):tx('Send ','지원 '))+count(n);

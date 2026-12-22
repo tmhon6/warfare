@@ -1431,7 +1431,7 @@
         // Keep the kingdom seals and tempered edges in spot ink.
         float chroma=max(col.r,max(col.g,col.b))-min(col.r,min(col.g,col.b));
         float silver=smoothstep(.03,.053,col.b-col.r)*smoothstep(.44,.68,g);
-        float crest=smoothstep(.237,.36,chroma);
+        float crest=smoothstep(.17,.325,chroma);
         paint=mix(paint,col,max(crest,silver)*(1.-.76*exterior));
         if(sunrise>.5){
           if(coverage<.999){
@@ -1460,6 +1460,20 @@
           paint=mix(paint,seed<.53?K:paperWhite,opacity);
           paint=mix(paint,vec3(1.),min(1.,1.42*arc+flash*(1.-smoothstep(.004,.065,radius))));
         }
+        // Warm paper, blue charcoal shadows and a restrained edge falloff.
+        // Preserve heraldry and silver. Anchor the grain to the paper to avoid shimmer.
+        vec2 edgeP=(p-.5)*vec2(1.07,1.);
+        float vignette=smoothstep(.115,.51,dot(edgeP,edgeP));
+        float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
+        float toneKey=grey(paint);
+        vec3 tint=mix(vec3(.018,.033,.052),vec3(1.,.954,.842),toneKey);
+        paint=mix(paint,tint,.68*(1.-crest)*(1.-silver));
+        paint+=vec3(.09,.055,.012)*(1.-depth)*max(0.,.72-length(p-vec2(.24,.8)));
+        // A fine, directional rim separates the moving helmets, blades and
+        // horse manes from the mountains. Only shade the near side of a depth edge.
+        float rim=smoothstep(.042,.21,(d-min(n,w))/d)*depth*(1.-exterior);
+        paint=mix(paint,vec3(1.,.834,.57),rim*.42*(1.-.85*silver));
+        paint=paint*(1.-vignette*.24)+grain*.023;
         float alpha=sunrise>.5?1.:coverage;
         gl_FragColor=vec4(clamp(paint,0.,1.)*alpha,alpha);
       }`
@@ -1683,13 +1697,14 @@
       // behind it instead of running farther out along the old flank.
       const closeIn=spring?ease((state.lure-.59)/.31):0;
       const z=spring?Math.sign(col)*mix(5.6+(span-2.5)*1.14,1.74+(span-2.5)*.86,closeIn):folding?Math.sign(col)*(5.6+(span-2.5)*1.14):baseZ+shift+(advance?.079*sin(t*2+phase):0);
-      const setback=point?(span-.5)*(advance?.51:.7):wall?0:.43*(4.5-span);
+      const setback=point?(span-.5)*(advance?.69:.89):wall?0:.49*(4.5-span);
       const pull=folding?2.9:feint&&!wide?-1.35+3.6*ease(state.lure/.35):
         pursue?-2.72*ease((state.lure-.18)/.36):0;
       const depth=(u.archer?max(rank,2):rank)*(wall?.89:1.14)+setback+pull+.12*rand(id+12);
       const flank=wing&&advance ? min(other==='flank'?.09:spring?3.1:2.23,abs(u.z-baseZ)*1.54) : 0;
       const clash=(!folding && !u.archer && advance && !state.winner && (rank===0 || (rank===1 && wing)));
-      const thrust=clash?Math.pow(max(0,sin(t*5.1*u.pace+phase)),3):0;
+      const rhythm=wall?3.6:point?5.8:4.75;
+      const thrust=clash?Math.pow(max(0,sin(t*rhythm*u.pace+phase)),3)*(wall?.67:1):0;
       const tx=spring&&!u.archer?.72-rank*.91-(span-2.5)*.68:folding?-3.8-rank*1.08-.39*rand(id+48):-a*(front+depth-flank-.24*thrust+(advance?.27*sin(t*3.5+phase):0));
       const dx=tx-u.x,dz=z-u.z;
       const step=min(1,dt*(tactic==='charge'?3.01:2.57),dt*4.7/(Math.hypot(dx,dz)||1));
@@ -1799,7 +1814,9 @@
     const hero=vault(p,field.reduced),foe=vault(q,field.reduced);
     const vaultHeight=hero?.y||0,lift=max(vaultHeight,(foe?.y||0)*.58);
     const chase=arena.guided&&!front?1.-close:0;
-    const d=front?-.05:((p.mounted?(w?3.92:4.25):(w?3.12:3.39))+.71*chase-.21*close-1.02*focus+lift*1.44)/field.zoom;
+    // In a shallow phone viewport give the player's helmet room below the horizon.
+    const room=sat((cam.aspect-1.5)/1.7);
+    const d=front?-.05:((p.mounted?(w?3.92:4.25):(w?3.12:3.39))+.71*chase-.21*close-1.02*focus+lift*1.44+room*1.13)/field.zoom;
     const off=front?(p.mounted?.33:.14):w?1.12+.86*close+.69*focus:1.31+1.22*close+1.05*focus-.42*chase;
     const dx=cos(yaw),dz=sin(yaw);
     const bump=field.reduced?0:p.mounted&&p.ride?
@@ -1821,6 +1838,21 @@
       const cx=mix(p.x,q.x,.37),cz=mix(p.z,q.z,.37),high=p.mounted?2.09:1.6;
       cam.position.set(cx-pull*cos(angle),high-.43+.38*hero.high,cz-pull*sin(angle));
       cam.lookAt(cx,high+.36*hero.high,cz);
+    }
+    // At a spear lock only the timing meter is live. Hold the riders on opposite
+    // sides of the frame, moving along the line of contact without changing aim.
+    const contact=arena.bind,decision=arena.finished&&!arena.intro;
+    if(!front&&!field.reduced&&!hero&&(contact||decision)){
+      const u=contact?sat(contact.t/contact.duration):sat(1-arena.recover/1.1);
+      const bearing=Math.atan2(q.z-p.z,q.x-p.x);
+      const theta=bearing-(contact?1.29+.33*ease(u):.78+.52*ease(u));
+      const span=max(2.75,distance);
+      const lens=Math.tan(cam.fov*PI/360);
+      const pull=max((contact?1.26+.55*room:1.7)/lens,(span*.5+.96)/(max(.45,cam.aspect)*lens))*(contact?1.12-.11*ease(u):1+.11*u);
+      const x=(p.x+q.x)*.5,z=(p.z+q.z)*.5,h=(p.mounted?1.28:.82)+(q.mounted?1.28:.82);
+      cam.position.set(x-pull*cos(theta),h-(contact?.36:.68)+.27*ease(u),z-pull*sin(theta));
+      cam.lookAt(x,h-.16-.27*room,z);
+      cam.rotateZ((contact?-.036:.023)*Math.sin(PI*u));
     }
     // Foreground obstacles can pass between a chase camera and the rider.
     // Hide just that object while it would obscure the controlled body.
@@ -1981,6 +2013,27 @@
       cam.lookAt(u.x+a*.24,1.23+.78*easeIn,u.z);
     }
   }
+  // Stage the armies in a single continuous shot. The manual overhead view
+  // and first person are never displaced by the director.
+  function battleCamera(field,state,dt){
+    const cam=field.cam,aspect=cam.aspect,portrait=aspect<1;
+    const live=state.live,finish=!!state.winner;
+    const draw=field.lineFocus=mix(field.lineFocus??0,live||finish?1:0,1-Math.exp(-dt*1.08));
+    const flight=state.shots?.find(s=>!s.index&&s.age<1.5);
+    const volley=flight&&!field.reduced?sin(PI*sat(flight.age/1.5))**2:0;
+    const wings=state.orders[0]==='flank';
+    field.spread=mix(field.spread??0,wings?1:0,1-Math.exp(-dt*2));
+    const dolly=field.reduced?0:ease(draw);
+    const angle=field.orbit+(portrait?-.075:-.48)+dolly*(portrait?-.25:-.31)+.12*volley;
+    const height=mix(portrait?.84:.71,portrait?.49:.32,dolly)+field.spread*.12-.14*volley;
+    const lens=Math.tan(cam.fov*PI/360);
+    const far=max((portrait?8.65:9.35)/lens,(7+1.65*field.spread)/(aspect*lens));
+    const near=max((portrait?5.2:4.1)/lens,(5.75+1.75*field.spread)/(aspect*lens));
+    const reach=mix(far,near,dolly)/field.zoom;
+    const cx=mix(-.4,-.68,dolly)+.85*volley,cy=.92+1.42*volley,cz=-.4;
+    cam.position.set(cx-reach*cos(angle)*cos(height),cy+reach*sin(height),cz-reach*sin(angle)*cos(height));
+    cam.lookAt(cx,cy,cz);
+  }
   class Field {
     constructor(host,factions,strengths,kind,city){
       const port=['wu','kuaiji','nanhai','jiaozhi','beihai'].includes(city?.id);
@@ -2076,6 +2129,7 @@
       this.cam.position.set(sin(yaw)*dist*cos(pitch),target+sin(pitch)*dist,cos(yaw)*dist*cos(pitch));
       this.cam.lookAt(0,target,0);
       if(arena)freeCamera(this,arena);
+      else if(this.chapter&&!duel&&!this.high&&state.formations)battleCamera(this,state,dt);
       else if(this.chapter&&!duel){
         // Look down the flight of the arrows from just behind the rear rank.
         const a=(this.high?0:-.145)+this.orbit,d=(this.high?(aspect>2.1?26:22):13.8)*max(1,1.13/max(.70,aspect))/this.zoom;
@@ -2202,7 +2256,7 @@
       c.setTransform(d,0,0,d,0,0);
       // Repaint the mountain wash only when the lens or source changes.
       // Avoid resampling the full panorama on each software-rendered frame.
-      const k=min(w/22,h/20)*this.zoom,wide=min(2.3,max(1,w/h*.7));
+      const k=min(w/22,h/23)*this.zoom,wide=min(2.3,max(1,w/h*.7));
       const key=[board.width,board.height,k,paper?.naturalWidth].join('/');
       if(key!==this.rankKey){
         const plate=this.rankPlate??=document.createElement('canvas');
@@ -2270,7 +2324,7 @@
         c.save();c.translate(u.z,-u.x);c.scale(1/wide,1);
         c.globalAlpha=u.concealed?.58:1-u.down;
         c.rotate(u.yaw-PI/2);
-        const size=max(.94,7/k);
+        const size=max(.94,min(1.18,7/k));
         c.scale(size,size);
         c.fillStyle=ink;c.beginPath();c.arc(0,0,.45,0,2*PI);c.fill();
         c.fillStyle=colors[i];c.beginPath();
