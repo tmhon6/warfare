@@ -256,6 +256,7 @@
       $('round').textContent=deploy?(b.melee?W.local('The armies meet','양군이 맞섭니다','兩軍對陣','両軍対峙'):t('rout')):t('roundT',b.round+1);
       $('enemy').textContent=deploy?(b.story?t('trap'):t('deploy')):
         b.peek?t('scouted',names[b.peek]||t(b.peek)):
+        this.tell&&this.tellRound===b.round&&this.phase==='troops'?W.local('Scouts: their line is forming a ','정찰 보고 · 적이 진형을 바꿉니다: ','斥候：敵軍正變陣為','斥候：敵は陣を変えている：')+(names[this.tell]||t(this.tell))+W.local('! Answer it now.',' · 지금 대응하세요!','！快應對。','！今すぐ対応を。'):
         // An honest read: how likely each of his formations is, not a single guess that is often wrong.
         (()=>{const sum=weight.charge+weight.hold+weight.flank||1;
           return W.local('He may form: ','적의 예상 진형 · ','敵陣預測：','敵の陣形予想：')+Object.keys(beats).sort((x,y)=>weight[y]-weight[x]).map(k=>(names[k]||t(k))+' '+Math.round(100*weight[k]/sum)+'%').join(' · ');})();
@@ -610,6 +611,15 @@
           if(this.approach>0)this.approach-=dt;
           else this.time-=dt;
           if(this.b.lure)this.signalTrap();
+          // Halfway through a round the enemy's line starts to take shape. The scouts call it, and are right
+          // about three times in four, so there is something to read and still time to answer it.
+          {const b=this.b;
+           if(!b.lure&&!b.peek&&!b.quickBattle&&this.tellRound!==b.round&&!(this.approach>0)&&this.time<=seconds*.58&&this.time>0&&Object.hasOwn(beats,b.aiNext)){
+             this.tellRound=b.round;
+             const others=Object.keys(beats).filter(k=>k!==b.aiNext);
+             this.tell=Math.random()<.74?b.aiNext:others[Math.floor(Math.random()*others.length)];
+             W.play('drums');this.sync();
+           }}
           if(this.time<=0)this.resolve();
           this.cooldown-=dt;
           if(this.cooldown<=0&&this.approach<=0){W.play('steel');this.cooldown=.48+Math.random()*.44;}

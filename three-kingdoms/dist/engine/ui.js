@@ -41,7 +41,7 @@
     c_rumour: 'Rumors', d_rumour: 'A quarter of the garrison of an enemy province next to you melts away.', c_discord: 'Sow discord', d_discord: 'Generals in an enemy province next to you lose 2 loyalty.',
     c_march: 'Forced march', d_march: 'Troops in one of your provinces may march again this season.', c_levy: 'Levy', d_levy: 'One of your provinces gains 3,000 troops.', c_fort: 'Fortify', d_fort: 'One of your provinces defends far better for four seasons.',
     c_empty: 'Empty fort', d_empty: 'The enemy will not attack one of your provinces this season.', c_fire: 'Fire attack', d_fire: 'You may use Fire in your battles this season.', c_harvest: 'Good harvest', d_harvest: 'Gain 8 gold.',
-    cardsT: 'Stratagems', useCard: 'Play', pickTarget: '$1: tap the province.', cardUsed: '$1 played.', cardBad: 'Not there.', noCards: 'No stratagems. You gain one each season.',
+    cardsT: 'Stratagems', useCard: 'Play', pickTarget: '$1: tap the province.', cardUsed: '$1 played.', cardBad: 'That stratagem cannot be used on that city.', noCards: 'No stratagems. You gain one each season.',
     goalsT: 'Goals', reward: '+$1 gold', gDone: 'done', gLost: 'missed', scoreT: 'Score $1', rank4: 'Master of the realm', rank3: 'Hegemon', rank2: 'Able ruler', rank1: 'Warlord', rank0: 'Nobody',
     h8: '<b>Single combat.</b> Your general rides out first. Thrust beats Feint, Feint beats Parry, and Parry beats Thrust. Watch for the opposing move and change yours before the pass ends. A lead after four passes or an unbeatable lead wins the battle.',
     h9: '<b>Stratagems and goals:</b> you gain a stratagem card each season, and each kingdom has goals with deadlines that pay gold. Find both at the bottom right of the map.',
@@ -1409,12 +1409,9 @@
         gameBtn('who',t('who'))+gameBtn('navy',lang('River fleet','수군'))+
         gameBtn('log',lang('Turn history','진행 기록'))+
         (game.s.acts?.length?gameBtn('recapStage',lang('Recent orders','최근 명령')):'')):'';
-      const play=group(lang('Play','플레이'),
-        (W.fullGame?gameBtn('quick',lessonMode?lang('Quick rules','기본 규칙'):lang('Campaign tutorial','캠페인 튜토리얼'))+instant():riverButton())+
-        (game&&!game.s.over?gameBtn('courier',lang('Red Hare courier','적토마 급보')):'')+
-        (W.fullGame?gameBtn('roles',lang('Changban: play a role','장판교 역할극'))+link('?scene=battles',lang('Story battles','이야기 전투'))+
-          link('?scene=battles#tales',lang('Interactive tales','선택 이야기')):''));
-      const story=group(lang('Story','이야기'),storyButton()+readButton()+gameBtn('officers',t('officers'))+gameBtn('primer',historyLabel()));
+      // The mini-games are no longer offered: the menu keeps the campaign's tutorial, the story and the library.
+      const play=group(lang('Play','플레이'),W.fullGame?gameBtn('quick',lessonMode?lang('Quick rules','기본 규칙'):lang('Campaign tutorial','캠페인 튜토리얼')):riverButton());
+      const story=group(lang('Story','이야기'),storyButton()+readButton()+(W.fullGame?gameBtn('roles',lang('Changban: play a role','장판교 역할극')):'')+gameBtn('officers',t('officers'))+gameBtn('primer',historyLabel()));
       // One door to the museum: its own tabs lead on to the opera art, the films and the game art.
       const library=group(lang('Library','자료실'),link('gallery.html',lang('Museum, opera art & films','박물관 · 경극 그림 · 영상')));
       page=campaignLinks+play+story+library+
@@ -1435,7 +1432,7 @@
         group(lang('Learn more','더 알아보기'),gameBtn('help',lang('Campaign rules','캠페인 규칙'),'btn','data-v="'+zhWar+'"'));
     }else{
       page=group(lang('Language & names','언어와 이름'),W.nav.language()+W.nav.names(true))+
-        group(lang('Screen & sound','화면과 소리'),W.screenButton(true)+soundBtn());
+        group(lang('Sound','소리'),soundBtn());   // full screen is the icon at the top of the menu
     }
     modal('<h2>'+title+'</h2>'+(main?'<span class="menuScreen">'+W.screenButton()+'</span>':'')+gameBtn('close',W.nav.back())+'<section class="menuSheet '+tab+'"><div class="menuContents">'+page+'</div></section>');
     menuArt();
@@ -1457,7 +1454,24 @@
   }
   function cards() {
     const h = game.s.hand;
-    modal('<h2>' + t('cardsT') + '</h2>' + (h.length ? h.map((c, i) => '<div class="card2"><div><b>' + t('c_' + c) + '</b><br><small>' + t('d_' + c) + '</small></div><button class="btn gold" data-act="card" data-v="' + i + '">' + t('useCard') + '</button></div>').join('') : '<p>' + t('noCards') + '</p>') +
+    // A stratagem that needs a city offers its possible cities right here, each with what it would do,
+    // so there is no hunting on the map and no silent miss. One with nowhere to go says why.
+    const me = game.s.player;
+    const where = c => game.ids.filter(id => game.cardFits(c, id));
+    const effect = (c, id) => { const p = game.s.prov[id];
+      return c === 'rumour' ? num(p.troops) + ' → ' + num(p.troops - Math.max(1, Math.round(p.troops * 0.25))) :
+        c === 'levy' ? num(p.troops) + ' → ' + num(p.troops + 3) :
+        c === 'march' ? lang('ready ', '출전 가능 ') + num(p.ready) + ' → ' + num(p.troops) :
+        c === 'discord' ? (game.gensAt(id).filter(g => g.loyal < 5).length ? game.gensAt(id).filter(g => g.loyal < 5).map(g => W.nm(g)).join(', ') : lang('no general to turn', '흔들 장수 없음')) :
+        num(p.troops) + lang(' troops', '명'); };
+    const none = c => W.CARDS[c] === 'foe' ? lang('No enemy city borders yours right now (a kingdom you have a truce with does not count).', '지금은 내 영토와 맞닿은 적의 성이 없습니다. 휴전 중인 나라는 대상이 아닙니다.') : lang('You hold no city to use this on.', '사용할 내 성이 없습니다.');
+    const row = (c, i) => { const kind = W.CARDS[c], spots = kind ? where(c) : [];
+      const head = '<div><b>' + t('c_' + c) + '</b><br><small>' + t('d_' + c) + '</small></div>';
+      if (!kind) return '<div class="card2">' + head + '<button class="btn gold" data-act="card" data-v="' + i + '">' + t('useCard') + '</button></div>';
+      if (!spots.length) return '<div class="card2 idle">' + head + '<small class="cardWhy">' + none(c) + '</small></div>';
+      return '<div class="card2 aimed">' + head + '<small class="cardWhy">' + (kind === 'foe' ? lang('Choose the enemy city:', '적의 성을 고르세요:') : lang('Choose your city:', '내 성을 고르세요:')) + '</small><div class="cardSpots">' +
+        spots.map(id => '<button class="btn" data-act="cardAt" data-v="' + i + ':' + id + '"><b>' + esc(nm(game.P[id])) + '</b><small>' + effect(c, id) + '</small></button>').join('') + '</div></div>'; };
+    modal('<h2>' + t('cardsT') + '</h2>' + (h.length ? h.map(row).join('') : '<p>' + t('noCards') + '</p>') +
       '<button class="btn plain" data-act="close">' + t('ok') + '</button>');
   }
   function battle(b, then, campaign=game) {
@@ -1838,6 +1852,11 @@
     else if (a === 'card') { const i = +v, c = game.s.hand[i]; $('modal').classList.remove('on');
       if (W.CARDS[c]) { pendCard = i; sel = target = null; refresh(); }
       else if (game.playCard(i)) { save(); refresh(); toast(t('cardUsed', t('c_' + c))); } }
+    else if (a === 'cardAt') { const [i, id] = v.split(':'), c = game.s.hand[+i], p = game.s.prov[id], before = p.troops;
+      $('modal').classList.remove('on');
+      if (game.playCard(+i, id)) { pendCard = -1; sel = id; target = null; save(); refresh(); locate?.(id);
+        toast(t('c_' + c) + ' · ' + nm(game.P[id]) + (p.troops !== before ? ' · ' + num(before) + ' → ' + num(p.troops) : '')); }
+      else toast(t('cardBad')); }
     else if (a === 'cardno') { pendCard = -1; refresh(); }
     else if (a === 'opt') { game.choose(game.s.pending[0], +v); save(); flow(); }
     else if (a === 'offer') { game.answer(0, v === 'y'); save(); flow(); }

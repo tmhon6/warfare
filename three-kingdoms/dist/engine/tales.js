@@ -269,6 +269,11 @@
  '사마의는 목우와 유마를 본떠 만듭니다. 소설에서는 나무로 된 혀를 돌리면 기구가 멈춥니다. 왕평의 병사들은 이 비결로 군량을 통째로 가져옵니다.',
  '기구를 만드는 법 말고도 어떤 것을 가르쳐 주어야 할까요?']]
  ];
+ // The reader shows a tale at the head of its chapter: everything it needs, in the current language.
+ // Row: title, theme, the decision, the novel's choice, the imagined choice, what the imagined choice leads to,
+ // what happens in the novel, a question to think about.
+ W.talesFor=chapter=>stories.map((s,i)=>({i,chapter:s[0],flip:[0,3,5,7,8,11,12,14,16,19,21,22].includes(i),
+   row:(W.taleLanguages&&W.taleLanguages[W.ui]&&W.taleLanguages[W.ui][i])||s[W.ui==='ko'?3:2]})).filter(x=>x.chapter===chapter);
  // One expression, place or idea from each scene, keyed by its stable story ID.
  // These are vocabulary notes, not literal translations of the English titles.
  const terms=[

@@ -12,7 +12,8 @@
   const icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+
     '<path class="expand" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/>'+
     '<path class="shrink" d="M3 8h5V3m8 0v5h5m0 8h-5v5M8 21v-5H3"/></svg>';
-  W.screenButton=(wide=false)=>'<button type="button" class="screenToggle'+(wide?' withLabel':'')+'" title="'+label()+'" aria-label="'+label()+'" aria-pressed="'+active()+'">'+icon+(wide?'<span>'+label()+'</span>':'')+'</button>';
+  // The same bare icon wherever it appears. Its name stays in the title and label for screen readers.
+  W.screenButton=()=>'<button type="button" class="screenToggle" title="'+label()+'" aria-label="'+label()+'" aria-pressed="'+active()+'">'+icon+'</button>';
   W.syncScreen=()=>{
     for(const el of document.querySelectorAll('.screenToggle')){
       el.title=label();el.setAttribute('aria-label',el.title);
