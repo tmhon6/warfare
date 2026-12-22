@@ -922,7 +922,13 @@ W.readChapter=async function(ch,close){
  // so phone engines that don't implement pause still keep the reader's place.
  const audio=document.createElement('div');audio.className='audioBar';audio.hidden=true;
  main.before(audio);
- const synth=window.speechSynthesis,narration=new WeakMap();
+ const synth=window.speechSynthesis,narration=new WeakMap(),koreanNames=new WeakMap();
+ // Korean names are spoken by a Korean voice inside the English reading, when the device has one.
+ const voiceFor=locale=>{
+   const voices=synth.getVoices().filter(v=>v.lang.replace('_','-').slice(0,2)===locale.slice(0,2));
+   return voices.find(v=>v.lang.replace('_','-')===locale&&v.localService)||voices.find(v=>v.lang.replace('_','-')===locale)||voices[0];
+ };
+ const hangulRun=/[가-힣]+(?:[ ·][가-힣]+)*/gu;
  let rows=[],row=0,parts=[],part=0,voiceJob=null,playing=false,rate=1,watchdog;
  const speakLabel=()=>tx('Listen','듣기');
  function cancelVoice(){
@@ -959,7 +965,21 @@ W.readChapter=async function(ch,close){
      // One voice per passage, including names. Do not drain the device's
      // speech queue and load a new language in the middle of a sentence.
      const locale=edition==='zh'?'zh-TW':'en-US';
-     let rest=(narration.get(el)||el.textContent).replace(/([가-힣])\s*\([\p{Script=Han}]+\)/gu,'$1').trim();
+     const mixed=edition!=='zh'&&koreanNames.has(el)&&!!voiceFor('ko-KR');
+     const whole=((mixed?koreanNames.get(el):narration.get(el))||el.textContent).replace(/([가-힣])\s*\([\p{Script=Han}]+\)/gu,'$1')
+       .replace(/([가-힣])[’']s(?![\p{L}])/gu,'$1의').trim();
+     // Split the passage where the language changes, so each name gets the voice that can say it.
+     const runs=[];
+     if(mixed){
+       let at=0;
+       for(const m of whole.matchAll(hangulRun)){
+         if(m.index>at)runs.push(['en-US',whole.slice(at,m.index)]);
+         runs.push(['ko-KR',m[0]]);at=m.index+m[0].length;
+       }
+       if(at<whole.length)runs.push(['en-US',whole.slice(at)]);
+     }else runs.push([locale,whole]);
+     for(const [locale,text] of runs){
+     let rest=text.trim();
      while(rest){
        let len=Math.min(210,rest.length);
        if(len<rest.length){
@@ -970,6 +990,7 @@ W.readChapter=async function(ch,close){
        }
        const phrase=rest.slice(0,len);rest=rest.slice(len).trim();
        if(/[\p{L}\p{N}]/u.test(phrase))parts.push({locale,phrase});
+     }
      }
      el.classList.add('spoken');syncVoice();
    }
@@ -982,8 +1003,7 @@ W.readChapter=async function(ch,close){
    try{
      const job=voiceJob=new SpeechSynthesisUtterance(phrase);
      job.rate=rate;job.lang=locale;
-     const voices=synth.getVoices().filter(v=>v.lang.slice(0,2)===locale.slice(0,2));
-     const chosen=voices.find(v=>v.lang===locale&&v.localService)||voices.find(v=>v.lang===locale)||voices[0];
+     const chosen=voiceFor(locale);
      if(chosen)job.voice=chosen;
      job.onstart=()=>{if(job===voiceJob)clearTimeout(watchdog);};
      job.onend=()=>{if(job!==voiceJob)return;clearTimeout(watchdog);voiceJob=null;part++;readNext();};
@@ -1081,10 +1101,13 @@ W.readChapter=async function(ch,close){
   // Keep chapter-specific aliases and first mentions in step with the page.
   const latin={hangul:'ko',hanja:'zh',hanzi:'zh',kanji:'ja'}[W.lang]||W.lang;
   const spoken=adapt?adapter(n,edition,latin,true):null;
-  if(spoken)spoken(null,head);
+  // With Korean names chosen, also keep each passage with its names in Hangul for a Korean voice.
+  const spokenKorean=adapt&&!chinese&&['hangul','ko'].includes(W.lang)?adapter(n,edition,'hangul',true):null;
+  if(spoken)spoken(null,head);if(spokenKorean)spokenKorean(null,head);
   for(const raw of body){
     const row=line('p','');names(row,raw);
     if(spoken)narration.set(row,spoken(null,raw));
+    if(spokenKorean)koreanNames.set(row,spokenKorean(null,raw));
   }
   line('aside',chinese?'三國演義 · 羅貫中 · 23950':(W.historyName('luo')+' · translated by C. H. Brewitt-Taylor · Kelly & Walsh, Shanghai, 1925 · '+(n<=60?'Vol. I · transcription 77416':'Vol. II · Wikisource, San Kuo')+' · '+tx('Reading text without editorial notes.','편집자 주석은 생략했습니다.')));
   const nav=document.createElement('div');nav.innerHTML='<button data-book="prev" '+(n===1?'disabled':'')+'>'+tx('Previous chapter','이전 장')+'</button><button data-book="next" '+(n===120?'disabled':'')+'>'+tx('Next chapter','다음 장')+'</button>';page.append(nav);

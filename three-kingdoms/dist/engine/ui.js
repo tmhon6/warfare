@@ -1384,39 +1384,44 @@
     const instant=()=>gameBtn('instant',lang('Mini-games','미니 게임'));
     let page;
     if(main){
-      const play=group(lang('Play','플레이'),(W.fullGame?instant():'')+
-        (!game?(W.fullGame?gameBtn('quick',W.watchTurn()):riverButton()):!game.s.over?gameBtn('courier',lang('Red Hare courier','적토마 급보')):''));
-      const read=group(lang('Story & book','이야기와 책'),storyButton()+readButton()+gameBtn('officers',t('officers'))+
-        link('gallery.html#opera',lang('Opera art','경극 그림')));
-      const campaignLinks=game?group(lang('Campaign','캠페인'),
-        gameBtn('chart',$('game').classList.contains('charted')?lang('Orders','명령'):lang('Full map','전체 지도'))+gameBtn('brief',lang('Briefing','작전 개요'))+gameBtn('goals',lang('Goals','목표'))+
-        (!game.s.over&&!lessonMode?gameBtn('advisors',lang('Advice','조언'))+gameBtn('offers',lang('Negotiations','협상')):'')+
-        gameBtn('who',t('who'))+gameBtn('navy',lang('River fleet','수군'))):'';
-      const records=game?group(lang('Records','기록'),gameBtn('log',lang('Turn history','진행 기록'))+
-        (game.s.acts?.length?gameBtn('recapStage',lang('Recent orders','최근 명령')):'')):
-        (W.fullGame?'':group(lang('Learn','배우기'),gameBtn('quick',W.watchTurn())));
-      page=campaignLinks+read+play+records+
+      // One list in three parts. What you play, what you follow or read, and what you look at.
+      // A running campaign puts its own tools first. Rules live under Help, switches under Settings.
+      const films=location.protocol!=='file:'?link('gallery.html#films',lang('Films','영상')):'';
+      const campaignLinks=game?group(lang('This campaign','이번 캠페인'),
+        gameBtn('chart',$('game').classList.contains('charted')?lang('Orders','명령'):lang('Full map','전체 지도'))+gameBtn('goals',lang('Goals','목표'))+
+        gameBtn('brief',lang('Briefing','작전 개요'))+
+        (!game.s.over&&!lessonMode?gameBtn('offers',lang('Negotiations','협상')):'')+
+        gameBtn('who',t('who'))+gameBtn('navy',lang('River fleet','수군'))+
+        gameBtn('log',lang('Turn history','진행 기록'))+
+        (game.s.acts?.length?gameBtn('recapStage',lang('Recent orders','최근 명령')):'')):'';
+      const play=group(lang('Play','플레이'),
+        (W.fullGame?gameBtn('quick',lessonMode?lang('Quick rules','기본 규칙'):lang('Campaign tutorial','캠페인 튜토리얼'))+instant():riverButton())+
+        (game&&!game.s.over?gameBtn('courier',lang('Red Hare courier','적토마 급보')):'')+
+        (W.fullGame?gameBtn('roles',lang('Changban Bridge','장판교'))+link('?scene=battles',lang('Story battles','이야기 전투'))+
+          link('?scene=battles#tales',lang('Interactive tales','선택 이야기')):''));
+      const story=group(lang('Story','이야기'),storyButton()+readButton()+gameBtn('officers',t('officers'))+gameBtn('primer',historyLabel()));
+      const library=group(lang('Library','자료실'),link('gallery.html',museumLabel())+link('gallery.html#opera',lang('Opera art','경극 그림'))+films);
+      page=campaignLinks+play+story+library+
         '<div class="menuItems utilities">'+gameBtn('explore',guideLabel())+gameBtn('settings',lang('Settings','설정'))+
           (game||scn?gameBtn('home',game&&!game.s.over?lang('Save & exit','저장 후 나가기'):lang('Main menu','메인 메뉴')):'')+'</div>';
     }else if(guide){
+      // Help is the rules and nothing else. Everything you can open is in the menu.
       const factions= (game?.scn||W.scenarios[zhWar]).factions.map(f=>'<span>'+W.factionMark(f)+'<span class="placeName">'+esc(nm(f))+'</span></span>').join('');
-      const intro='<div class="helpIntro"><h4>'+lang('City symbols','도시 기호')+'</h4><div>'+factions+'</div><p>'+
-        lang('Pick a city with your symbol, then a connected city. Tap either again to deselect it. March to an ally or attack a rival. End turn when you’re ready.',
-          '내 세력 기호가 붙은 성을 고르고 길로 연결된 성을 누르세요. 다시 누르면 선택이 해제됩니다. 아군에게 이동하거나 적을 공격하고 준비가 되면 턴을 끝내세요.')+'</p></div>';
-      page=intro+'<div class="seasonRule">'+lang('City numbers show troops in thousands. Gold numbers mark your cities. The longest bar marks the largest army. Tap a city or its number for the exact count. Each soldier on the map represents about 1,000 troops. At least 1,000 must guard the city. Resting troops count toward that guard. Both sides can see troop totals. The last slider step sends everyone available. Starting armies and battle losses vary with each campaign.',
-        '지도에서 각 성의 숫자는 천 명 단위이며 병력이 가장 많은 성은 막대가 가득 찹니다. 금색 숫자는 아군입니다. 숫자나 기호를 누르면 자세히 볼 수 있어요. 지도와 병사 그림은 반올림한 수입니다. 병사 한 명은 약 천 명입니다. 성을 누르면 정확한 병력이 표시됩니다. 수비에 최소 천 명을 남겨야 하며 쉬는 병력도 포함됩니다. 양측이 서로의 총병력을 볼 수 있습니다. 슬라이더를 끝까지 밀면 출전 가능 병력을 모두 보냅니다. 시작 병력과 전투 피해는 매번 달라집니다.')+'</div><div class="seasonRule">'+seasonRule()+' '+seasonEnd()+'</div>'+group(lang('How to play','게임 방법'),gameBtn('quick',lessonMode?lang('Quick rules','기본 규칙'):lang('Campaign tutorial','캠페인 튜토리얼'))+
-        gameBtn('help',lang('Campaign rules','캠페인 규칙'),'btn','data-v="'+zhWar+'"')+
-        gameBtn('officers',t('officers'))+gameBtn('primer',lang('Historical background','시대 배경'))+
-        (!lessonMode&&W.fullGame?instant():''))+
-        (W.fullGame?group(lang('Stories & battles','이야기와 전투'),
-          link('?scene=battles#tales',lang('Interactive tales','선택 이야기'))+gameBtn('roles',lang('Play at Changban','장판교 역할 선택'))+
-          link('?scene=battles',lang('Hidden Tiger','숨은 호랑이'))+
-          (location.protocol!=='file:'?link('gallery.html#films',lang('Films','영상')):'')+readButton()):'');
+      const rule=(head,body)=>'<div class="seasonRule"><b>'+head+'</b> '+body+'</div>';
+      page='<div class="helpIntro"><h4>'+lang('City symbols','도시 기호')+'</h4><div>'+factions+'</div><p>'+
+        lang('Pick a city with your symbol, then a connected city. March to an ally or attack a rival. End turn when you’re ready.',
+          '내 세력 기호가 붙은 성을 고르고 길로 연결된 성을 누르세요. 아군에게 이동하거나 적을 공격하고 준비가 되면 턴을 끝내세요.')+'</p></div>'+
+        rule(lang('Troops.','병력.'),lang('City numbers show troops in thousands, and gold numbers are yours. Tap a city for the exact count. At least 1,000 must stay to guard a city.',
+          '성의 숫자는 천 명 단위이고 금색 숫자가 아군입니다. 성을 누르면 정확한 병력이 보입니다. 성마다 최소 천 명은 남아 지켜야 합니다.'))+
+        rule(lang('Seasons.','계절.'),seasonRule()+' '+seasonEnd())+
+        rule(lang('Battles.','전투.'),lang('Resolve on map rolls the odds shown. Lead on field opens with a duel, then you command the army, and the result of that battle takes or holds the city.',
+          '지도에서 해결을 고르면 표시된 확률로 결정됩니다. 직접 출전하면 일기토 뒤에 군대를 지휘하며, 그 전투의 결과로 성의 주인이 정해집니다.'))+
+        group(lang('Learn more','더 알아보기'),gameBtn('quick',lessonMode?lang('Quick rules','기본 규칙'):lang('Campaign tutorial','캠페인 튜토리얼'))+
+        gameBtn('help',lang('Campaign rules','캠페인 규칙'),'btn','data-v="'+zhWar+'"'));
     }else{
-      page=group(lang('Language & sound','언어와 소리'),W.nav.language()+soundBtn());
+      page=group(lang('Language & names','언어와 이름'),W.nav.language()+W.nav.names(true))+
+        group(lang('Screen & sound','화면과 소리'),W.screenButton(true)+soundBtn());
     }
-    if(main)page='<div class="menuItems">'+W.screenButton(true)+'</div><div class="menuItems menuPreferences">'+W.nav.names(true)+W.nav.language()+'</div>'+
-      '<div class="menuItems collections">'+link('gallery.html',museumLabel())+gameBtn('primer',historyLabel())+'</div>'+page;
     modal('<h2>'+title+'</h2>'+gameBtn('close',W.nav.back())+'<section class="menuSheet '+tab+'"><div class="menuContents">'+page+'</div></section>');
     menuArt();
   }
