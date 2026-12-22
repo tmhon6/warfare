@@ -153,7 +153,7 @@ W.battleContext=c=>{
  const from=W.nm(g.P[b.from]),place=W.nm(g.P[b.to]),me=c.nameOf(c.me),rival=c.nameOf(c.foe);
  c.panelOpen=true;c.paused=true;c.arena?.clearInputs();
  const last=b.log.at(-1);
- const event=duel&&W.Duel&&c.arena instanceof W.Duel?tx('Strength','체력')+' · '+Math.round(c.arena.bout?.hp.me??100)+' – '+Math.round(c.arena.bout?.hp.foe??100):duel?tx('Clean hits','유효타')+' · '+b.duel.score[c.me]+' – '+b.duel.score[c.foe]:
+ const event=duel&&W.Duel&&c.arena instanceof W.Duel?tx('Strength','체력')+' · '+Math.round(c.arena.bout?.me.hp??100)+' – '+Math.round(c.arena.bout?.foe.hp??100):duel?tx('Clean hits','유효타')+' · '+b.duel.score[c.me]+' – '+b.duel.score[c.foe]:
   last?.round?tx('Round ','제')+last.round+tx(' · Enemy order ','합 · 적 전술 ')+(c.formationNames?.[last['t'+c.foe]]||W.t(last['t'+c.foe])):
   tx('The duel ended level. The armies are ready.','일기토는 무승부입니다. 이제 양군이 맞섭니다.');
  const who=W.nm(g.F[c.ids[0]])+' · '+me+' ('+Math.round(1000*b[c.me]).toLocaleString()+') &nbsp; / &nbsp; '+W.nm(g.F[c.ids[1]])+' · '+rival+' ('+Math.round(1000*b[c.foe]).toLocaleString()+')';

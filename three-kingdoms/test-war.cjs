@@ -35,22 +35,15 @@ for(let k=1;k<30;k++)for(const y of ['208','219','228']){
   let mash=0,mind=0;for(let k=1;k<=400;k++){mash+=field(k,false);mind+=field(k,true);}
   assert(mind>mash*1.5,'thinking must pay: '+mind+' against '+mash);
 }
-{ // the duel: mashing loses, always guarding loses, reading the blows wins, and the meaner the rival the harder it is
-  const Side=W.boutSides;
-  const bout=(seed,how,wits,o={})=>{const R=rng(seed*31+7),b=new W.Bout({mine:{atk:4,def:3,skills:['duel']},his:{atk:o.atk||4,def:o.def||3,skills:['wall'],wits},rnd:rng(seed*17+3)});
-    let t=0,last=-1,done=null,seen=[];const view={};
-    while(!b.over&&t<220){b.tick(1/60);t+=1/60;
-      for(const e of b.events.splice(0))seen.push({at:t+.36*(.8+.5*R()),e});
-      if(how==='mash'){if(t-last>.2){last=t;const x=R();if(x<.8)b.input('side',Side[Math.floor(R()*3)]);else if(x<.9)b.input('evade');else b.input('art');}continue;}
-      if(how==='turtle'){b.input('guard',true);if(b.phase==='open'&&t-last>.3){last=t;b.input('side',Side[Math.floor(R()*3)]);}continue;}
-      while(seen.length&&seen[0].at<=t){const {e}=seen.shift();if(e.k==='wind'||e.k==='turn')Object.assign(view,{side:R()<.12?Side[Math.floor(R()*3)]:e.side,red:e.k==='wind'?e.red:view.red,blow:b.blow});if(e.k==='open'||e.k==='ward')view.ward=e.ward||e.side;if(e.k==='charge'||e.k==='lean')view.lance=e.side;}
-      if(b.phase==='charge'){if(b.t>b.span-.35&&view.lance)b.input('side',Side.filter(s=>s!==view.lance)[Math.floor(R()*2)]);continue;}
-      if(b.spirit>=100&&(b.blow?.red||b.phase==='open'&&b.window<.3)){b.input('art');continue;}
-      if(b.blow&&view.blow===b.blow&&b.blow!==done&&b.blow.left<=.25+(R()-.5)*.24){done=b.blow;b.input(view.red?'evade':'side',view.red?undefined:view.side);}
-      if(b.phase==='open'&&!b.busy&&view.ward&&t-last>.46){last=t;b.input('side',Side.filter(s=>s!==view.ward&&!b.cuts.slice(-2).includes(s))[0]||Side.find(s=>s!==view.ward));}}
+{ // the duel: it always ends, nobody leaves the ring, mashing one button or all of them loses, and knowing how to fight wins
+  const duel=(seed,how,wits,o={})=>{const R=rng(seed*31+7),b=new W.Bout({mine:{atk:o.ma||4,def:o.md||3,skills:o.ms||['duel']},his:{atk:o.ha||4,def:o.hd||3,skills:['wall'],wits},rnd:rng(seed*17+3)}),f=b.me,mind=how==='skill'?new W.BoutMind(b,f,b.foe,'plain',false,.36):null;
+    let t=0,last=0;while(!b.over&&t<140){b.tick(1/60);t+=1/60;b.events.length=0;for(const m of b.all)assert(Number.isFinite(m.x+m.z+m.hp+m.breath+m.spirit)&&Math.hypot(m.x,m.z)<W.boutRules.ring+.6&&m.hp>=0&&m.breath>=0);if(b.hold>0)continue;
+      if(mind){mind.think(1/60);continue;}const a=b.bearing(f)+(how==='mash'?(R()-.5)*2.4:0);f.want.x=Math.cos(a);f.want.z=Math.sin(a);
+      if(t-last>(how==='mash'?.16:.12)){last=t;const r=R();f.want.guard=false;f.press(how==='spam'||r<.65?'strike':r<.85?'heavy':r<.95?'dodge':'art');}}
     assert(b.over,'a duel must end');const s=b.score();assert(s.A>=0&&s.A<=5&&s.D>=0&&s.D<=5&&(b.over==='tie'?s.A===s.D:b.over==='me'?s.A>s.D:s.D>s.A));return b.over==='me';};
-  const rate=(how,wits,o)=>{let n=0;for(let k=1;k<=150;k++)n+=bout(k,how,wits,o);return n/150;};
-  for(const w of ['plain','bold','wary','sly']){const mash=rate('mash',w),wall=rate('turtle',w),read=rate('read',w);assert(mash<.12&&wall<.12,w+': mashing or hiding must not win ('+mash+', '+wall+')');assert(read>.5,w+': reading must win ('+read+')');}
-  assert(rate('read','sly',{atk:5,def:5})<rate('read','plain'));
+  const rate=(how,wits,o)=>{let n=0;for(let k=1;k<=70;k++)n+=duel(k,how,wits,o);return n/70;};
+  for(const w of ['plain','bold','wary','sly']){const mash=rate('mash',w),spam=rate('spam',w),skill=rate('skill',w);assert(mash<.3&&spam<.35,w+': mashing must not win ('+mash+', '+spam+')');assert(skill>.35&&skill>mash+.2,w+': skill must win ('+skill+')');}
+  assert(rate('skill','plain',{ma:5,ha:2,hd:2})>rate('skill','plain',{ma:2,md:2,ha:5,hd:4}));
+  for(const ms of [['duel'],['swift'],['fire'],['rally']]){let n=0;for(let k=1;k<=12;k++)n+=duel(k,'skill','plain',{ms});assert(n>1,'every signature move must be usable: '+ms);}
 }
 console.log('Deception and battle rules passed ('+reports+' reports).');

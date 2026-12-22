@@ -1,83 +1,87 @@
-/* The campaign duel: two health bars, a dial around the rival, and a pad for the thumbs. */
-.boutBox .champ>b,.boutBox .stage>.camButtons,.boutBox #exchange,.boutBox #rivalCue,.boutBox .progress,.boutBox #instructions,.boutBox #last,.boutBox .commandBar>div:first-child{display:none!important}
-.boutBox #command{filter:none!important}
-.boutBox .transport [data-act=speed],#box .stage.bout.fought>[data-act=duelBack]{display:none!important}
-.boutBox .commandBar{justify-content:flex-end;min-height:0!important}
-.boutBox .transport{gap:6px}
+/* The duel: a fighting game over the whole field, with the controls laid on top of it. */
+.boutBox .champ>b,.boutBox .stage>.camButtons,.boutBox #exchange,.boutBox #rivalCue,.boutBox .progress,.boutBox #instructions,.boutBox #last,.bout>.commandBar>div:first-child{display:none!important}
+.boutBox #command{filter:none!important;position:absolute!important;left:0;right:0;bottom:0;z-index:7;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;pointer-events:none;height:auto!important;min-height:0!important}
+.boutBox #command:before,.boutBox #command:after{display:none!important}
+.boutBox #command :is(button,.padStick){pointer-events:auto}
+.bout .transport [data-act=speed],#box .stage.bout.fought>[data-act=duelBack]{display:none!important}
+.boutBox{position:relative}
+#box.boutBox{display:flex;flex-direction:column}
+#box.boutBox>.stage{flex:1 1 auto;min-height:0;height:auto!important;max-height:none!important}
+#box .stage.bout>.commandBar{position:absolute;z-index:8;right:10px;top:62px;min-height:0;justify-content:flex-end}
+.bout .transport{gap:6px}
+#box.boutBox .transport button{background:#111316d9;min-height:38px}
 .bout{overflow:hidden}
 .bout #field{touch-action:none}
-.boutTop{position:absolute;z-index:5;left:10px;right:10px;top:8px;display:grid;grid-template-columns:1fr 46px 1fr;gap:5px 8px;align-items:center;pointer-events:none}
-#box.mustering .boutTop,#box:not(.mustering) .bout:has(.duelCard) .boutTop{visibility:hidden}
-.life{position:relative;height:15px;background:#0b0d10d9;border:1px solid #f4e6c4;border-radius:3px;overflow:hidden;box-shadow:0 2px 8px #0007}
-.life i,.life em{position:absolute;top:0;bottom:0;width:100%}
-.life.mine :is(i,em){right:0}.life.his :is(i,em){left:0}
+.boutTop{position:absolute;z-index:5;left:10px;right:10px;top:8px;display:grid;grid-template-columns:1fr 46px 1fr;gap:0 8px;align-items:start;pointer-events:none}
+#box.mustering .boutTop,.bout:has(.duelCard)>:is(.boutTop,.commandBar,.fieldContext,[data-act=duelBack]),#box.mustering #command,.boutBox:has(.duelCard) #command{visibility:hidden}
+.boutTop .side{display:grid;gap:3px}
+.life,.boutTop .wind,.boutTop .soul{position:relative;background:#0b0d10d9;border-radius:3px;overflow:hidden}
+.life{height:17px;border:1px solid #f4e6c4;box-shadow:0 2px 8px #0007}
+.boutTop .wind{height:7px;width:78%;border:1px solid #ffffff60}
+.boutTop .soul{height:7px;width:58%;border:1px solid #ffffff60}
+.boutTop .his :is(.wind,.soul){justify-self:end}
+.life i,.life em,.boutTop :is(.wind,.soul) i{position:absolute;top:0;bottom:0;width:100%}
+.boutTop .mine i,.boutTop .mine em{right:0}.boutTop .his i,.boutTop .his em{left:0}
 .life i{background:linear-gradient(#f7dc97,#cf9a3c)}
-.life.his i{background:linear-gradient(#ef8a72,#a93220)}
+.his .life i{background:linear-gradient(#ef8a72,#a93220)}
 .life em{background:#fff8e6}
+.boutTop .wind i{background:#7fdcc4}.boutTop .wind.low i{background:#ff7d5f}
+.boutTop .soul i{background:#9b8cff}.boutTop .soul.full{border-color:#fff}.boutTop .soul.full i{background:#ffd24f}
 .boutTime{text-align:center;font:600 24px/1 var(--display);color:#fff6df;text-shadow:0 1px 4px #000,0 0 8px #000}
-.wind{grid-column:1;display:flex;align-items:center;gap:7px;font:600 12px/1 var(--body);color:#fff;text-shadow:0 1px 3px #000,0 0 5px #000}
-.wind>div{flex:1;height:7px;background:#0b0d10d9;border-radius:4px;overflow:hidden;border:1px solid #ffffff55}
-.wind i{display:block;height:100%;background:#7fdcc4}
-.wind.low i{background:#ff7d5f}.wind.low{color:#ffc2b1}
-.bout .fieldContext{top:auto!important;bottom:10px!important;left:10px!important;right:auto!important;z-index:6}
-#box .stage.bout>[data-act=duelBack]{max-width:none;top:auto;bottom:10px;right:10px;left:auto;z-index:6;background:#111316e0!important;border:1px solid #b59b6899!important;border-radius:5px;padding:8px 13px;min-height:38px}
-
-/* The dial. An amber wedge shows the side his blow comes from and fills until it lands. A pale bar shows where his guard is. */
-.dial{position:absolute;left:0;top:0;z-index:3;pointer-events:none;opacity:0;transition:opacity .15s;overflow:visible;filter:drop-shadow(0 1px 3px #000a)}
-.dial.on{opacity:1}
-.dial path{fill:none;stroke-linecap:round}
-.dial .base{stroke:#fff;stroke-width:3;opacity:.28}
-.dial .fill{stroke-width:10;stroke-dasharray:100;stroke-dashoffset:var(--k,100);opacity:0}
-.dial .tip{stroke:none;opacity:0}
-.dial :is(.blow,.red,.lance) .base{stroke:#161310;stroke-width:13;opacity:.82}
-.dial :is(.blow,.red,.lance) :is(.fill,.tip){opacity:1}
-.dial .blow .fill,.dial .lance .fill{stroke:#ffb938}.dial .blow .tip,.dial .lance .tip{fill:#ffb938}
-.dial .blow.now .fill{stroke:#fff6dd}.dial .blow.now .tip{fill:#fff6dd}
-.dial .red .fill{stroke:#ff3b22}.dial .red .tip{fill:#ff3b22}
-.dial .ward .base{stroke:#dfe9f2;stroke-width:14;opacity:.96;stroke-linecap:butt}
-.dial .ward .fill{opacity:1;stroke:#3a4a5b;stroke-width:4;stroke-dasharray:3 6;stroke-dashoffset:0}
-.dial .gap .base{stroke:#ffd977;stroke-width:5;opacity:.9;stroke-dasharray:2 9}
-.dial .mine .base{stroke:#7ff0dc;opacity:1}
-
-.duelSay{position:absolute;z-index:5;left:50%;bottom:58px;transform:translateX(-50%);margin:0;max-width:calc(100% - 24px);width:max-content;padding:8px 15px;font:600 17px/1.3 var(--body);text-align:center;text-wrap:balance;color:#fff8e6;background:#111316e0;border-radius:4px;opacity:0;transition:opacity .12s;pointer-events:none}
+.bout .fieldContext{top:62px!important;bottom:auto!important;left:10px!important;right:auto!important;z-index:6}
+#box .stage.bout>[data-act=duelBack]{max-width:none;top:62px;left:74px;bottom:auto;right:auto;z-index:6;padding:8px 13px;min-height:38px}
+#box .stage.bout>[data-act=duelBack]::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:5px;background:#111316e0}
+.combo{position:absolute;z-index:5;top:24%;font:700 21px/1 var(--body);color:#fff3cf;text-shadow:0 0 3px #000,0 2px 6px #000;opacity:0;pointer-events:none}
+.combo b{font:700 46px/1 var(--display)}
+.combo.mine{left:14px}.combo.his{right:14px;color:#ffc3b2}
+.combo.on{opacity:1;animation:comboIn .16s ease-out}
+@keyframes comboIn{from{transform:scale(1.5)}}
+.duelSay{position:absolute;z-index:5;left:50%;top:62px;transform:translateX(-50%);margin:0;max-width:calc(100% - 150px);width:max-content;padding:8px 15px;font:600 16px/1.3 var(--body);text-align:center;text-wrap:balance;color:#fff8e6;background:#111316e0;border-radius:4px;opacity:0;transition:opacity .12s;pointer-events:none}
 .duelSay.on{opacity:1}
-.bout.done .duelSay{bottom:auto;top:62px;font-size:clamp(19px,2.2vw,26px)}
-.duelSay[data-tone=good]{color:#ffe29a}
-.duelSay[data-tone=bad]{color:#ffb7a5}
-.bout .artName{position:absolute;z-index:6;left:0;right:0;top:17%;text-align:center;font:600 clamp(30px,8.6vw,66px)/1.1 var(--display);color:#fff6dc;text-shadow:0 0 3px #000,0 3px 0 #000a,0 0 26px #000;letter-spacing:.03em;pointer-events:none}
-.bout .artName:not([hidden]){animation:artIn .9s both cubic-bezier(.1,.8,.2,1)}
-@keyframes artIn{from{transform:scale(1.5);opacity:0;letter-spacing:.24em}}
+.duelSay[data-tone=good]{color:#ffe29a}.duelSay[data-tone=bad]{color:#ffb7a5}
+.koBox #command{opacity:0;transition:opacity .25s;pointer-events:none!important}.koBox #command :is(button,.padStick){pointer-events:none!important}
+.bout.ko>:is(.commandBar,.fieldContext){visibility:hidden}
+.bout.done .duelSay{top:76px;max-width:calc(100% - 24px);font-size:clamp(19px,2.2vw,26px)}
+.cry{position:absolute;z-index:6;left:0;right:0;top:27%;padding:0 10px;text-align:center;font:600 clamp(42px,12vw,104px)/1.02 var(--display);color:#fff6dc;text-shadow:0 0 4px #000,0 4px 0 #000a,0 0 30px #000;letter-spacing:.03em;pointer-events:none}
+.cry.name{top:15%;font-size:clamp(30px,8.4vw,60px)}
+.cry[data-tone=good]{color:#ffd76f}.cry[data-tone=bad]{color:#ff9a83}
+.cry:not([hidden]){animation:cryIn .28s both cubic-bezier(.1,.8,.2,1)}
+@keyframes cryIn{from{transform:scale(1.9);opacity:0}}
 .bout #brush{z-index:6}
-.bout .inkGlance.flash{animation:glance 1s both ease-out;z-index:4}
+.bout .inkGlance.flash{animation:glance 1s both ease-out;z-index:4;top:52px}
 @keyframes glance{0%{transform:translateX(-105%)}18%,72%{transform:none}100%{transform:translateX(-105%)}}
 .bout:after{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;background:#0c0d10}
 .bout.wipe:after{animation:inkCut .34s both ease-out}
 @keyframes inkCut{0%{opacity:1;clip-path:polygon(-30% 0,130% 0,130% 100%,-30% 100%)}35%{opacity:1;clip-path:polygon(-10% 0,130% 0,130% 100%,-30% 100%)}100%{opacity:1;clip-path:polygon(140% 0,140% 0,130% 100%,108% 100%)}}
-.bout:before{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 24px #b3200f}
-.bout.hurt:before{animation:hurt .5s both ease-out}
-@keyframes hurt{0%{opacity:.95}}
+.bout:before{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;box-shadow:inset 0 0 54px 6px #b3200f}
+.bout.hurt:before{animation:hurt .4s both ease-out}
+@keyframes hurt{0%{opacity:.7}}
 
-.duelPad{display:grid;gap:8px;touch-action:none}
-.padSides,.padMore{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-#box .duelPad button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:62px;margin:0;padding:6px 5px;border:1px solid #8d7a58;border-radius:6px;background:#22252a;color:#fbf1d8;font:600 15px/1.15 var(--body);text-align:center;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
-#box .duelPad button svg{width:24px;height:24px;flex:none}
-#box .duelPad button b{font-weight:600;position:relative}
-#box .duelPad button:active,#box .duelPad .held{background:#5b4a2a;border-color:#ffdc8f}
-#box .duelPad kbd{display:none}
-#box .duelPad .artKey{border-color:#8a6a36}
-#box .duelPad .artKey i{position:absolute;inset:auto 0 0 0;height:var(--charge,0%);background:linear-gradient(#8a5a18,#5a370d);transition:height .2s}
-#box .duelPad .artKey small{position:relative;font:400 12px/1.2 var(--body);color:#eadfc6}
-#box .duelPad .artKey:disabled{opacity:1;color:#d9cdb2}
-#box .duelPad .artKey.full{background:#ffd06a;color:#241503;border-color:#fff2c9;box-shadow:0 0 16px #ffc24a99}
-#box .duelPad .artKey.full i{display:none}
-#box .duelPad .artKey.full :is(b,b *,small){color:#2b1903!important}
+#box.boutBox #tactical{width:100%;max-width:none;margin:0;padding:0}
+.fightPad{display:flex;width:100%;box-sizing:border-box;justify-content:space-between;align-items:flex-end;padding:0 14px max(14px,env(safe-area-inset-bottom));touch-action:none;user-select:none;-webkit-user-select:none}
+.padStick{position:relative;width:124px;height:124px;border-radius:50%;background:#0d0f12a6;border:2px solid #fff6;touch-action:none;margin-bottom:12px}
+.padStick i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:#f3e6c6e6;box-shadow:0 2px 8px #0009}
+.padKeys{position:relative;width:206px;height:206px}
+#box .padKeys button{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;margin:0;padding:3px;border-radius:50%;border:2px solid #f0dcae;background:#15181ddb;color:#fff4d8;font:600 14px/1.1 var(--body);text-align:center;touch-action:none;overflow:hidden;min-height:0}
+#box .padKeys button svg{width:22px;height:22px;flex:none}
+#box .padKeys button b{font-weight:600;position:relative}
+#box .padKeys kbd{display:none}
+#box .padKeys .held{background:#6b5427;transform:scale(.95)}
+#box .padKeys [data-duel=strike]{width:92px;height:92px;right:0;bottom:0;background:#7d2316e6;font-size:16px}
+#box .padKeys [data-duel=dodge]{width:68px;height:68px;right:98px;bottom:0}
+#box .padKeys [data-duel=heavy]{width:72px;height:72px;right:84px;bottom:73px}
+#box .padKeys [data-duel=guard]{width:72px;height:72px;right:4px;bottom:98px}
+#box .padKeys .artKey{width:auto;min-width:96px;max-width:206px;height:34px;right:4px;bottom:176px;border-radius:18px;padding:3px 13px;font-size:14px;background:#15181ddb}
+#box .padKeys .artKey i{position:absolute;inset:0 auto 0 0;width:var(--charge,0%);background:#5a4bb0;transition:width .2s}
+#box .padKeys .artKey.full{background:#ffd06a;border-color:#fff;box-shadow:0 0 18px #ffc24acc;animation:ready .8s infinite alternate}
+#box .padKeys .artKey.full :is(b,b *){color:#2b1903!important}#box .padKeys .artKey.full i{display:none}
+@keyframes ready{to{box-shadow:0 0 28px #ffd36a}}
 
 .duelCard{position:absolute;z-index:12;inset:0;margin:auto;height:max-content;max-height:calc(100% - 16px);overflow:auto;width:min(520px,calc(100% - 20px));padding:16px 18px 18px;background:#121519f2;border:1px solid #9b8456;border-radius:8px;color:#f7ecd3}
 .duelCard h3{margin:0 0 10px;font:600 23px/1.2 var(--display);color:#ffe0a0;text-align:center}
 #box .duelCard ul{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:10px}
 .duelCard li{display:grid;gap:2px;margin:0;padding:0}
 .duelCard li b{font:600 16px/1.25 var(--body);color:#ffd587}
-.duelCard li:nth-child(3) b{color:#ff9280}
 .duelCard li span{font:400 16px/1.4 var(--body)}
 #box .duelCard .btn{width:100%;min-height:50px;font-size:17px;justify-content:center;margin:0}
 
@@ -87,19 +91,21 @@
 #box .challengeCard .champions .btn{margin:0;min-height:42px;font-size:15px}
 #box .challengeCard .champions .btn[aria-pressed=true]{background:#ffd98d;color:#231704}
 
-@media(min-width:721px){
- .duelPad{grid-template-columns:1fr 1fr;gap:12px;max-width:1040px;margin:0 auto}
- .padSides,.padMore{gap:10px}
- #box .duelPad kbd{display:block;position:relative;margin:0;font-size:12px;padding:1px 7px}
- .life{height:19px}
- .duelSay{font-size:20px;bottom:26px}
+
+.fightPad kbd{white-space:nowrap}
+@media(max-width:720px){.duelSay{top:110px;max-width:calc(100% - 40px)}}
+@media(hover:hover) and (min-width:721px){
+ /* With a keyboard the pad becomes a quiet reminder of the keys. */
+ .fightPad{padding-inline:22px}
+ .padStick{width:96px;height:96px;opacity:.75}.padStick i{width:42px;height:42px;margin:-21px}
+ .padStick kbd{position:absolute;left:50%;bottom:-26px;transform:translateX(-50%);margin:0!important;background:#111316d9;color:#fff}
+ #box .padKeys kbd{display:block;margin:0;padding:0 6px;font-size:12px;line-height:17px}
+ #box .padKeys button svg{width:18px;height:18px}
+ #box .padKeys .artKey kbd{position:relative;margin-left:7px}#box .padKeys .artKey{flex-direction:row}
+ .duelSay{font-size:19px}.life{height:21px}
 }
 @media(max-height:480px) and (orientation:landscape){
- .duelPad{grid-template-columns:1fr 1fr;gap:8px}
- #box .duelPad button{min-height:44px;flex-direction:row;padding:3px 6px;font-size:13px}
- #box .duelPad .artKey small,#box .duelPad kbd{display:none}
- .duelSay{bottom:10px;font-size:15px;padding:5px 12px}
- .bout .artName{font-size:32px}
+ .padKeys{transform:scale(.86);transform-origin:100% 100%}.padStick{width:104px;height:104px;margin-bottom:4px}
+ .cry{top:20%;font-size:52px}.duelSay{font-size:14px;padding:5px 12px}
 }
-@media(prefers-reduced-motion:reduce){.bout.wipe:after,.bout.hurt:before,.bout .artName:not([hidden]){animation:none}}
-#box .stage.bout>[data-act=duelBack]::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:5px;background:#111316e0}
+@media(prefers-reduced-motion:reduce){.bout.wipe:after,.bout.hurt:before,.cry:not([hidden]),.combo.on,#box .padKeys .artKey.full{animation:none}}

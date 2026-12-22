@@ -1601,7 +1601,7 @@
     modal('<div class="challengeCard"><h2>' + lang('A challenge', '일기토 신청') + '</h2><p>' + lang(nm(g(his)) + ' rides out before ' + nm(game.P[b.to]) + ' and calls for single combat.', W.josa(nm(g(his)) + '{이/가}') + ' ' + nm(game.P[b.to]) + ' 앞으로 말을 몰고 나와 일기토를 청합니다.') + '</p>' +
       '<div class="versus">' + card(mine, b.att) + '<i>' + lang('vs', '대') + '</i>' + card(his, b.def) + '</div>' +
       (b.gA.length > 1 ? '<div class="champions" role="group" aria-label="' + lang('Who rides out?', '누가 나갈까요?') + '">' + b.gA.map(i => '<button class="btn" data-act="champion" data-v="' + i + '" aria-pressed="' + (i === mine) + '">' + esc(nm(g(i))) + '</button>').join('') + '</div>' : '') +
-      '<p class="know"><b>' + annotated(g(his)) + ' · ' + witsWord(wits) + '</b><br>' + W.duelStyle(wits) + '</p><p class="know"><b>' + art.name + '</b><br>' + lang('Signature move: ', '필살기: ') + art.does + '</p><div class="pair">' +
+      '<p class="know"><b>' + annotated(g(his)) + ' · ' + witsWord(wits) + '</b><br>' + W.duelStyle(wits) + '</p><p class="know"><b>' + art.name + '</b><br>' + lang('Signature move: ', '필살기: ') + art.does + '<br>' + W.duelArmName(g(mine)) + '</p><div class="pair">' +
       '<button class="btn gold" data-act="duelYes">' + lang('Accept the duel', '일기토에 응한다') + '<small>' + lang('The winner’s army fights up to 25% stronger.', '이긴 쪽 군대가 최대 25% 강해집니다.') + '</small></button>' +
       '<button class="btn" data-act="duelNo">' + lang('Refuse and give battle', '거절하고 전투에 나선다') + '<small>' + lang('Your men lose a little heart: −5%.', '아군의 사기가 조금 떨어집니다. −5%') + '</small></button>' +
       '<button class="btn plain" data-act="duelBack">' + lang('Back to the map', '지도로 돌아가기') + '</button></div></div>');

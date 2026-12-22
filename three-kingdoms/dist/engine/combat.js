@@ -294,7 +294,7 @@
     sync(){
       if(this.b.over&&!this.recovery)return;
       const duel=this.phase==='duel',deploy=this.phase==='deploy';
-      const btn=a=>$('command').querySelector('[data-act="'+a+'"]');
+      const btn=a=>$('box').querySelector(':is(#command,.commandBar) [data-act="'+a+'"]');
       for(const el of $('command').querySelectorAll('[data-act=shape]'))el.setAttribute('aria-pressed',String(el.dataset.v===this.shape));
       for(const el of $('tactical').querySelectorAll('button')){
         const a=el.dataset.act;
