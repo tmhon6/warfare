@@ -650,6 +650,17 @@ W.linkCharacters=root=>{
    if(byName.has(key))el.replaceWith(nameButton(key,el.textContent));
  }
 };
+// Spell a romanized name the way an English voice must read it to say each sound as written:
+// Jang Bi → Jahng Bee, Gwan U → Gwahn Oo, Sō Sō → Soh Soh, Chō Hi → Choh Hee.
+{
+ const each=(text,say)=>text.replace(/[\p{L}\p{M}]+/gu,word=>say(word.normalize('NFC').toLowerCase()).replace(/^./,c=>c.toUpperCase()));
+ const korean={yeo:'yuh',yae:'yeh',wae:'weh',eo:'uh',eu:'uh',ae:'eh',oe:'weh',ya:'yah',yo:'yoh',yu:'yoo',ye:'yeh',wa:'wah',wo:'wuh',wi:'wee',we:'weh',ui:'ee',a:'ah',e:'eh',i:'ee',o:'oh',u:'oo'};
+ const japanese={a:'ah',i:'ee',u:'oo',e:'eh',o:'oh','ā':'ah','ī':'ee','ū':'oo','ē':'eh','ō':'oh'};
+ W.spokenName={
+  ko:text=>each(text,w=>w.replace(/yeo|yae|wae|eo|eu|ae|oe|ya|yo|yu|ye|wa|wo|wi|we|ui|[aeiou]/g,v=>korean[v])),
+  ja:text=>each(text.replace(/['’]/g,''),w=>w.replace(/[aiueoāīūēō]/g,v=>japanese[v]))
+ };
+}
 function adapter(chapter,edition,script=W.lang,speech=false){
  const seen=new Set(),index=keys.indexOf(script);
  const chinese=edition==='zh',adapt=edition==='adapt';
@@ -704,7 +715,7 @@ function adapter(chapter,edition,script=W.lang,speech=false){
        /^(?:\s+[A-ZÀ-Ž]|[-‘’])/.test(text.slice(m.index+m[0].length))&&
        !/\b(?:of|to|from|against|into|in)\s+$/i.test(text.slice(0,m.index));
      const [key,value]=surname?[null,m[0]]:identify(m[0],text,m.index);
-     if(speech)spoken+=text.slice(start,m.index)+value;
+     if(speech)spoken+=text.slice(start,m.index)+(speech==='mark'?'\u0001'+value+'\u0002':value);
      else el.append(text.slice(start,m.index),byName.has(key)?nameButton(key,value):value);
      start=m.index+m[0].length;
    }
@@ -923,6 +934,11 @@ W.readChapter=async function(ch,close){
  const audio=document.createElement('div');audio.className='audioBar';audio.hidden=true;
  main.before(audio);
  const synth=window.speechSynthesis,narration=new WeakMap();
+ const voiceFor=locale=>{
+   const voices=synth.getVoices().filter(v=>v.lang.replace('_','-').slice(0,2)===locale.slice(0,2));
+   return voices.find(v=>v.lang.replace('_','-')===locale&&v.localService)||voices.find(v=>v.lang.replace('_','-')===locale)||voices[0];
+ };
+
  let rows=[],row=0,parts=[],part=0,voiceJob=null,playing=false,rate=1,watchdog;
  const speakLabel=()=>tx('Listen','듣기');
  function cancelVoice(){
@@ -982,8 +998,7 @@ W.readChapter=async function(ch,close){
    try{
      const job=voiceJob=new SpeechSynthesisUtterance(phrase);
      job.rate=rate;job.lang=locale;
-     const voices=synth.getVoices().filter(v=>v.lang.slice(0,2)===locale.slice(0,2));
-     const chosen=voices.find(v=>v.lang===locale&&v.localService)||voices.find(v=>v.lang===locale)||voices[0];
+     const chosen=voiceFor(locale);
      if(chosen)job.voice=chosen;
      job.onstart=()=>{if(job===voiceJob)clearTimeout(watchdog);};
      job.onend=()=>{if(job!==voiceJob)return;clearTimeout(watchdog);voiceJob=null;part++;readNext();};
@@ -1080,11 +1095,14 @@ W.readChapter=async function(ch,close){
   // In English prose use the matching Latin reading only for audio.
   // Keep chapter-specific aliases and first mentions in step with the page.
   const latin={hangul:'ko',hanja:'zh',hanzi:'zh',kanji:'ja'}[W.lang]||W.lang;
-  const spoken=adapt?adapter(n,edition,latin,true):null;
+  // The narrator keeps one voice. Korean and Japanese names are respelled for it, sound by sound,
+  // so that it says them the Korean or Japanese way and not as English words.
+  const sayAs=W.spokenName[latin];
+  const spoken=adapt?adapter(n,edition,latin,sayAs?'mark':true):null;
   if(spoken)spoken(null,head);
   for(const raw of body){
     const row=line('p','');names(row,raw);
-    if(spoken)narration.set(row,spoken(null,raw));
+    if(spoken)narration.set(row,sayAs?spoken(null,raw).replace(/\u0001([^\u0002]*)\u0002/g,(m,name)=>sayAs(name)):spoken(null,raw));
   }
   line('aside',chinese?'三國演義 · 羅貫中 · 23950':(W.historyName('luo')+' · translated by C. H. Brewitt-Taylor · Kelly & Walsh, Shanghai, 1925 · '+(n<=60?'Vol. I · transcription 77416':'Vol. II · Wikisource, San Kuo')+' · '+tx('Reading text without editorial notes.','편집자 주석은 생략했습니다.')));
   const nav=document.createElement('div');nav.innerHTML='<button data-book="prev" '+(n===1?'disabled':'')+'>'+tx('Previous chapter','이전 장')+'</button><button data-book="next" '+(n===120?'disabled':'')+'>'+tx('Next chapter','다음 장')+'</button>';page.append(nav);
