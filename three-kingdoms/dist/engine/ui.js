@@ -1433,7 +1433,7 @@
       page=group(lang('Language & names','언어와 이름'),W.nav.language()+W.nav.names(true))+
         group(lang('Screen & sound','화면과 소리'),W.screenButton(true)+soundBtn());
     }
-    modal('<h2>'+title+'</h2>'+gameBtn('close',W.nav.back())+'<section class="menuSheet '+tab+'"><div class="menuContents">'+page+'</div></section>');
+    modal('<h2>'+title+'</h2>'+(main?'<span class="menuScreen">'+W.screenButton()+'</span>':'')+gameBtn('close',W.nav.back())+'<section class="menuSheet '+tab+'"><div class="menuContents">'+page+'</div></section>');
     menuArt();
   }
   function campaignProgress(){
