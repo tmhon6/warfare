@@ -27,7 +27,16 @@
     oathTurns: 8,          // how long nobody trusts a kingdom that broke its word
     homeGround: 1.3,        // every defender's edge for fighting on its own ground
     stageShare: 3,         // the computer masses one new unit in this many for its next attack
-    neutralGrowEvery: 3
+    neutralGrowEvery: 3,
+    // A war of deception (campaigns only). Troop numbers are in thousands.
+    banners: 3,            // how many of your cities can fly false banners at once
+    bannerMany: 15, bannerTimes: 2.5, bannerFew: 0.35,   // what "many" and "few" banners make a city look like
+    ambush: 1.35,          // the edge of a garrison attacked by an army that expected fewer
+    spyCost: 2,            // gold for a scout who counts a rival garrison exactly
+    captain: 15, perOfficer: 5, perStar: 4,   // men an attack can be led by: a nameless captain, then each officer and star of attack
+    relief: 0.1,           // share of each neighbouring friendly garrison that comes to help a city under attack
+    raids: 1, raidShare: 0.4,   // extra attacks a season a rival makes on your cities that look weaker than this share of his army
+    plunder: 0.2           // share of the loser's gold carried off with a city
   };
   const TERRAIN = {
     plain: { name: { en: 'Plains', ko: '평야' }, def: 1 },
@@ -71,7 +80,11 @@
     died: '$1 has died.', succeeds: '$1 now rules $2.', arrives: '$1 has joined $2.', defect: '$1 went over to $2.', bribeFail: '$1 refused the gold of $2.',
     tribute: '$1 submitted to $2.', ransom: '$2 paid a ransom and $1 is free.', allied: '$1 and $2 have sworn an alliance.', truce: '$1 and $2 agreed a truce.',
     broke: '$1 broke its word to $2.', pactOver: 'The pact between $1 and $2 has run out.',
-    grows: '$1 has grown as a commander.', goalDone: 'Goal met: $1', goalLost: 'Goal missed: $1', card: '$1 used a stratagem: $2.'
+    grows: '$1 has grown as a commander.', saw: '$1 saw through the false banners at $2.', sawF: 'Scouts of $1 saw through the false banners at $2.',
+    feared: '$1 saw the banners at $2, feared a trap and held back.', fearedF: 'The army of $1 saw the banners at $2, feared a trap and held back.',
+    lured: '$1 marched on $2 expecting a weak garrison. It was a trap.', luredF: 'The army of $1 marched on $2 expecting a weak garrison. It was a trap.',
+    plundered: '$1 carried off $3 gold from $2.',
+    goalDone: 'Goal met: $1', goalLost: 'Goal missed: $1', card: '$1 used a stratagem: $2.'
   });
   Object.assign(STR.ko, {
     fieldSpoils: '$1 야전 승리로 금 4 획득.',
@@ -83,7 +96,11 @@
     died: '$1{이/가} 세상을 떠났습니다.', succeeds: '$1{이/가} $2의 새 군주가 되었습니다.', arrives: '$1{이/가} $2에 합류했습니다.', defect: '$1{이/가} $2 편으로 넘어갔습니다.', bribeFail: '$1{이/가} $2의 금을 물리쳤습니다.',
     tribute: '$1{이/가} $2에 복속했습니다.', ransom: '$2{이/가} 몸값을 내고 $1{을/를} 되찾았습니다.', allied: '$1{과/와} $2{이/가} 동맹을 맺었습니다.', truce: '$1{과/와} $2{이/가} 휴전했습니다.',
     broke: '$1{이/가} $2{과/와}의 약속을 깼습니다.', pactOver: '$1{과/와} $2의 약속 기한이 끝났습니다.',
-    grows: '$1{이/가} 장수로서 한층 성장했습니다.', goalDone: '목표 달성: $1', goalLost: '목표 실패: $1', card: '$1{이/가} 책략을 썼습니다: $2.'
+    grows: '$1{이/가} 장수로서 한층 성장했습니다.', saw: '$1{이/가} $2의 거짓 깃발을 간파했습니다.', sawF: '$1의 정찰병이 $2의 거짓 깃발을 간파했습니다.',
+    feared: '$1{이/가} $2의 깃발을 보고 함정을 의심해 물러났습니다.', fearedF: '$1의 군대가 $2의 깃발을 보고 함정을 의심해 물러났습니다.',
+    lured: '$1{이/가} $2의 수비가 약하다고 믿고 쳐들어왔습니다. 함정이었습니다.', luredF: '$1의 군대가 $2의 수비가 약하다고 믿고 쳐들어왔습니다. 함정이었습니다.',
+    plundered: '$1{이/가} $2에서 금 $3{을/를} 약탈했습니다.',
+    goalDone: '목표 달성: $1', goalLost: '목표 실패: $1', card: '$1{이/가} 책략을 썼습니다: $2.'
   });
   W.t = function (key) { const a = arguments; return W.josa(((STR[W.ui] || STR.en)[key] || STR.en[key] || key).replace(/\$(\d)/g, (m, i) => a[+i])); };
 
@@ -197,6 +214,112 @@
     const cap = s.fac[g.fac] && s.fac[g.fac].capital, own = this.owned(g.fac);
     if (cap && s.prov[cap].owner === g.fac) g.at = cap; else if (own.length) g.at = own[0]; else g.alive = this.F[g.fac].neutral ? false : g.alive;
   };
+  /* ---- a war of deception ----
+     Rival garrisons are only estimated, and your own cities can fly false banners. A rival acts on what he believes.
+     Lessons, story battles and sandboxes never call beguile(), so they keep open numbers and the plain rules. */
+  const lot = (seed, ...k) => {                       // the same question always gets the same answer
+    let h = (seed ^ 0x9e3779b9) | 0; for (const c of k.join('|')) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+    h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; return (h >>> 0) / 4294967296;
+  };
+  G.beguile = function () {
+    const s = this.s; s.guile = s.guile || { seed: Math.floor(this.rnd() * 1e9), flags: {}, wary: {}, spied: {}, raids: {} }; return this;
+  };
+  G.guile = function () { return !!this.s.guile && !this.scripted && !this.lesson; };
+  // How a general reads a report. The cunning doubt everything, the bold charge at weakness, the cautious fear strength.
+  G.wits = function (g) {
+    if (!g) return 'plain';
+    const d = (this.scn.generals || [])[this.s.gens.indexOf(g)], has = k => (g.skills || []).indexOf(k) >= 0;
+    return d && d.wits || (has('insight') || has('ambush') || has('fire') ? 'sly' : g.atk >= 5 || has('duel') || has('charge') ? 'bold' : g.def >= 4 || has('wall') ? 'wary' : 'plain');
+  };
+  G.reader = function (id) { return this.gensAt(id, this.s.prov[id].owner).sort((a, b) => b.atk - a.atk || b.def - a.def)[0] || null; };
+  G.flag = function (id) { const f = this.guile() && this.s.guile.flags[id]; return f && this.owns(this.s.player, id) ? f : null; };
+  G.flagsUp = function () { return this.guile() ? Object.keys(this.s.guile.flags).filter(id => this.flag(id)) : []; };
+  G.shown = function (id, kind) {                     // the garrison a city appears to have
+    const n = this.s.prov[id].troops, k = kind || this.flag(id)?.kind, r = this.rules;
+    return k === 'many' ? Math.max(r.bannerMany, Math.round(n * r.bannerTimes)) : k === 'few' ? Math.max(1, Math.round(n * r.bannerFew)) : n;
+  };
+  G.setFlag = function (id, kind) {
+    if (!this.guile() || !this.owns(this.s.player, id)) return false;
+    const flags = this.s.guile.flags;
+    if (!kind) { delete flags[id]; return true; }
+    if (!['many', 'few'].includes(kind) || !this.flag(id) && this.flagsUp().length >= this.rules.banners) return false;
+    if (flags[id]?.kind !== kind) flags[id] = { kind, seen: flags[id]?.seen || {} };
+    return true;
+  };
+  G.seenBy = function (id, f) { return (this.flag(id)?.seen?.[f] || -1) >= this.s.turn; };
+  G.believed = function (f, id) {                     // what kingdom f takes a garrison for
+    return f !== this.s.player && this.flag(id) && !this.seenBy(id, f) ? this.shown(id) : this.s.prov[id].troops;
+  };
+  G.watchers = function (id) {                        // the strongest army of each rival kingdom on the roads into one of your cities
+    const best = {}; this.adj[id].forEach(x => { const o = this.s.prov[x].owner;
+      if (o !== this.s.player && this.isKingdom(o) && !this.pact(o, this.s.player) && (!best[o] || this.s.prov[x].troops > this.s.prov[best[o]].troops)) best[o] = x; });
+    return best;
+  };
+  // The chance, each season, that the army at `from` sees through a banner. Rivals grow warier every time they catch you or walk into a trap.
+  G.seeOdds = function (from, to, kind) {
+    const w = this.wits(this.reader(from)), f = this.s.prov[from].owner;
+    const base = (kind === 'few' ? { sly: .3, bold: .04, wary: .3, plain: .14 } : { sly: .3, bold: .24, wary: .05, plain: .14 })[w];
+    const mine = this.gensAt(to, this.s.player).some(g => this.wits(g) === 'sly') ? .5 : 1;
+    return Math.min(.85, (base + .12 * (this.s.guile.wary[f] || 0)) * mine);
+  };
+  G.lookOver = function (f) {                         // a rival's scouts study the banners at the start of his season
+    if (!this.guile()) return;
+    const q = this.s.guile; if (q.wary[f] && this.s.turn % 4 === 0) q.wary[f]--;
+    this.flagsUp().forEach(id => {
+      const from = this.watchers(id)[f]; if (!from || this.seenBy(id, f)) return;
+      if (this.rnd() < this.seeOdds(from, id, this.flag(id).kind)) {
+        this.flag(id).seen[f] = this.s.turn + 3; q.wary[f] = Math.min(4, (q.wary[f] || 0) + 1);
+        const g = this.reader(from); this.say(f, g ? ['saw', 'g:' + this.s.gens.indexOf(g), 'p:' + id] : ['sawF', 'f:' + f, 'p:' + id], 'guile');
+      }
+    });
+  };
+  // What you know of a garrison: exact for your own, your allies, the local lords and wherever a scout has counted, a range elsewhere.
+  // The truth lies inside the range, unless a cunning commander holds the city: his report may be false.
+  G.report = function (id) {
+    const p = this.s.prov[id], o = p.owner, n = p.troops, q = this.s.guile, sure = { lo: n, hi: n, mid: n, exact: true, doubt: null };
+    if (!this.guile() || o === this.s.player || !this.isKingdom(o) || this.pact(o, this.s.player)?.ally || (q.spied[id] ?? -1) >= this.s.turn) return sure;
+    const sly = this.gensAt(id, o).find(g => this.wits(g) === 'sly') || null, year = Math.floor(this.s.turn / 4);
+    let seem = n;
+    if (sly && lot(q.seed, 'lie', id, year) < .4) {
+      const press = Math.max(0, ...this.adj[id].map(x => this.s.prov[x].owner === o ? 0 : this.s.prov[x].troops));
+      seem = n < press * .7 ? Math.max(n * 2.2, 8) : n * .45;
+    }
+    const u = .12 + .76 * lot(q.seed, 'fog', id, year), lo = Math.max(1, Math.floor(seem / Math.pow(1.9, u))), hi = Math.max(lo + 1, Math.ceil(seem * Math.pow(1.9, 1 - u)));
+    return { lo, hi, mid: Math.sqrt(lo * hi), exact: false, doubt: sly };
+  };
+  G.knownTroops = function (f) { return f === this.s.player || !this.guile() ? this.troops(f) : this.owned(f).reduce((a, id) => a + this.known(id), 0); };
+  // Who could come for one of your cities, going by what each neighbour believes about it.
+  G.risks = function (id) {
+    if (!this.guile() || !this.owns(this.s.player, id)) return [];
+    return Object.entries(this.watchers(id)).map(([f, from]) => {
+      const n = strength(Math.min(this.known(from) - 1, this.command(from))), r = n >= 1 ? this.forecast(from, id, n, 'rival') : 0, kind = this.flag(id)?.kind;
+      return { f, from, n, r, could: r >= this.rules.aiCaution, who: this.reader(from), wits: this.wits(this.reader(from)), seen: this.seenBy(id, f), odds: kind ? this.seeOdds(from, id, kind) : 0 };
+    });
+  };
+  // The number on the map: 9, or 9? when it is only an estimate, or 3→15 for a city of yours under false banners.
+  G.badge = function (id) {
+    if (!this.guile()) return W.mapArmy(this.s.prov[id].troops);
+    if (this.flag(id)) { const real = W.mapArmy(this.s.prov[id].troops), seem = W.mapArmy(this.shown(id)); return real === seem ? real : real + '→' + seem; }
+    const q = this.report(id); return W.mapArmy(q.mid) + (q.exact ? '' : '?');
+  };
+  G.known = function (id) { return this.report(id).mid; };
+  G.canSpy = function (id) { return this.guile() && !this.report(id).exact && this.s.fac[this.s.player].gold >= this.rules.spyCost; };
+  G.spy = function (id) {
+    if (!this.canSpy(id)) return false;
+    this.s.fac[this.s.player].gold -= this.rules.spyCost; this.s.guile.spied[id] = this.s.turn + 1; return true;
+  };
+  // An attack is only as large as its officers can lead. Marches between friendly cities have no limit.
+  G.command = function (id) {
+    if (!this.guile()) return Infinity;
+    const r = this.rules; return this.gensAt(id, this.s.prov[id].owner).reduce((a, g) => a + r.perOfficer + r.perStar * g.atk, r.captain);
+  };
+  G.rides = function (from, n) { return n * 2 >= this.s.prov[from].troops || this.guile() && n >= this.command(from); };
+  // Neighbouring garrisons of the same side send help to a city under attack.
+  G.relief = function (to, from, view) {
+    const o = this.s.prov[to].owner;
+    if (!this.guile() || !this.isKingdom(o)) return 0;
+    return this.rules.relief * this.adj[to].reduce((a, x) => a + (x !== from && this.s.prov[x].owner === o ? Math.max(0, (view ? view(x) : this.s.prov[x].troops) - 1) : 0), 0);
+  };
   G.bonus = function (id, f) {
     let a = 0, d = 0;
     this.gensAt(id, f).forEach(g => { a = Math.max(a, g.atk); d = Math.max(d, g.def); });
@@ -231,10 +354,10 @@
     const ok=copy.guardCity(city,order);
     const held=copy.s.prov[city],foes=copy.adj[city].filter(x=>{
       const p=copy.s.prov[x];
-      return p.owner!==held.owner&&copy.isKingdom(p.owner)&&!copy.pact(held.owner,p.owner)&&p.troops>1;
+      return p.owner!==held.owner&&copy.isKingdom(p.owner)&&!copy.pact(held.owner,p.owner)&&copy.known(x)>1;
     });
     const threats=foes.map(from=>{
-      const n=copy.s.prov[from].troops-1;
+      const n=strength(Math.min(copy.known(from)-1,copy.command(from)));
       return {from,n,r:copy.forecast(from,city,n)};
     }).sort((a,b)=>b.r-a.r);
     return {ok,held,threat:threats[0],def:copy.defMult(city)*copy.rules.homeGround,
@@ -248,7 +371,7 @@
     return this.fed(id)?1.5*m:m;
   };
   /* a message is kept as a key and ids, ['took', 'f:wei', 'p:hanzhong', 'f:shu'], so it follows the chosen language and spelling */
-  G.tok = function (t) { const k = t[0], id = t.slice(2); if (k === 'q') { const d = this.goalDef(id); return d ? this.fill(d.text) : id; } return W.nm(k === 'f' ? this.F[id] : k === 'p' ? this.P[id] : this.s.gens[+id]); };
+  G.tok = function (t) { const k = t[0], id = t.slice(2); if (k === 'n') return id; if (k === 'q') { const d = this.goalDef(id); return d ? this.fill(d.text) : id; } return W.nm(k === 'f' ? this.F[id] : k === 'p' ? this.P[id] : this.s.gens[+id]); };
   /* scenario text with names filled in: {f:wei} a kingdom, {r:wei} its ruler, {p:ye} a province, {g:guanyu} a general */
   G.fill = function (text, rulers) {                 // rulers: who ruled when the text was written, for old news
     return W.josa(W.tx(text).replace(/\{([frpg]):(\w+)\}/g, (m, k, id) => k === 'f' ? W.nm(this.F[id]) : k === 'r' ? (rulers && rulers[id] != null ? W.nm(this.s.gens[rulers[id]]) : this.rulerName(id)) : k === 'p' ? W.nm(this.P[id]) : W.nm(this.s.gens[this.GI[id]])));
@@ -319,7 +442,11 @@
   };
 
   /* ---- marching and battle ---- */
-  G.maxSend = function (id) { const p = this.s.prov[id]; const free=strength(Math.min(p.ready,p.troops-1));return free>=1?free:0; };
+  G.maxSend = function (id, to) {                    // name the target of an attack and the officers' limit counts too
+    const p = this.s.prov[id]; let free=strength(Math.min(p.ready,p.troops-1));
+    if (to && this.s.prov[to].owner !== p.owner) free = Math.min(free, this.command(id));
+    return free>=1?free:0;
+  };
   // Reinforcements travel by friendly roads. Keep officers in their posts and
   // draw from interior cities first, then the nearest exposed garrisons.
   G.gatherPlan = function (to, requested = Infinity, exclude = null) {
@@ -379,19 +506,32 @@
     return true;
   };
   /* the odds of an attack, before luck: above 1 the attackers should win */
-  G.forecast = function (from, to, n) {
-    const A = this.s.prov[from], D = this.s.prov[to], k = this.rules.starBonus;
+  // The strength of an attack against its defence. By default the player's attacks are judged by what the player knows.
+  // sight 'true' uses the real garrison, 'rival' uses what the attacking kingdom believes.
+  G.forecast = function (from, to, n, sight) {
+    const A = this.s.prov[from], D = this.s.prov[to], k = this.rules.starBonus, me = this.s.player;
     const bonus = this.planBonus(from, to);
-    const attack = n * 2 >= A.troops ? this.bonus(from, A.owner).atk : 0;
-    return ((this.fleetActive(from,to)?1.5:1) * bonus.a * n * (1 + k * attack)) / (bonus.d * Math.max(1, D.troops) * this.defMult(to) * this.rules.homeGround * (1 + k * this.bonus(to, D.owner).def));
+    const attack = this.rides(from, n) ? this.bonus(from, A.owner).atk : 0;
+    const view = sight === 'rival' ? x => this.believed(A.owner, x) : sight !== 'true' && A.owner === me ? x => this.known(x) : null;
+    const men = (view ? view(to) : D.troops) + this.relief(to, from, view);
+    const trap = sight === 'rival' ? 1 : this.trap(A.owner, to);
+    return ((this.fleetActive(from,to)?1.5:1) * bonus.a * n * (1 + k * attack)) / (bonus.d * trap * Math.max(1, men) * this.defMult(to) * this.rules.homeGround * (1 + k * this.bonus(to, D.owner).def));
+  };
+  G.trap = function (f, to) { return f !== this.s.player && this.flag(to)?.kind === 'few' && !this.seenBy(to, f) ? this.rules.ambush : 1; };
+  // The player's odds when the garrison is only estimated: the worst and the best the report allows.
+  G.outlook = function (from, to, n) {
+    const r = this.forecast(from, to, n), q = this.report(to);
+    if (q.exact || this.s.prov[from].owner !== this.s.player) return { low: r, high: r, mid: r, sure: true, doubt: null };
+    const help = this.relief(to, from, x => this.known(x)), base = Math.max(1, q.mid + help);
+    return { low: r * base / Math.max(1, q.hi + help), high: r * base / Math.max(1, q.lo + help), mid: r, sure: false, doubt: q.doubt };
   };
   /* March n troops along a road. Into a friend's province it is a move. Into an enemy's it is a battle:
      settled at once by numbers and luck, or, with opts.fight, handed back as a battle to be fought round by round. */
   G.march = function (from, to, n, opts) {
     const s = this.s, A = s.prov[from], D = s.prov[to], f = A.owner;
-    n = strength(Math.min(n, this.maxSend(from)));
+    n = strength(Math.min(n, this.maxSend(from, to)));
     if (!Number.isFinite(n) || n < 1 || this.adj[from].indexOf(to) < 0) return null;
-    if(D.owner!==f&&this.secured(f))return null;
+    if(D.owner!==f&&this.secured(f)&&!opts?.raid)return null;
     if (D.owner !== f && this.pact(f, D.owner)) return { kind: 'pact', from: from, to: to, with: D.owner };   // a truce or alliance bars the road
     if (D.owner === f) {
       const lead = n * 2 >= A.troops ? this.gensAt(from, f) : [];   // generals ride with the main body
@@ -414,7 +554,7 @@
     const s=this.s;
     if (!b.campaignField || b.settled || (!b.over && !skip) || s.turn!==b.season ||
         b.att!==s.player || this.secured(b.att) || s.prov[b.from].owner!==b.att || s.prov[b.to].owner!==b.def ||
-        this.maxSend(b.from)<b.n || this.pact(b.att,b.def)) return null;
+        this.maxSend(b.from,b.to)<b.n || this.pact(b.att,b.def)) return null;
     b.settled=true;
     const won = !skip && !b.withdrew && b.over==='win';
     // Leaving for the map rolls the map odds. A battle fought to the end decides the city by itself:
@@ -438,10 +578,10 @@
   };
   G.assault = function (from,to,n,boost) {
     const D=this.s.prov[to];
-    const luck=()=>low+range*this.rnd(),base=this.forecast(from,to,n),roll=luck()/luck();
+    const luck=()=>low+range*this.rnd(),base=this.forecast(from,to,n,'true'),roll=luck()/luck();
     const r=base*(boost?fieldBoost:1)*roll;
     // Record the actual inputs before settlement changes ownership, officers and fleet eligibility.
-    const review={base,roll,field:!!boost,available:this.maxSend(from),home:this.s.prov[from].troops,
+    const review={base,roll,field:!!boost,available:this.maxSend(from,to),report:this.s.prov[from].owner===this.s.player?this.report(to):null,home:this.s.prov[from].troops,
       officer:1+this.rules.starBonus*this.bonus(from,this.s.prov[from].owner).atk,
       ground:this.defMult(to)*this.rules.homeGround,naval:this.fleetActive(from,to),plan:this.planBonus(from,to).a};
     const settle=(a,d)=>Object.assign(this.settle(from,to,n,win,a,d),{review});
@@ -461,7 +601,8 @@
   /* the battle is over: aLeft attackers and dLeft defenders are still standing */
   G.settle = function (from, to, n, win, aLeft, dLeft) {
     const s = this.s, A = s.prov[from], D = s.prov[to], f = A.owner, df = D.owner;
-    const lead = n * 2 >= A.troops ? this.gensAt(from, f) : [], guard = this.gensAt(to, df);
+    const lead = this.rides(from, n) ? this.gensAt(from, f) : [], guard = this.gensAt(to, df);
+    const overrun = this.guile() && D.troops <= n * this.rules.raidShare, duped = this.trap(f, to) > 1, warlord = this.reader(from);
     const ev = { from: from, to: to, n: n, att: f, def: df, was: D.troops };
     A.troops=strength(A.troops-n); A.ready=Math.max(0,strength(A.ready-n));
     if (win) {
@@ -469,7 +610,7 @@
       const back = this.adj[to].filter(x => s.prov[x].owner === df).sort((a, b) => s.prov[b].troops - s.prov[a].troops)[0];
       if (back && left > 0) s.prov[back].troops=strength(s.prov[back].troops+left); else left = 0;
       guard.forEach(g => {                             // defending generals fall back; with nowhere to go they are taken prisoner (a ruler always slips away)
-        if (back) g.at = back; else if (s.fac[df].ruler === s.gens.indexOf(g)) { g.at = to; }
+        if (back && !(overrun && s.fac[df].ruler !== s.gens.indexOf(g) && !this.F[df].neutral && this.rnd() < .5)) g.at = back; else if (s.fac[df].ruler === s.gens.indexOf(g)) { g.at = to; }
         else if (this.F[df].neutral) { if (g.loyal <= 2) { g.fac = f; this.say(f, ['defect', 'g:' + s.gens.indexOf(g), 'f:' + f], 'general'); } else g.alive = false; }   // a beaten local lord serves the victor or retires
         else { g.held = f; this.say(f, ['captured', 'g:' + s.gens.indexOf(g), 'p:' + to], 'general'); }
       });
@@ -478,12 +619,19 @@
       D.owner = f; D.troops = aLeft; D.ready = 0; delete s.fx.fort[to];
       lead.forEach(g => { g.at = to; });
       ev.kind = 'win'; ev.aLoss=strength(n-aLeft); ev.dLoss=strength(ev.was-left);
+      if (s.guile) delete s.guile.flags[to];
+      if (this.guile() && this.isKingdom(df) && !wasCapital) {   // a capital loses half its treasury in afterCapture
+        const loot = Math.floor(s.fac[df].gold * this.rules.plunder);
+        if (loot > 0) { s.fac[df].gold -= loot; s.fac[f].gold += loot; ev.loot = loot; if (df === s.player || f === s.player) this.say(f, ['plundered', 'f:' + f, 'p:' + to, 'n:' + loot], 'capture'); }
+      }
       this.say(f, ['took', 'f:' + f, 'p:' + to, 'f:' + df], 'capture');
       this.glory(lead);
       this.afterCapture(f, df, to, wasCapital);
     } else {
       aLeft=Math.max(0,Math.min(n,strength(aLeft))); dLeft=Math.min(D.troops,Math.max(1,strength(dLeft)));
       A.troops=strength(A.troops+aLeft); ev.kind='lose'; ev.aLoss=strength(n-aLeft); ev.dLoss=strength(ev.was-dLeft); D.troops = dLeft; D.ready = Math.min(D.ready, D.troops);
+      if (duped) { const q = s.guile; q.wary[f] = Math.min(4, (q.wary[f] || 0) + 1); q.flags[to].seen[f] = s.turn + 3;
+        this.say(f, warlord ? ['lured', 'g:' + s.gens.indexOf(warlord), 'p:' + to] : ['luredF', 'f:' + f, 'p:' + to], 'guile'); }
       this.say(f, ['held', 'f:' + df, 'p:' + to, 'f:' + f], 'battle');
       this.glory(guard);
     }
@@ -505,12 +653,13 @@
   G.has = function (list, skill) { return list.some(i => { const g = this.s.gens[i]; return g.alive && (g.skills || []).indexOf(skill) >= 0; }); };
   G.fight = function (from, to, n) {
     const s = this.s, A = s.prov[from], D = s.prov[to], f = A.owner, df = D.owner, ix = g => s.gens.indexOf(g);
-    const gA = (n * 2 >= A.troops ? this.gensAt(from, f) : []).map(ix), gD = this.gensAt(to, df).map(ix);
+    const gA = (this.rides(from, n) ? this.gensAt(from, f) : []).map(ix), gD = this.gensAt(to, df).map(ix);
     const b = { from: from, to: to, n: n, att: f, def: df, A: n, D: D.troops, A0: n, D0: D.troops, round: 0, gA: gA, gD: gD, modA: 1, modD: 1, log: [], over: null, peek: null, duel: {
       A:this.champion(gA),D:this.champion(gD),score:{A:0,D:0},passes:[],won:null,intent:this.duelIntent()
     } };
     const bonus = this.planBonus(from, to);
-    b.modA = bonus.a; b.modD = bonus.d;
+    b.modA = bonus.a; b.modD = bonus.d * this.trap(f, to) * (1 + this.relief(to, from) / Math.max(1, D.troops));
+    if (this.guile()) { b.help = strength(this.relief(to, from)); if (f === s.player) b.report = this.report(to); b.duped = this.trap(f, to) > 1; }
     b.drums = false;b.arrows={A:2,D:2};
     b.fireA = this.has(gA, 'fire') || (f === s.player && s.fx.fire === s.turn); b.fireD = this.has(gD, 'fire') || (df === s.player && s.fx.fire === s.turn);
     b.aiNext = this.aiTactic(b, f === s.player ? 'D' : 'A'); this.setPeek(b);
@@ -841,12 +990,13 @@
   /* ---- the computer's kingdoms ---- */
   G.threat = function (id, f, skip) {
     let m = 0;
-    this.adj[id].forEach(x => { const o = this.s.prov[x]; if (o.owner !== f && x !== skip && this.isKingdom(o.owner) && !this.pact(f, o.owner)) m = Math.max(m, o.troops); });
+    this.adj[id].forEach(x => { const o = this.s.prov[x]; if (o.owner !== f && x !== skip && this.isKingdom(o.owner) && !this.pact(f, o.owner)) m = Math.max(m, f === this.s.player ? this.known(x) : this.believed(f, x)); });
     return m;
   };
   /* A computer kingdom's season: aiPlan does its dealings and recruiting and lists its provinces; aiAct moves one of them. */
   G.ai = function (f, shown) { const R = { shown: shown }; for (const id of this.aiPlan(f)) { if (this.s.over) return; this.aiAct(f, id, R); } };
   G.aiPlan = function (f) {
+    this.lookOver(f);
     const s = this.s, me = this.owned(f);
     const border = me.filter(id => this.adj[id].some(x => s.prov[x].owner !== f));
     // 0. diplomacy and gold: ally against a giant, buy back prisoners, now and then buy a general or a local lord
@@ -869,7 +1019,7 @@
     let room = this.recruitMax(f), stage = null, sv = 0;
     border.forEach(id => this.adj[id].forEach(t => {
       const o = s.prov[t].owner; if (o === f || this.pact(f, o) || this.F[o].neutral) return;
-      const v = this.forecast(id, t, Math.max(1, s.prov[id].troops - 1)) + this.P[t].income * 0.05 + this.rnd() * 0.1;
+      const v = this.forecast(id, t, Math.max(1, Math.min(s.prov[id].troops - 1, this.command(id))), 'rival') + this.P[t].income * 0.05 + this.rnd() * 0.1;
       if (v > sv) { sv = v; stage = id; }
     }));
     for (let i = 0; room-- > 0; i++) {
@@ -883,31 +1033,43 @@
     return me.slice().sort((a, b) => s.prov[b].ready - s.prov[a].ready);
   };
   G.aiAct = function (f, id, R) {
-    const s = this.s, lead = this.lead, shown = R.shown;
-    {
-      const p = s.prov[id]; if (p.owner !== f||this.secured(f)) return null;
-      const targets = this.adj[id].filter(x => s.prov[x].owner !== f);
-      if (!this.adj[id].some(x => s.prov[x].owner !== f && !this.pact(f, s.prov[x].owner)) && targets.length) return null;   // only friends next door: stand guard
-      if (!targets.length) {           // a rear province: walk towards the nearest front
-        const step = this.towardFront(id, f), n = this.maxSend(id);
-        if (step && n > 0) this.march(id, step, n);
-        return null;
+    const s = this.s, lead = this.lead, shown = R.shown, me = s.player;
+    const p = s.prov[id], full = this.secured(f), tally = s.guile?.raids;
+    const raids = this.guile() && this.isKingdom(f) ? this.rules.raids - (tally[f]?.t === s.turn ? tally[f].n : 0) : 0;
+    if (p.owner !== f || full && raids <= 0) return null;
+    const targets = this.adj[id].filter(x => s.prov[x].owner !== f);
+    if (!this.adj[id].some(x => s.prov[x].owner !== f && !this.pact(f, s.prov[x].owner)) && targets.length) return null;   // only friends next door: stand guard
+    if (!targets.length) {             // a rear province: walk towards the nearest front
+      if (full) return null;
+      const step = this.towardFront(id, f), n = this.maxSend(id);
+      if (step && n > 0) this.march(id, step, n);
+      return null;
+    }
+    let best = null, bv = -1e9, bn = 0, raid = false, feared = null;
+    targets.forEach(t => {
+      const o = s.prov[t].owner, keep = Math.max(1, Math.ceil(this.threat(id, f, t) * 0.4));
+      const n = strength(Math.min(this.maxSend(id, t), p.troops - keep));
+      if (n < 1 || this.pact(f, o)) return;
+      if (o === me && s.fx.empty[t] === s.turn) return;
+      // Beyond his one conquest a season, a rival still raids any city of yours that looks nearly empty.
+      const weak = o === me && this.believed(f, t) <= n * this.rules.raidShare;
+      if (full && !weak) return;
+      const need = this.F[o].neutral ? this.rules.lordCaution : this.rules.aiCaution, r = this.forecast(id, t, n, 'rival');
+      if (r < need) {                  // he would have come, had he known
+        if (o === me && this.flag(t)?.kind === 'many' && !this.seenBy(t, f) && this.forecast(id, t, n, 'true') >= need) feared = t;
+        return;
       }
-      let best = null, bv = -1e9, bn = 0;
-      targets.forEach(t => {
-        const keep = Math.max(1, Math.ceil(this.threat(id, f, t) * 0.4));
-        const n = strength(Math.min(this.maxSend(id), p.troops - keep));
-        if (n < 1) return;
-        const r = this.forecast(id, t, n), o = s.prov[t].owner;
-        if (this.pact(f, o) || (o === s.player && s.fx.empty[t] === s.turn)) return;
-        if (r < (this.F[o].neutral ? this.rules.lordCaution : this.rules.aiCaution)) return;
-        const v = this.P[t].income * 2 + (s.fac[o].capital === t ? 6 : 0) + (o === lead && o !== f ? 2 : 0) + Math.min(r, 3) + this.rnd();
-        if (v > bv) { bv = v; best = t; bn = n; }
-      });
-      if (best) {                                   // an attack on the player is a battle the player fights
-        const ev = this.march(id, best, bn, R.fight && s.prov[best].owner === s.player ? { fight: true } : null);
-        if (ev && ev.kind === 'battle') return ev; if (ev && shown) shown.push(ev);
-      }
+      const v = this.P[t].income * 2 + (s.fac[o].capital === t ? 6 : 0) + (o === lead && o !== f ? 2 : 0) + Math.min(r, 3) + this.rnd();
+      if (v > bv) { bv = v; best = t; bn = n; raid = full && weak; }
+    });
+    if (feared && this.flag(feared).feared !== s.turn) {
+      this.flag(feared).feared = s.turn; const g = this.reader(id);
+      this.say(f, g ? ['feared', 'g:' + s.gens.indexOf(g), 'p:' + feared] : ['fearedF', 'f:' + f, 'p:' + feared], 'guile');
+    }
+    if (best) {                        // an attack on the player is a battle the player fights
+      if (raid) tally[f] = { t: s.turn, n: (tally[f]?.t === s.turn ? tally[f].n : 0) + 1 };
+      const ev = this.march(id, best, bn, { raid, fight: !!R.fight && s.prov[best].owner === me });
+      if (ev && ev.kind === 'battle') return ev; if (ev && shown) shown.push(ev);
     }
     return null;
   };

@@ -11,7 +11,7 @@ W.campaignFocus=(game,selected)=>{
  if(me==='lord'&&!s.turn&&!game.secured()&&!goals.length){
   const base=s.fac[me].capital;
   const target=base&&game.adj[base].filter(id=>!ours(id)&&!game.pact(me,s.prov[id].owner))
-    .sort((a,b)=>game.forecast(base,b,game.maxSend(base))-game.forecast(base,a,game.maxSend(base)))[0];
+    .sort((a,b)=>game.forecast(base,b,game.maxSend(base,b))-game.forecast(base,a,game.maxSend(base,a)))[0];
   if(target)goals.push(target);
  }
  const goalCity=goals.find(id=>!ours(id))||goals.slice().sort((a,b)=>s.prov[a].troops-s.prov[b].troops)[0];
@@ -25,7 +25,7 @@ W.campaignFocus=(game,selected)=>{
  let advice='',action='';
  if(home&&!s.over&&goalCity){
   const rival=game.adj[home].filter(id=>!ours(id)&&!game.pact(me,s.prov[id].owner))
-    .sort((a,b)=>s.prov[b].troops-s.prov[a].troops)[0];
+    .sort((a,b)=>game.known(b)-game.known(a))[0];
   if(goals.includes(home)&&ours(home)){
    action='guard';
    const threat=rival?L(city(rival)+' is nearby. ',city(rival)+' 방면을 경계하세요. '):'';
@@ -38,7 +38,7 @@ W.campaignFocus=(game,selected)=>{
    advice=L('A pact protects '+city(goalCity)+' until '+game.date(pact.until)+'. Gather troops at '+city(home)+' while you wait.',
     game.date(pact.until)+'까지 협약으로 '+city(goalCity)+' 공격이 제한됩니다. 그동안 이곳에 병력을 모으세요.');
   }else if(!ours(goalCity)&&game.adj[home].includes(goalCity)){
-   const n=game.maxSend(home);
+   const n=game.maxSend(home,goalCity);
    if(n&&W.captureChance(game.forecast(home,goalCity,n))>=.5){
     action='attack';
     advice=L('Tap '+city(goalCity)+' to check the odds. Leave enough troops to guard '+city(home)+'.',
@@ -99,7 +99,7 @@ W.paintOverview=(canvas,g,{home,goals,goalCity})=>{
  // Place callouts in the empty margins to keep neighbors and roads visible.
  function tag(id,isBase){
   const p=g.P[id],[x,y]=point(p),side=x<500?-1:1;
-  const label=W.mapName(p,false).primary+' '+W.mapArmy(prov[id].troops);
+  const label=W.mapName(p,false).primary+' '+(g.badge?g.badge(id):W.mapArmy(prov[id].troops));
   c.font='bold 43px sans-serif';c.textBaseline='middle';c.textAlign='center';
   const w=Math.min(339,c.measureText(label).width+36),h=62;
   const bx=side<0?9:991-w;

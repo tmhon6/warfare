@@ -53,7 +53,7 @@ W.defenseCouncil=(g,city,lesson,commit)=>{
    q('.watchBanner h3').textContent=place(city)+'   '+count(own.troops)+' → '+count(held.troops);
    q('.watchBanner p').textContent=tx('Defense ×','수비력 ×')+def.toFixed(2)+'   ·   '+tx('Gold left ','남는 금 ')+left;
    const risk=threat?W.captureChance(threat.r):0;
-   q('.watchRead b').textContent=threat?tx('Risk if ','적군 ')+count(threat.n)+tx(' march from ',' 출발 · ')+place(threat.from)+'   ·   '+W.campaign.chance(threat.r):tx('No open enemy road with spare troops.','지금 공격할 수 있는 적군이 없습니다.');
+   q('.watchRead b').textContent=threat?tx('Risk if about ','적군 약 ')+count(threat.n)+tx(' march from ',' 출발 · ')+place(threat.from)+'   ·   '+W.campaign.chance(threat.r):tx('No open enemy road with spare troops.','지금 공격할 수 있는 적군이 없습니다.');
    q('.watchRead i').style.width=risk*100+'%';
    q('.watchRead p').textContent=threat?tx('Map estimate for the strongest road now. Rivals may recruit or hold back.','현재 가장 위험한 길의 지도 예상치입니다. 적은 모집하거나 공격을 보류할 수 있습니다.'):tx('Keep grain for another city or protect this one.','다른 성에 군량을 남겨 둘 수 있습니다.');
  }
@@ -450,6 +450,12 @@ W.reviewOrders=(game,button)=>{
    W.contextArt(context,canvas=>W.turnMap(canvas,game,from,to));
  },{kind:'episodes'});
 };
+// What the scouts said against what stood there.
+W.reportCheck=(q,was)=>{
+ const n=x=>Math.round(x*1000).toLocaleString('en-US'),range=n(q.lo)+'–'+n(q.hi),wrong=was<q.lo-.5||was>q.hi+.5;
+ return wrong?tx('Your report said '+range+'. '+n(was)+' were there: the banners lied.','정찰 보고는 '+range+'명이었지만 실제로는 '+n(was)+'명이었습니다. 거짓 깃발이었습니다.'):
+  tx('Your report said '+range+'. '+n(was)+' were there.','정찰 보고는 '+range+'명, 실제 병력은 '+n(was)+'명이었습니다.');
+};
 W.reviewBattle=(game,ev)=>{
  if(!ev)return;
  // An old battle must show its own borders even if another army now owns the city.
@@ -492,6 +498,7 @@ W.reviewBattle=(game,ev)=>{
     '<h3>'+a+' <span class="routeArrow">→</span> '+b+'</h3><p>'+(won?tx('Captured. ','점령했습니다. '):tx('Repelled. ','공격이 막혔습니다. '))+after+'</p>'+
     '<div class="forcesLeft">'+amount(tx('Attackers','공격군'),ev.n,ev.aLoss,game.F[ev.att].color)+
     amount(tx('Defenders','수비군'),ev.was,ev.dLoss,game.F[ev.def].color)+'</div>'+
+    (ev.review?.report&&!ev.review.report.exact?'<p>'+W.reportCheck(ev.review.report,ev.was)+'</p>':'')+
     (r?'<p>'+tx('Defense at ','수비력 · ')+b+' ×'+r.ground.toFixed(2)+(boosts.length?' · '+boosts.join(' · '):'')+'</p>'+
       '<section class="tryOrder"><header><strong>'+tx('What if?','다른 선택')+'</strong>'+btn('reset',tx('Reset','초기화'))+'</header>'+
       '<label>'+tx('Send','출진')+' <output></output><input type="range" aria-label="'+tx('Troops to send','출진 병력')+'" min="1000" max="'+Math.round(r.available*1000)+'" step="1" value="'+Math.round(sent*1000)+'"></label>'+

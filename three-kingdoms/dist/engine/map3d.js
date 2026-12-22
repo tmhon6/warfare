@@ -531,7 +531,7 @@
       const {id,f,cap,chosen,near}=o, mine=f===me, {primary,note}=W.mapName(o.p,chosen&&density>.95);
       if(!chosen&&(!ambient||o.x<0||o.x>this.w||o.by<45||o.y>this.h))continue;
       const font=chosen?Math.max(14,Math.min(16,15*k)):13;
-      const digits=W.mapArmy(s.prov[id].troops);
+      const digits=game.badge?game.badge(id):W.mapArmy(s.prov[id].troops);
       c.font='700 '+font+'px '+body;
       const count=(this.ownOv||document.getElementById('lesson'))&&chosen?Math.ceil(c.measureText(digits).width)+14:0;
       const extra=note&&chosen;

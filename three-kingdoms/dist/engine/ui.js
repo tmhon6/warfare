@@ -425,6 +425,7 @@
     }
     game = new W.Game(scn, player, save, null, startId);scn=game.scn; sel = target = null; busy = false; lastGold = null; newsFrom = game.s.log.at(-1);
     if(campaign&&!save)game.muster();
+    if(campaign)game.beguile();
     if (m3 && m3.scn !== scn) { m3.dispose(); m3 = null; }
     if (want3d && !(m3 && m3.scn === scn)) { const c = $('map3'), fresh = c.cloneNode(false); c.parentNode.replaceChild(fresh, c); m3 = new W.Map3D(fresh, $('labels'), scn); if (!m3.ok) m3 = null; } W.view = is3d()?m3:null;
     if (m3) { m3.ownOv = null; m3.key = ''; m3.armyKey = ''; } W.game = game;
@@ -542,7 +543,7 @@
       if(wasWide){if(sel)focusRoute();else fit(false);}
       refresh();return;
     }
-    if (hit && sel && (!game.secured()||game.owns(s.player,hit)) && !game.pact(s.player,s.prov[hit].owner) && hit !== sel && !s.over && s.prov[sel].owner === s.player && game.maxSend(sel) > 0 && game.adj[sel].indexOf(hit) >= 0) { target = hit; sendN = game.maxSend(sel); focusRoute(); }
+    if (hit && sel && (!game.secured()||game.owns(s.player,hit)) && !game.pact(s.player,s.prov[hit].owner) && hit !== sel && !s.over && s.prov[sel].owner === s.player && game.maxSend(sel) > 0 && game.adj[sel].indexOf(hit) >= 0) { target = hit; sendN = game.maxSend(sel, hit); focusRoute(); }
     else { sel = hit; target = null; if(sel&&(wasWide||(!is3d()?view.k<.8:m3.d>830)))focusRoute(); }
     refresh();
   }
@@ -554,15 +555,58 @@
     const {primary,note}=W.mapName(entity,true);
     return esc(primary)+(note?' <span class="mapReading" lang="'+(W.lang==='ja'?'ja':'zh-Hant')+'">'+esc(note)+'</span>':'');
   }
+  // Troops as the player knows them: exact, or the range of the latest report.
+  function force(id){const q=game.report(id);return q.exact?num(q.mid):Math.round(q.lo*1000).toLocaleString('en-US')+'–'+num(q.hi);}
+  function chanceOf(from,to,n){const o=game.outlook(from,to,n),a=campaign.chance(o.low),b=campaign.chance(o.high);return a===b?a:a+'–'+b;}
+  const witsWord=k=>({sly:lang('cunning','지략형'),bold:lang('bold','맹장형'),wary:lang('cautious','신중형'),plain:lang('steady','침착형')})[k];
+  const witsHint=k=>({sly:lang('Cunning: hard to fool, and his own reports may lie.','지략형: 속이기 어렵고, 이쪽에 거짓 정보를 흘리기도 합니다.'),bold:lang('Bold: charges at a city that looks weak.','맹장형: 약해 보이는 성에 바로 달려듭니다.'),
+    wary:lang('Cautious: fears a city full of banners.','신중형: 깃발이 많은 성을 두려워합니다.'),plain:lang('Steady: no special weakness.','침착형: 특별한 약점이 없습니다.')})[k];
+  // An enemy city: what the report is worth, and a scout to settle it.
+  function reportLine(id){
+    if(!campaign||lessonMode||!game.guile()||!game.isKingdom(game.s.prov[id].owner)||game.owns(game.s.player,id))return '';
+    const q=game.report(id),c=game.rules.spyCost;
+    if(q.exact)return (game.s.guile.spied[id]??-1)>=game.s.turn?'<p class="report sure">'+lang('Counted by your scout.','정찰병이 직접 센 병력입니다.')+'</p>':'';
+    return '<div class="report'+(q.doubt?' doubt':'')+'"><p>'+(q.doubt?lang(annotated(q.doubt)+' commands here and is cunning. This report may be false.',W.josa('이곳을 지키는 '+nm(q.doubt)+'{은/는}')+' 지략가입니다. 이 보고는 거짓일 수 있습니다.'):
+      lang('An estimate. The true number is within this range.','추정치입니다. 실제 병력은 이 범위 안에 있습니다.'))+'</p>'+
+      gameBtn('spy',lang('Send a scout · '+c+' gold','정찰병 보내기 · 금 '+c),'btn','data-v="'+id+'"'+(game.canSpy(id)?'':' disabled'))+'</div>';
+  }
+  // One of your border cities: which garrison it shows the enemy, and what each neighbour would do about it.
+  function bannerCard(id){
+    if(!campaign||lessonMode||!game.guile()||!game.owns(game.s.player,id))return '';
+    const risks=game.risks(id),flag=game.flag(id),kind=flag?.kind||'';
+    if(!risks.length&&!flag)return '';
+    const used=game.flagsUp().length,max=game.rules.banners,full=!flag&&used>=max;
+    const pick=(k,name,tip)=>'<button type="button" data-act="banner" data-v="'+k+'" aria-pressed="'+(kind===k)+'"'+(k&&full?' disabled':'')+'><b>'+name+'</b><small>'+tip+'</small></button>';
+    const looks=k=>lang('looks like ','겉보기 ')+num(game.shown(id,k));
+    const note=!kind?(full?lang('All '+max+' false banners are in use elsewhere.','거짓 깃발 '+max+'개를 모두 다른 성에 쓰고 있습니다.'):lang('Rivals see your real garrison.','적이 실제 병력을 그대로 봅니다.')):
+      kind==='many'?lang('Rivals who believe it hold back. One who sees through it attacks what is really there.','이를 믿는 적은 물러납니다. 간파한 적은 실제 병력을 보고 공격합니다.'):
+      lang('A rival who takes the bait walks into an ambush: your garrison fights 35% stronger.','미끼를 문 적은 매복에 걸립니다. 수비대가 35% 더 강하게 싸웁니다.');
+    const rows=risks.map(x=>'<li class="'+(x.could?'risk':'calm')+'">'+W.factionMark(game.F[x.f])+'<span><b>'+(x.who?annotated(x.who):t('captain'))+'</b> · '+annotated(game.P[x.from])+
+      '<small>'+(x.who?witsHint(x.wits)+' ':'')+(!kind?'':x.seen?lang('He has seen through your banners.','깃발을 이미 간파했습니다.'):lang(Math.round(100*x.odds)+'% chance each season to see through it.','계절마다 간파할 확률 '+Math.round(100*x.odds)+'%.'))+'</small></span>'+
+      '<em>'+(x.could?lang('Could attack','공격 가능'):lang('Holds back','관망'))+'</em></li>').join('');
+    return '<section class="bannerCard"><h4>'+lang('Banners','깃발')+'<small>'+lang(used+' of '+max+' false','거짓 깃발 '+used+' / '+max)+'</small></h4><div class="bannerPick">'+
+      pick('',lang('True','그대로'),num(game.s.prov[id].troops))+pick('many',lang('Many','많게'),looks('many'))+pick('few',lang('Few','적게'),looks('few'))+'</div>'+
+      '<p>'+note+'</p>'+(rows?'<ul>'+rows+'</ul>':'')+'</section>';
+  }
+  function guileIntro(){
+    store.set('guileIntro',1);
+    const row=(a,b)=>'<li><b>'+a+'</b> '+b+'</li>';
+    modal('<div class="guileIntro"><h2>'+lang('War is deception','병법은 속임수다')+'</h2><p>'+lang('Numbers on the map can lie, yours and theirs.','지도의 숫자는 거짓일 수 있습니다. 내 것도, 적의 것도 마찬가지입니다.')+'</p><ul>'+
+      row(lang('A “?” is an estimate.','“?”는 추정치입니다.'),lang('Tap a rival city for the range, or send a scout to count it. Cunning commanders send false reports.','적의 성을 누르면 범위가 보입니다. 정찰병을 보내면 정확히 셉니다. 지략가는 거짓 정보를 흘립니다.'))+
+      row(lang('A red number is in danger.','빨간 숫자는 위험합니다.'),lang('Rivals raid cities that look weak. They take gold and capture generals.','적은 약해 보이는 성을 습격해 금을 빼앗고 장수를 사로잡습니다.'))+
+      row(lang('Fly false banners.','거짓 깃발을 세우세요.'),lang('Make an empty city look full, or a strong one look weak and spring a trap. Each general reads them differently.','빈 성을 가득 차 보이게 하거나, 강한 성을 약해 보이게 해 함정을 파세요. 장수마다 반응이 다릅니다.'))+
+      row(lang('Officers lead armies.','장수가 군대를 이끕니다.'),lang('The more generals in a city, the larger the attack it can launch. Nearby cities send help to defenders.','성에 장수가 많을수록 더 큰 군대로 공격할 수 있습니다. 이웃한 성은 수비를 돕습니다.'))+
+      '</ul>'+gameBtn('keepPlaying',lang('To war','출정'),'btn gold')+gameBtn('close',W.nav.back())+'</div>');
+  }
   function garrison(id){
-    const p=game.s.prov[id],mine=p.owner===game.s.player,total=p.troops;
+    const p=game.s.prov[id],mine=p.owner===game.s.player,q=game.report(id),total=mine?p.troops:q.hi;
     // A resting soldier can already hold the gate. Never deduct the minimum
     // garrison a second time when some of the troops have fought this turn.
     const ready=game.maxSend(id),rest=Math.max(0,Math.round((total-p.ready)*1000)/1000),guard=Math.round((total-ready-rest)*1000)/1000;
-    const bands=mine?[['ready',ready,lang('Ready','출전')],['guard',guard,lang('Guard','수비')],['rest',rest,lang('Resting','휴식')]]:[['other',total,'']];
+    const bands=mine?[['ready',ready,lang('Ready','출전')],['guard',guard,lang('Guard','수비')],['rest',rest,lang('Resting','휴식')]]:q.exact?[['other',total,'']]:[['other',q.lo,''],['unsure',q.hi-q.lo,'']];
     const marks=bands.map(([kind,n])=>n?'<i class="'+kind+'" style="flex:'+n+'"></i>':'').join('');
     const key=mine?bands.filter(([,n])=>n).map(([kind,n,label])=>'<span class="'+kind+'">'+label+' '+num(n)+'</span>').join(''):'';
-    return '<div class="cityStrength"><strong>'+t('troops',num(total))+'</strong>'+
+    return '<div class="cityStrength"><strong>'+t('troops',force(id))+'</strong>'+
       '<div aria-hidden="true" class="armyBands'+(total<=28?' units':'')+'" style="--n:'+Math.max(1,Math.round(total))+'">'+marks+'</div>'+
       (key?'<div class="armyKey">'+key+'</div>':'')+'</div>';
   }
@@ -584,7 +628,7 @@
   }
   function genLine(g, where) {
     const b = gbio(g), me = game.s.player;
-    return '<p class="gen">'+portraitLink(g)+'<b>' + annotated(g) + '</b> <em>' + t('gen', stars(g.atk), stars(g.def)) + '</em>' + (g.skills && g.skills.length ? ' <span class="sk">' + g.skills.map(x => t('sk_' + x)).join(' · ') + '</span>' : '') + ' <small>· ' + t('loyal', g.loyal) + (g.held ? ' · ' + t('heldBy', nm(game.F[g.held])) : where ? ' · ' + t('atPlace', annotated(game.P[g.at])) : '') + '</small>' +
+    return '<p class="gen">'+portraitLink(g)+'<b>' + annotated(g) + '</b> <em>' + t('gen', stars(g.atk), stars(g.def)) + '</em>' + (g.skills && g.skills.length ? ' <span class="sk">' + g.skills.map(x => t('sk_' + x)).join(' · ') + '</span>' : '') + (campaign&&!lessonMode&&game.guile()?' <span class="wits">' + witsWord(game.wits(g)) + '</span>':'') + ' <small>· ' + t('loyal', g.loyal) + (g.held ? ' · ' + t('heldBy', nm(game.F[g.held])) : where ? ' · ' + t('atPlace', annotated(game.P[g.at])) : '') + '</small>' +
       (W.armory?.line(scn.generals[game.s.gens.indexOf(g)]?.id)||'') + (b ? '<br><small>' + fill(b) + '</small>' : '') + bribeBtn(g) +
       (g.held && g.fac === me ? '<br><button class="btn" data-act="ransom" data-v="' + game.s.gens.indexOf(g) + '"' + (game.s.fac[me].gold < game.ransomCost(g) ? ' disabled' : '') + '>' + t('ransomBtn', game.ransomCost(g)) + '</button>' : '') + '</p>';
   }
@@ -605,27 +649,27 @@
     }
     const mine = full && fid !== me ? game.s.gens.filter(g => g.alive && g.held === me && g.fac === fid) : [];
     return '<div class="side" style="--c:' + f.color + '"><b>' + W.factionMark(f) + nm(f) + '</b>' + (ru ? ' <small>· ' + t('rulerIs', esc(ru)) + '</small>' : '') + (fid === me ? '<span class="rel mine">' + t('you') + '</span>' : '') +
-      '<br><small>' + t('holds', game.owned(fid).length, num(game.troops(fid))) + (st.capital ? ' · ' + t('capAt', annotated(game.P[st.capital])) : '') + '</small>' + pactLine(fid) +
+      '<br><small>' + t('holds', game.owned(fid).length, (fid!==me&&game.guile()?lang('about ','약 '):'')+num(Math.round(game.knownTroops(fid)))) + (st.capital ? ' · ' + t('capAt', annotated(game.P[st.capital])) : '') + '</small>' + pactLine(fid) +
       (f.about ? '<p>' + esc(W.tx((game.start.about && game.start.about[fid]) || f.about)) + '</p>' : '') + deal +
       (full ? (gens.length ? gens.map(g => genLine(g, true)).join('') : '<p><small>' + t('noGens') + '</small></p>') : '') + '</div>';
   }
   function inspectRoads(id,exclude){
     const P=game.s.prov,who=P[id].owner,roads=game.adj[id];
     const rivals=roads.filter(k=>k!==exclude&&P[k].owner!==who&&game.isKingdom(P[k].owner)&&!game.pact(who,P[k].owner));
-    rivals.sort((a,b)=>P[b].troops-P[a].troops);
+    rivals.sort((a,b)=>game.known(b)-game.known(a));
     return {rivals,allies:roads.filter(k=>P[k].owner===who)};
   }
   function scoutLine(){
     const P=game.s.prov,home=nm(game.P[sel]),away=nm(game.P[target]),left=P[sel].troops-sendN;
     const other=inspectRoads(sel,target).rivals[0];
-    if(other&&P[other].troops>1){
-      const city=nm(game.P[other]),n=P[other].troops-1;
+    if(other&&game.known(other)>1){
+      const city=nm(game.P[other]),n=Math.round(Math.max(1,game.report(other).hi-1));
       return lang(home+' would keep '+num(left)+'. '+city+' could send up to '+num(n)+' along another road.',
        home+'에 '+num(left)+'이 남습니다. 다른 길로 '+city+'에서 최대 '+num(n)+'이 올 수 있습니다.');
     }
     if(P[target].owner===game.s.player)return lang(away+' would have '+num(P[target].troops+sendN)+' to defend it. The reinforcements can march again next season.',
       away+'의 수비 병력이 '+num(P[target].troops+sendN)+'으로 늘어납니다. 지원군은 다음 계절에 다시 출전할 수 있습니다.');
-    const next=game.adj[target].filter(k=>k!==sel&&P[k].owner!==game.s.player&&!game.pact(game.s.player,P[k].owner)).sort((a,b)=>Number(isObjective(b))-Number(isObjective(a))||P[b].troops-P[a].troops)[0];
+    const next=game.adj[target].filter(k=>k!==sel&&P[k].owner!==game.s.player&&!game.pact(game.s.player,P[k].owner)).sort((a,b)=>Number(isObjective(b))-Number(isObjective(a))||game.known(b)-game.known(a))[0];
     if(next)return lang('Taking '+away+' opens the road to '+nm(game.P[next])+'. '+num(left)+' would stay in '+home+'.',
      away+' 점령 후 '+nm(game.P[next])+' 방면으로 진군할 수 있습니다. '+home+'에는 '+num(left)+'이 남습니다.');
     return lang('This is the only open front here. '+num(left)+' would remain in '+home+'.', '이곳에서 열린 전선은 이 길뿐입니다. '+home+'에 '+num(left)+'이 남습니다.');
@@ -641,10 +685,10 @@
     const terrain=esc(W.tx(game.terrain[dest.terrain||'plain'].name));
     const section=(name,line)=>'<h4>'+name+'</h4><p>'+line+'</p>';
     const guard=mine?lang('Your garrison','아군 수비대'):lang('Their garrison','상대 수비대');
-    const watch=rivals.filter(i=>P[i].troops>1);
+    const watch=rivals.filter(i=>game.known(i)>1);
     const border=!watch.length?lang('No rival kingdom on a neighboring road currently has troops to spare after leaving a guard.','길로 연결된 적국의 성에는 지금 수비대를 제외하면 보낼 병력이 없습니다.'):
-      lang('The largest force on an opposing road is at '+city(watch[0])+' with '+num(P[watch[0]].troops)+'. At least 1,000 must stay there.',
-      '주변의 상대 세력 중 '+city(watch[0])+'의 병력이 '+num(P[watch[0]].troops)+'으로 가장 많습니다. 최소 1,000명은 남겨야 합니다.');
+      lang('The largest force on an opposing road is at '+city(watch[0])+' with '+force(watch[0])+'. At least 1,000 must stay there.',
+      '주변의 상대 세력 중 '+city(watch[0])+'의 병력이 '+force(watch[0])+'으로 가장 많습니다. 최소 1,000명은 남겨야 합니다.');
     const support=allies.length?lang('Reinforcements can come directly from '+list(allies)+'. Reinforcements defend at once and can march next season.',
       list(allies)+'에서 바로 지원할 수 있습니다. 지원군은 즉시 방어하고 다음 계절부터 출전할 수 있습니다.'):
       lang('There is no friendly road into this city. Help would have to come through a change of control or local recruiting.','직접 연결된 아군 성이 없어 길목을 확보하거나 현지에서 모집해야 합니다.');
@@ -666,8 +710,8 @@
         const names=game.gensAt(k).map(x=>nm(x));
         const roster=names.slice(0,2).map(name=>'<small>'+name+'</small>').join('')+
           (names.length>2?'<small class="moreNames">+'+(names.length-2)+'</small>':'');
-        const label=W.factionMark(f)+'<span>'+city(k)+' · '+W.mapArmy(P[k].troops)+roster+'</span>';
-        const attrs='data-v="'+k+'" aria-label="'+[city(k),ownerLabel(k),num(P[k].troops),...names].join(' · ')+'"';
+        const label=W.factionMark(f)+'<span>'+city(k)+' · '+game.badge(k)+roster+'</span>';
+        const attrs='data-v="'+k+'" aria-label="'+[city(k),ownerLabel(k),force(k),...names].join(' · ')+'"';
         return lessonMode?'<div class="'+cls+'" '+attrs+'>'+label+'</div>':gameBtn('goCity',label,cls,attrs);
       }).join('')+'</div>'+
       section(lang('What just happened','지금까지'),note)+section(lang('Your goal','현재 목표'),next)+
@@ -680,7 +724,7 @@
       e.stopPropagation();
       const cityId=more.closest('.roadStop').dataset.v;
       const view=document.createElement('dialog');view.className='cityRoster';view.setAttribute('aria-label',city(cityId));
-      view.innerHTML='<header><b>'+city(cityId)+' · '+num(P[cityId].troops)+'</b><button class="navKey navBack">'+W.nav.back()+'</button></header>'+
+      view.innerHTML='<header><b>'+city(cityId)+' · '+force(cityId)+'</b><button class="navKey navBack">'+W.nav.back()+'</button></header>'+
         game.gensAt(cityId).map(x=>'<div>'+W.campaign.face(x)+'<strong>'+nm(x)+'</strong></div>').join('');
       document.body.append(view);view.onclose=()=>view.remove();view.querySelector('button').onclick=()=>view.close();view.showModal();
     });
@@ -764,10 +808,10 @@
     for (const a of own) for (const b of game.adj[a]) {
       const owner = s.prov[b].owner;
       if (owner === me || game.pact(me, owner)) continue;
-      const n = game.maxSend(a);
+      const n = game.maxSend(a, b);
       if (n&&!game.secured()) attacks.push({a, b, ratio: game.forecast(a, b, n)});
-      const enemy = s.prov[b].troops - 1;
-      if (enemy && game.isKingdom(owner)) threats.push({a, b, ratio: game.forecast(b, a, enemy)});
+      const enemy = Math.min(game.known(b) - 1, game.command(b));
+      if (enemy >= 1 && game.isKingdom(owner)) threats.push({a, b, ratio: game.forecast(b, a, enemy)});
     }
     const best = list => list.sort((a, b) => b.ratio - a.ratio)[0];
     const strike = best(attacks), danger = best(threats);
@@ -981,11 +1025,10 @@
     const me=game.s.player;
     let best;
     for(const a of game.owned(me)){
-      const n=game.maxSend(a);
-      if(!n)continue;
+      if(!game.maxSend(a))continue;
       for(const b of game.adj[a]){
-        const f=game.s.prov[b].owner;
-        if(f===me||game.pact(me,f))continue;
+        const f=game.s.prov[b].owner,n=game.maxSend(a,b);
+        if(f===me||game.pact(me,f)||!n)continue;
         const r=game.forecast(a,b,n);
         if(r>=.68&&(!best||r>best.r))best={a,b,r};
       }
@@ -1005,10 +1048,10 @@
     if (!n) return campaign?front():'';
     return '<h4>' + t('routes') + '</h4><div class="routes">' + game.adj[sel].map(id => {
       const p = s.prov[id], own = p.owner === me, blocked = !own && (game.secured()||game.pact(me,p.owner));
-      const r=game.forecast(sel,id,n),odds=oddsWord(r);
+      const send=own?n:game.maxSend(sel,id),r=game.forecast(sel,id,send),odds=oddsWord(r);
       return '<button class="order'+(campaign&&isObjective(id)?' goalTown':'')+'" data-act="' + (blocked ? 'locate' : 'route') + '" data-from="' + sel + '" data-v="' + id +
-        '">'+W.factionMark(game.F[p.owner])+'<span>' + annotated(game.P[id]) + ' · ' + num(p.troops) +
-        '<small style="color:' + (own || blocked ? 'var(--dim)' : odds[1]) + '">' + (own ? t('march') : blocked ? game.secured()?lang('Next season','다음 계절'):t('pact') : campaign?t('attack')+' · '+campaign.chance(r):t(odds[0])) +
+        '">'+W.factionMark(game.F[p.owner])+'<span>' + annotated(game.P[id]) + ' · ' + force(id) +
+        '<small style="color:' + (own || blocked ? 'var(--dim)' : odds[1]) + '">' + (own ? t('march') : blocked ? game.secured()?lang('Next season','다음 계절'):t('pact') : campaign?t('attack')+' · '+chanceOf(sel,id,send):t(odds[0])) +
         '</small></span></button>';
     }).join('') + '</div>';
   }
@@ -1016,7 +1059,7 @@
     survey(false);
     if(from && (game.pact(game.s.player,game.s.prov[id].owner)||(game.secured()&&!game.owns(game.s.player,id))))from=null;
     sel = from || id; target = from ? id : null;
-    sendN = game.maxSend(sel);
+    sendN = game.maxSend(sel, target);
     focusRoute();
     refresh();
   }
@@ -1057,7 +1100,7 @@
   function setTroops(value){
     const slider=$('slider');
     if(!slider||!target||!Number.isInteger(value))return;
-    sendN=Math.max(1,Math.min(value,game.maxSend(sel)));
+    sendN=Math.max(1,Math.min(value,game.maxSend(sel,target)));
     slider.value=Math.ceil(sendN);odds();
   }
   const gatherLabel=()=>lang('Gather troops','병력 집결');
@@ -1074,7 +1117,7 @@
     const oddsAfter=n=>{
       const p=trial.s.prov[sel];
       p.troops=s.prov[sel].troops+n;p.ready=game.rests()?p.troops:s.prov[sel].ready+n;   // resting troops are all ready by next season
-      return trial.forecast(sel,target,trial.maxSend(sel));
+      return trial.forecast(sel,target,trial.maxSend(sel,target));
     };
     let n=Math.min(max,5);
     if(foe&&W.captureChance(oddsAfter(max))>=.85){
@@ -1099,7 +1142,7 @@
       const rest=game.rests();
       const report=rest?lang('Ready to march next season','다음 계절 출전 가능')+' · <b>'+num(Math.max(0,s.prov[sel].troops+n-1))+'</b><br><small>'+lang('They defend at once. Troops that arrive this season cannot attack until the next.','도착한 병력은 바로 수비합니다. 공격은 다음 계절부터 할 수 있습니다.')+'</small>':
         lang('Ready to march','출전 가능')+' · '+num(ready)+' → <b>'+num(Math.max(0,Math.min(s.prov[sel].ready+n,s.prov[sel].troops+n-1)))+'</b>';
-      $('gatherPreview').innerHTML=report+(foe?'<br>'+(rest?lang('Next season','다음 계절')+' · ':'')+t('base')+' · '+annotated(game.P[target])+' · '+campaign.chance(oddsAfter(n)):'');
+      $('gatherPreview').innerHTML=report+(foe?'<br>'+(rest?lang('Next season','다음 계절')+' · ':'')+t('base')+' · '+annotated(game.P[target])+' · '+(game.report(target).exact?'':lang('about ','약 '))+campaign.chance(oddsAfter(n)):'');
       box.querySelector('[data-act=gatherNow]').textContent=lang('Gather '+num(n)+' troops',num(n)+' 집결');
       box.querySelector('tbody').innerHTML=plan.orders.map(o=>'<tr><td>'+annotated(game.P[o.from])+
         (o.front?'<small>'+lang('Border','접경지')+'</small>':'')+'</td><td>'+num(o.n)+'</td><td>'+num(o.left)+'</td></tr>').join('');
@@ -1112,7 +1155,7 @@
   }
   function troopPicker(){
     if(!sel||!target)return;
-    const p=game.s.prov[sel],max=game.maxSend(sel);
+    const p=game.s.prov[sel],max=game.maxSend(sel,target);
     const amounts=Array.from({length:Math.ceil(max)},(_,i)=>'<button class="btn" data-act="troopSet" data-v="'+(i+1)+'" aria-pressed="'+(i+1===Math.ceil(sendN))+'">'+num(Math.min(max,i+1))+'</button>').join('');
     const why=p.ready<p.troops-1?t('waitSeason',num(p.ready)):t('stayGuard');
     modal('<div class="troopPicker"><header><h2>'+t('troopTitle')+'</h2><button class="btn" data-act="close">'+t('cancel')+'</button></header>'+
@@ -1122,21 +1165,30 @@
       '<div class="troopList">'+amounts+'</div></div>');
     $('box').querySelector('.troopList [aria-pressed=true]')?.focus({preventScroll:true});
   }
+  // Why the army is not larger, and who will help the defenders.
+  function limitNote(max){
+    if(!game.guile())return '';
+    const lead=game.gensAt(sel,game.s.player),free=game.maxSend(sel),help=game.relief(target,sel,x=>game.known(x));
+    const cap=free>max+.5?(lead.length?lang(lead.map(annotated).join(', ')+' can lead '+num(max)+' in one attack. Bring more officers here to send more.',lead.map(annotated).join(', ')+' 휘하로는 한 번에 '+num(max)+'까지 공격할 수 있습니다. 장수를 더 모으면 늘어납니다.'):
+      lang('Without an officer only '+num(max)+' can attack. March a general here to send more.','장수가 없으면 '+num(max)+'까지만 공격할 수 있습니다. 장수를 이곳으로 보내면 늘어납니다.')):'';
+    const aid=help>=.5?lang('Neighbouring cities would send the defenders about '+num(Math.round(help))+'.','이웃한 성이 수비군에 약 '+num(Math.round(help))+'을 보탤 것입니다.'):'';
+    return cap||aid?'<p class="hint limits">'+[cap,aid].filter(Boolean).join(' ')+'</p>':'';
+  }
   function orderInfo() {
-    const s=game.s, defender=s.prov[target], foe=defender.owner!==s.player, max=game.maxSend(sel);
+    const s=game.s, defender=s.prov[target], foe=defender.owner!==s.player, max=game.maxSend(sel,target);
     const plan=game.planBonus(sel,target), p=game.P[target], f=game.F[defender.owner];
     const cap=s.fac[f.id].capital===target;
     sendN=Math.max(1,Math.min(sendN,max));
-    const force=(fac,name,label,value)=>'<div class="force">'+(campaign&&foe?
+    const side=(fac,name,label,value)=>'<div class="force">'+(campaign&&foe?
       '<div class="officerFace" id="'+label+'Face"></div>':W.insignia(fac))+
       '<span><small>'+nm(fac)+' · '+t(label)+'</small><b>'+annotated(name)+'</b>'+
       (campaign&&foe?'<span class="fieldName" id="'+label+'Name"></span>':'')+'</span>'+value+'</div>';
     return '<div class="routeHead"><div class="eyebrow">'+icon(foe?'attack':'arrow')+t(foe?'attack':'march')+
       '</div><h3>'+annotated(p)+'</h3><small>'+esc(W.tx(game.terrain[p.terrain||'plain'].name))+
       (cap?t('capital'):'')+' · '+t('defence',(game.defMult(target)*game.rules.homeGround).toFixed(2))+'</small></div>'+
-      '<div class="forces">'+force(game.F[s.player],game.P[sel],'fieldArmy',campaign?'<button class="pickCommit" data-act="troopPicker" aria-haspopup="dialog"><strong id="commit"></strong></button>':'<strong id="commit"></strong>')+
-      force(f,p,'homeGuard','<strong>'+num(defender.troops)+'</strong>')+'</div>'+
-      troopControls(max)+
+      '<div class="forces">'+side(game.F[s.player],game.P[sel],'fieldArmy',campaign?'<button class="pickCommit" data-act="troopPicker" aria-haspopup="dialog"><strong id="commit"></strong></button>':'<strong id="commit"></strong>')+
+      side(f,p,'homeGuard','<strong>'+force(target)+'</strong>')+'</div>'+
+      (foe?reportLine(target):'')+troopControls(max)+(foe?limitNote(max):'')+
       (foe?'<div class="forecast"><div class="territories"><strong id="odds"></strong><b id="ratio"></b></div>'+
         '<div class="meter"><i id="balance"></i></div>'+
         (plan.a>1?'<small>'+t(game.plan())+' +25%</small>':'')+'</div>':'')+
@@ -1170,6 +1222,7 @@
     return '<section class="battleReport" role="status"><div class="cityCard" style="--ink:'+game.F[win?ev.att:ev.def].color+'">'+
       portraitLink(campaign.leader(game,ev.city),game.F[game.s.player])+'<div><h3>'+head+'</h3><div class="meta">'+troops+'</div></div></div>'+
       '<div class="losses"><span>'+L('Your losses','아군 손실','我軍損失','自軍の損失')+'<b>'+num(ev.aLoss)+'</b></span><span>'+L('Enemy losses','적군 손실','敵軍損失','敵軍の損失')+'<b>'+num(ev.dLoss)+'</b></span></div>'+
+      (ev.review?.report&&!ev.review.report.exact?'<p class="report">'+W.reportCheck(ev.review.report,ev.was)+'</p>':'')+(ev.loot?'<div class="spoils">+'+ev.loot+L(' gold plundered',' 금 약탈',' 金',' 金')+'</div>':'')+
       reward+gameBtn('recapStage',lang('Battle review','전투 분석'),'btn reviewLink')+missionLine()+'<p>'+advice+'</p><div class="reportActions">'+action+
       '<button class="btn" data-act="review">'+L('View city','도시 보기','查看城池','都市を見る')+'</button></div></section>';
   }
@@ -1183,7 +1236,9 @@
     if (target) return h + orderInfo();
     if(campaign&&s.debrief?.city===sel)return h+battleReport(s.debrief);
     h += campaign?cityCard()+'<div class="missionRow">'+missionLine()+'</div>':provInfo(sel, true);
+    if(campaign)h+=reportLine(sel);
     if (s.prov[sel].owner === me) {
+      h+=bannerCard(sel);
       if(campaign&&!lessonMode&&game.s.acts?.at(-1)?.turn!==s.turn)h+=advisory();
       const m = game.recruitMax(me), c = game.rules.recruitCost;
       if(campaign&&!lessonMode)h+=gameBtn('guardCity',game.fed(sel)?lang('Reinforce · Grain delivered','지원 · 군량 도착'):lang('Defend · Grain & troops','수비 · 군량과 지원군'),'btn cityWatch');
@@ -1237,12 +1292,12 @@
     }
     $('left').textContent = t('remaining',num(game.s.prov[sel].troops-sendN));
     const gs = game.gensAt(sel,game.s.player);
-    $('leads').innerHTML = !gs.length ? '' : sendN*2 >= game.s.prov[sel].troops ?
+    $('leads').innerHTML = !gs.length ? '' : game.rides(sel,sendN) ?
       t('leaders') + ' · ' + gs.map(annotated).join(', ') : t('stay',num(Math.ceil(game.s.prov[sel].troops/2)));
     W.markNames($('leads'));
     $('commit').textContent=num(sendN);
     if(campaign){
-      const max=game.maxSend(sel),sl=$('slider');
+      const max=game.maxSend(sel,target),sl=$('slider');
       sl.disabled=max<=1;sl.setAttribute('aria-valuetext',num(sendN));
       sl.style.setProperty('--fraction',((Math.ceil(sendN)-1)/Math.max(1,Math.ceil(max)-1))*100+'%');
       $('panel').querySelector('.pickCommit').setAttribute('aria-label',t('troopTitle')+' · '+num(sendN));
@@ -1260,7 +1315,7 @@
         el.setAttribute('aria-label',el.title);
       }
     }
-    $('ratio').textContent = campaign?t('base')+' '+campaign.chance(r)+'  ·  '+t('onVictory'):t('boost') + ' ×' + r.toFixed(2);
+    $('ratio').textContent = campaign?t('base')+' '+chanceOf(sel,target,sendN)+'  ·  '+t('onVictory'):t('boost') + ' ×' + r.toFixed(2);
     $('balance').style.width = 100*r/(1+r) + '%'; o.textContent = t(w[0]); o.style.color = w[1];
     if(campaign){
       o.textContent=t('chance');o.style.color='#ededeb';
@@ -1424,9 +1479,15 @@
       page='<div class="helpIntro"><h4>'+lang('City symbols','도시 기호')+'</h4><div>'+factions+'</div><p>'+
         lang('Pick a city with your symbol, then a connected city. March to an ally or attack a rival. End turn when you’re ready.',
           '내 세력 기호가 붙은 성을 고르고 길로 연결된 성을 누르세요. 아군에게 이동하거나 적을 공격하고 준비가 되면 턴을 끝내세요.')+'</p></div>'+
-        rule(lang('Troops.','병력.'),lang('City numbers show troops in thousands, and gold numbers are yours. Tap a city for the exact count. At least 1,000 must stay to guard a city.',
-          '성의 숫자는 천 명 단위이고 금색 숫자가 아군입니다. 성을 누르면 정확한 병력이 보입니다. 성마다 최소 천 명은 남아 지켜야 합니다.'))+
+        rule(lang('Troops.','병력.'),lang('City numbers show troops in thousands, and gold numbers are yours. A “?” is an estimate and a red number is a city that could be attacked. At least 1,000 must stay to guard a city.',
+          '성의 숫자는 천 명 단위이고 금색 숫자가 아군입니다. “?”는 추정치이고, 빨간 숫자는 공격당할 수 있는 성입니다. 성마다 최소 천 명은 남아 지켜야 합니다.'))+
         rule(lang('Seasons.','계절.'),seasonRule()+' '+seasonEnd())+
+        rule(lang('Deception.','속임수.'),lang('Up to three border cities can fly false banners. Many banners make a thin garrison look strong. Few banners bait a rival into an ambush. Cautious generals fear strength, bold ones charge at weakness and cunning ones are the hardest to fool. Each time you are caught, that kingdom grows warier.',
+          '접경지의 성 세 곳까지 거짓 깃발을 세울 수 있습니다. 깃발이 많으면 약한 수비도 강해 보이고, 적으면 적을 매복으로 끌어들입니다. 신중한 장수는 강한 성을 두려워하고, 맹장은 약한 성에 달려들며, 지략가는 가장 속이기 어렵습니다. 들킬 때마다 그 나라는 더 조심스러워집니다.'))+
+        rule(lang('Losses.','손실.'),lang('Rivals raid cities that look weak. A lost city costs a fifth of your gold, half for a capital, and generals in a badly outnumbered garrison may be captured. You can ransom them.',
+          '적은 약해 보이는 성을 습격합니다. 성을 잃으면 금의 5분의 1(수도는 절반)을 빼앗기고, 병력이 크게 밀린 성의 장수는 사로잡힐 수 있습니다. 몸값을 내면 돌아옵니다.'))+
+        rule(lang('Officers.','장수.'),lang('An attack can be only as large as its officers can lead: 15,000 without one, plus 5,000 for each officer and 4,000 for each of their attack stars.',
+          '공격 병력은 장수가 이끌 수 있는 만큼입니다. 장수가 없으면 15,000명, 장수마다 5,000명, 공격 별 하나마다 4,000명이 늘어납니다.'))+
         rule(lang('Battles.','전투.'),lang('Resolve on map rolls the odds shown. Lead on field opens with a duel, then you command the army, and the result of that battle takes or holds the city.',
           '지도에서 해결을 고르면 표시된 확률로 결정됩니다. 직접 출전하면 일기토 뒤에 군대를 지휘하며, 그 전투의 결과로 성의 주인이 정해집니다.'))+
         group(lang('Learn more','더 알아보기'),gameBtn('help',lang('Campaign rules','캠페인 규칙'),'btn','data-v="'+zhWar+'"'));
@@ -1443,7 +1504,7 @@
       '<div class="meter"><i style="width:'+Math.min(100,100*count/goal)+'%"></i></div>';
   }
   function chronicle(list, title) {
-    const rows = list.slice().reverse().map(e => '<li>'+W.factionMark(game.F[e.f]) + (title ? '' : '<small>' + game.date(e.t) + ':</small> ') + (e.kind === 'event' ? '<b style="color:#ffe9a8">' + esc(game.text(e.m)) + '</b>' : esc(game.text(e.m))) + '</li>').join('');
+    const rows = list.slice().reverse().map(e => '<li>'+W.factionMark(game.F[e.f]) + (title ? '' : '<small>' + game.date(e.t) + ':</small> ') + (e.kind === 'event' || e.kind === 'guile' ? '<b style="color:#ffe9a8">' + esc(game.text(e.m)) + '</b>' : esc(game.text(e.m))) + '</li>').join('');
     modal('<h2>' + (title || t('chronicle')) + '</h2>' + (title&&!game.plans().length?advisory():'')+(game.s.path?.grand?campaignProgress()+
       (title&&game.s.turn%4===0?'<p>'+lang('A year has passed. Resume here next time or plan the new year.','한 해를 마쳤습니다. 다음에 이어 하거나 새해를 준비하세요.')+'</p>'+gameBtn('home',lang('Save & exit','저장 후 나가기')):''):'')+(rows ? '<ul style="list-style:none;padding-left:0">' + rows + '</ul>' : '<p>' + t('quiet') + '</p>') + '<button class="btn gold" data-act="close">' + t('ok') + '</button>');
   }
@@ -1495,11 +1556,11 @@
     const me = game.s.player;
     const where = c => game.ids.filter(id => game.cardFits(c, id));
     const effect = (c, id) => { const p = game.s.prov[id];
-      return c === 'rumour' ? num(p.troops) + ' → ' + num(p.troops - Math.max(1, Math.round(p.troops * 0.25))) :
+      return c === 'rumour' ? !game.report(id).exact ? force(id) + ' → −25%' : num(p.troops) + ' → ' + num(p.troops - Math.max(1, Math.round(p.troops * 0.25))) :
         c === 'levy' ? num(p.troops) + ' → ' + num(p.troops + 3) :
         c === 'march' ? lang('ready ', '출전 가능 ') + num(p.ready) + ' → ' + num(p.troops) :
         c === 'discord' ? (game.gensAt(id).filter(g => g.loyal < 5).length ? game.gensAt(id).filter(g => g.loyal < 5).map(g => W.nm(g)).join(', ') : lang('no general to turn', '흔들 장수 없음')) :
-        num(p.troops) + lang(' troops', '명'); };
+        num(p.troops) + lang(' troops', ''); };
     const none = c => W.CARDS[c] === 'foe' ? lang('No enemy city borders yours right now (a kingdom you have a truce with does not count).', '지금은 내 영토와 맞닿은 적의 성이 없습니다. 휴전 중인 나라는 대상이 아닙니다.') : lang('You hold no city to use this on.', '사용할 내 성이 없습니다.');
     const row = (c, i) => { const kind = W.CARDS[c], spots = kind ? where(c) : [];
       const head = '<div><b>' + t('c_' + c) + '</b><br><small>' + t('d_' + c) + '</small></div>';
@@ -1529,7 +1590,7 @@
     if (s.pending.length) {
       const e = game.EV[s.pending[0]]; $('modal').dataset.lock = '1';
       return modal('<h2>' + esc(game.date()) + ' · ' + fill(e.title) + '</h2>' + (e.text ? '<p>' + fill(e.text) + '</p>' : '') + e.options.map((o, k) =>
-        '<p><button class="btn ' + (k ? '' : 'gold') + '" style="width:100%;text-align:left" data-act="opt" data-v="' + k + '">' + fill(o.label) + (k === (e.ai || 0) ? ' <small>(' + t('asHistory') + ')</small>' : '') + '</button></p>').join(''));
+        '<p><button class="btn ' + (k ? '' : 'gold') + '" style="width:100%;text-align:left" data-act="opt" data-v="' + k + '">' + fill(o.label) + (k === (e.ai || 0) ? ' <small style="color:inherit;opacity:.8">(' + t('asHistory') + ')</small>' : '') + '</button></p>').join(''));
     }
     if (s.offers.length) {
       const o = s.offers[0]; $('modal').dataset.lock = '1';
@@ -1538,7 +1599,7 @@
     const me = 'f:' + s.player, news = s.log.slice(s.log.indexOf(newsFrom)+1).filter(x => x.kind !== 'battle' || x.m.indexOf(me) >= 0); newsFrom = s.log.at(-1);
     refresh();
     if ((news.length||game.s.path?.grand&&s.turn%4===0) && newsTitle){const title=newsTitle;$('modal').classList.remove('on');visit(()=>chronicle(news,title));}
-    else if (game.plans().length) council(); else { $('modal').classList.remove('on'); if (newsTitle) toast(t('yourMove', game.date())); }
+    else if (game.plans().length) council(); else { $('modal').classList.remove('on'); if (newsTitle) toast(t('yourMove', game.date())); else if (campaign&&!lessonMode&&game.guile()&&!store.get('guileIntro')) visit(guileIntro); }
     newsTitle = '';
   }
 
@@ -1798,6 +1859,7 @@
       $('modal').classList.remove('on');sheetPath=[];clearReport();pendCard=-1;
       locate(q.to||q.city,q.to?q.city:null);
       if(q.action==='gather')visit(gatherTroops);
+      if(q.action==='banner')$('panel').querySelector('.bannerCard')?.scrollIntoView({block:'start'});
       if(q.action==='guard')$('panel').querySelector('[data-act=guardCity]')?.click();
       return;
     }
@@ -1816,6 +1878,8 @@
         save();refresh();toast(lang('Watch posted at ','수비 배치 · ')+W.nm(game.P[to]));return true;
       });
     }
+    if(a==='banner'&&game&&sel&&!lessonMode){if(game.setFlag(sel,v)){W.play('plan');save();const y=$('panel').scrollTop;refresh();$('panel').scrollTop=y;$('panel').querySelector('.bannerPick [aria-pressed=true]')?.focus({preventScroll:true});}return;}
+    if(a==='spy'&&game&&!lessonMode){if(game.spy(v)){save();if(target)sendN=Math.min(sendN,game.maxSend(sel,target));refresh();toast(nm(game.P[v])+' · '+lang('counted: ','정찰 결과 ')+num(game.s.prov[v].troops));}return;}
     if(a==='courier'&&game&&!lessonMode&&!game.s.over)return W.courier(game,()=>{save();refresh(false);});
     if(a==='preview')return preview();
     if(a==='readBook')return W.readChapter();
@@ -1895,7 +1959,7 @@
     else if (a === 'cardAt') { const [i, id] = v.split(':'), c = game.s.hand[+i], p = game.s.prov[id], before = p.troops;
       $('modal').classList.remove('on');
       if (game.playCard(+i, id)) { pendCard = -1; sel = id; target = null; save(); refresh(); locate?.(id);
-        toast(t('c_' + c) + ' · ' + nm(game.P[id]) + (p.troops !== before ? ' · ' + num(before) + ' → ' + num(p.troops) : '')); }
+        toast(t('c_' + c) + ' · ' + nm(game.P[id]) + (p.troops !== before && !game.report(id).exact ? ' · −25%' : p.troops !== before ? ' · ' + num(before) + ' → ' + num(p.troops) : '')); }
       else toast(t('cardBad')); }
     else if (a === 'cardno') { pendCard = -1; refresh(); }
     else if (a === 'opt') { game.choose(game.s.pending[0], +v); save(); flow(); }
@@ -1912,7 +1976,7 @@
       const n=Math.min(game.gatherPlan(sel,Infinity,target).max,Number($('gatherRange')?.value));
       if(!game.gather(sel,n,target))return;
       $('modal').classList.remove('on');sheetPath=[];
-      if(target)sendN=game.maxSend(sel);
+      if(target)sendN=game.maxSend(sel,target);
       clearReport();save();refresh();
       toast(lang('Ready to march','출전 가능')+' · '+num(game.maxSend(sel)));
     }

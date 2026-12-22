@@ -297,13 +297,13 @@ W.factionPin=(c,x,y,r,f,lit=false)=>{
 // Keep the flag and its garrison in the same tap target on both maps.
 // All bars use the strongest garrison on the whole board as their scale.
 W.armyPins=(c,g,pins,rects,wide)=>{
- const high=Math.max(...g.ids.map(id=>g.s.prov[id].troops));
+ const men=id=>g.known?g.known(id):g.s.prov[id].troops,high=Math.max(...g.ids.map(men));
  const count=wide?12:13;
  c.save();c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.font='bold '+count+'px sans-serif';
  const badges=[],width=c.canvas.width/c.getTransform().a;
  for(const {id,x,y,r} of pins){
-   const p=g.s.prov[id],mine=p.owner===g.s.player,amount=p.troops;
-   const label=W.mapArmy(amount);
+   const p=g.s.prov[id],mine=p.owner===g.s.player,amount=men(id);
+   const label=g.badge?g.badge(id):W.mapArmy(amount),risk=mine&&g.risks?.(id).some(x=>x.could);
    const w=Math.max(wide?18:24,Math.ceil(c.measureText(label).width)+5),h=wide?18:21;
    const intersects=b=>badges.some(a=>a.x<b.x+b.w+1&&a.x+a.w+1>b.x&&a.y<b.y+b.h+1&&a.y+a.h+1>b.y)||
       pins.some(a=>a.id!==id&&a.x+a.r>b.x&&a.x-a.r<b.x+b.w&&a.y+a.r>b.y&&a.y-a.r<b.y+b.h);
@@ -316,7 +316,7 @@ W.armyPins=(c,g,pins,rects,wide)=>{
    // Outline the digits only. Keep the transparent label area tappable.
    const cx=box.x+w/2,cy=box.y+h/2-1,bar=wide?14:20;
    c.lineWidth=2.8;c.strokeStyle='#121719e0';c.strokeText(label,cx,cy);
-   c.fillStyle=mine?'#ffda79':'#fff9eb';c.fillText(label,cx,cy);
+   c.fillStyle=risk?'#ff9a86':mine?'#ffda79':'#fff9eb';c.fillText(label,cx,cy);
    c.fillStyle='#20282795';c.fillRect(cx-bar/2,box.y+h-3,bar,2);
    c.fillStyle=mine?'#ffd478':'#dbe9e6';c.fillRect(cx-bar/2,box.y+h-3,Math.max(2,bar*amount/high),2);
    badges.push(box);rects.push(box);
