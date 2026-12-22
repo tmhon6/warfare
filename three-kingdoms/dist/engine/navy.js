@@ -27,7 +27,16 @@ W.fleetOrders=(game,from,to,save,focus)=>{
  // The crossing in question is drawn on the campaign map, so the order reads as a place and not only as two names.
  let picked=0,chart=null;
  const shown=()=>s.naval?.turn===s.turn?s.naval:routes[picked];
- const paint=()=>{const r=shown();if(chart&&r&&d.open&&chart.clientWidth&&W.turnMap)W.turnMap(chart,game,r.from,r.to);};
+ const choice=()=>!(s.naval?.turn===s.turn)&&routes.length>1;
+ const paint=()=>{const r=shown();if(chart&&r&&d.open&&chart.clientWidth&&W.turnMap)W.turnMap(chart,game,r.from,r.to,false,1,choice()?routes:null);};
+ // A tap on the map picks the crossing whose arrow is nearest.
+ const tap=e=>{
+  if(!choice()||!chart?.turnSpots)return;
+  const box=chart.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top;
+  const reach=q=>{const dx=q.bx-q.ax,dy=q.by-q.ay,u=Math.max(0,Math.min(1,((x-q.ax)*dx+(y-q.ay)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(x-q.ax-u*dx,y-q.ay-u*dy)-(u>.5?4:0);};
+  const near=chart.turnSpots.map((q,i)=>[reach(q),i]).sort((a,b)=>a[0]-b[0])[0];
+  if(near&&near[0]<46&&near[1]!==picked){picked=near[1];d.refreshNames();}
+ };
  const watch=new ResizeObserver(paint);d.addEventListener('close',()=>watch.disconnect(),{once:true});
  d.openMenu=b=>W.nav.menuList(b,[[battle(),()=>W.riverBattle()],[W.nav.back(),()=>d.close()]]);
  d.refreshNames=()=>{
@@ -37,22 +46,21 @@ W.fleetOrders=(game,from,to,save,focus)=>{
    '<h3>'+label(game,post)+'</h3>'+(game.fleetActive(post.from,post.to)&&game.maxSend(post.from)>0?
     '<p>'+supported()+'</p>'+control('cross',L('Plan attack','공격 준비')):
     '<p>'+L('The fleet returns next season.','다음 계절에 수군이 돌아옵니다.')+'</p>'):
-   '<p>'+intro+'</p>'+(routes.length?'<h3>'+L('Choose a crossing','경로 선택')+'</h3>'+routes.map((r,i)=>
-    control('route'+i,label(game,r)+'<small>'+(i===picked?L('On the map','지도에 표시'):L('Show','보기'))+'</small>','aria-pressed="'+(i===picked)+'"')).join('')+
-    '<button class="btn gold" data-order="fight">'+L('Fight for ','수전 시작 · ')+label(game,routes[picked])+' ›</button>':
+   (routes.length?'<h3>'+label(game,routes[picked])+'</h3>'+
+    '<p>'+(routes.length>1?L('Tap another arrow on the map to choose a different crossing. ','지도의 다른 화살표를 누르면 경로를 바꿀 수 있습니다. '):'')+intro+'</p>'+
+    '<button class="btn gold" data-order="fight">'+L('Fight for this crossing','이 경로에서 수전 시작')+' ›</button>':
     '<p>'+L('No open crossing. Ready troops next to an enemy river city or in your own river city.','공격할 수 있는 물길이 없습니다. 강가의 성이나 인접 성에 병력을 준비하세요.')+'</p>');
   const place=shown();
   main.innerHTML='<section class="fleetList">'+(place&&W.turnMap?'<div class="harbor chart"><canvas role="img" aria-label="'+label(game,place)+'"></canvas>'+
     '<p>'+L('The fleet carries the attack from ','수군이 ')+W.nm(game.P[place.from])+L(' across the water to ','에서 물길을 건너 ')+W.nm(game.P[place.to])+L('.','(으)로 공격을 돕습니다.')+'</p></div>':
     '<div class="harbor">'+ship(false)+'</div>')+'<div>'+orders+
    control('practice',L('Practice battle','수전 연습'))+'</div></section>';
-  watch.disconnect();chart=main.querySelector('canvas');if(chart){watch.observe(chart);paint();}
+  watch.disconnect();chart=main.querySelector('canvas');if(chart){watch.observe(chart);chart.onclick=tap;chart.style.cursor=choice()?'pointer':'';paint();}
  };
  function cross(){d.close();focus(s.naval.from,s.naval.to);}
  d.act=k=>{
   if(k==='practice')return W.riverBattle();
   if(k==='cross')return cross();
-  if(k.startsWith('route')){picked=Number(k.slice(5))||0;return d.refreshNames();}
   const r=k==='fight'?routes[picked]:null;if(!r)return;
   W.riverBattle({
    route:()=>label(game,r),cross,

@@ -172,7 +172,7 @@
   G.date = function (t) {
     t = t == null ? this.s.turn : t; const y = this.year(t);
     if(W.ui==='ja'||W.ui.startsWith('zh-'))return y+'年 '+['春','夏','秋','冬'][t%4];
-    return W.ui === 'ko' ? y + '년 ' + ['봄', '여름', '가을', '겨울'][t % 4] : SEASONS[t % 4] + ' ' + y;
+    return W.ui === 'ko' ? y + '년 ' + ['봄', '여름', '가을', '겨울'][t % 4] : SEASONS[t % 4] + ' ' + y + ' CE';
   };
   G.owned = function (f) { return this.ids.filter(id => this.s.prov[id].owner === f); };
   G.income = function (f) { return this.owned(f).reduce((a, id) => a + this.P[id].income, 0); };
