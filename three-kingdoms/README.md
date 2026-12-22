@@ -1,4 +1,4 @@
-# Three Kingdoms · v45
+# Three Kingdoms · v46
 
 The current game for review is in this directory. The original game at the repository root is a separate, older prototype.
 

@@ -59,7 +59,7 @@
   });
   Object.assign(W.STR.ko, {
     sub: '역사 속 큰 전쟁을 지도 위에서. 전쟁을 고르세요.', allGames: '← 모든 게임', allWars: '← 모든 전쟁', wars: '모든 전쟁',
-    more: '더 많은 전쟁이 곧 옵니다', moreP: '전쟁마다 지도와 세력, 장수는 다르고 규칙은 같습니다.', names: '이름 표기', language: '언어',
+    more: '더 많은 전쟁이 곧 옵니다', moreP: '전쟁마다 지도와 세력, 장수는 다르고 규칙은 같습니다.', names: '이름 표기', language: 'Language',   // always in English, so that anyone can find it
     choose: '나라를 고르세요', ruler: '군주', nprov: '영토 $1곳', cont: '이어하기', easy: '쉬움', medium: '보통', hard: '어려움',
     end: '턴 종료', victory: '승리', defeat: '패배', again: '다시 하기', num: '$1,000명',
     hintNone: '금색 병력 표시가 있는 성은 아군입니다. 성을 누르면 출전 가능 인원이 보이고 다시 누르면 선택이 해제됩니다. 드래그하여 지도를 옮기고 두 손가락으로 확대하세요.',
