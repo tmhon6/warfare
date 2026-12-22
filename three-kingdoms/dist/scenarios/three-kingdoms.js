@@ -90,7 +90,7 @@ WARFARE.register({
   generals: [
     { id: 'caocao', name: { hangul: "조조", ko: "Jo Jo", hanja: "曹操", hanzi: "曹操", zh: "Cao Cao", kanji: "曹操", ja: "Sō Sō" }, skills: ['rally'], fac: 'wei', at: 'xuchang', atk: 3, def: 3, loyal: 5, died: 220,
       bio: { en: "Ruler of {f:wei}. A brilliant, ruthless strategist, and a poet.", ko: "{f:wei}의 군주. 냉철하고 뛰어난 전략가이자 시인." } },
-    { id: 'simayi', name: { hangul: "사마의", ko: "Sama Ui", hanja: "司馬懿", hanzi: "司马懿", zh: "Sima Yi", kanji: "司馬懿", ja: "Shiba I" }, skills: ['insight'], fac: 'wei', at: 'luoyang', atk: 2, def: 4, loyal: 3, died: 251,
+    { id: 'simayi', name: { hangul: "사마의", ko: "Sama Ui", hanja: "司馬懿", hanzi: "司马懿", zh: "Sima Yi", kanji: "司馬懿", ja: "Shiba I" }, skills: ['insight'], fac: 'wei', at: 'luoyang', atk: 2, def: 4, loyal: 3, wits: 'wary', died: 251,
       bio: { en: "Patient, cunning adviser. He never loses by rushing.", ko: "참을성 많고 꾀 많은 책사. 서두르다 지는 법이 없습니다." } },
     { id: 'zhangliao', name: { hangul: "장료", ko: "Jang Ryo", hanja: "張遼", hanzi: "张辽", zh: "Zhang Liao", kanji: "張遼", ja: "Chō Ryō" }, skills: ['charge'], fac: 'wei', at: 'hefei', atk: 4, def: 3, loyal: 4, died: 222,
       bio: { en: "The terror of {f:wu}. He once broke a huge army at {p:hefei} with 800 men.", ko: "{f:wu}의 공포. {p:hefei}에서 800명으로 대군을 무너뜨렸습니다." } },

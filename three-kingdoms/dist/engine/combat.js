@@ -191,7 +191,17 @@
       this.phase='deploy';this.live=false;this.order=null;this.time=seconds;this.firstPerson=false;
       this.header.innerHTML=this.armiesHTML;this.header.classList.remove('duelHead');
       $('command').classList.remove('challenge');this.camStart();
-      this.previewUntil=performance.now()+2200;this.paintOrders();this.sync();if(!this.b.quickBattle)this.note(this.b.melee?t(this.b.duel.won===this.me?'duelUp':'duelDown',Math.round(100*W.duelEdge(this.b))):t('drawn'));W.play('drums');
+      this.previewUntil=performance.now()+2200;this.paintOrders();this.sync();if(!this.b.quickBattle)this.note((this.b.melee?t(this.b.duel.won===this.me?'duelUp':'duelDown',Math.round(100*W.duelEdge(this.b))):t('drawn'))+this.ruse());W.play('drums');
+    }
+    // What the banners hid comes out when the lines form: a trap sprung, a report that lied, or help from the next city.
+    ruse(){
+      const b=this.b,L=W.local,n=x=>Math.round(x*1000).toLocaleString('en-US'),out=[];
+      if(b.duped)out.push(L('They expected a weak garrison. Your ambush adds 35%.','적은 수비가 약하다고 믿었습니다. 매복 효과 +35%.','敵軍以為守備空虛。伏兵 +35%。','敵は守りが薄いと信じた。伏兵 +35%。'));
+      const q=b.report;
+      if(q&&!q.exact&&b.D0>q.hi+.5)out.push(L('The report lied: '+n(b.D0)+' are here, not '+n(q.hi)+'.','보고가 거짓이었습니다. '+n(q.hi)+'명이 아니라 '+n(b.D0)+'명입니다.','軍情有假：守軍 '+n(b.D0)+'。','報告は偽り。守備兵は '+n(b.D0)+'。'));
+      else if(q&&!q.exact&&b.D0<q.lo-.5)out.push(L('The banners were a bluff: only '+n(b.D0)+' are here.','깃발은 허세였습니다. '+n(b.D0)+'명뿐입니다.','虛張聲勢：守軍僅 '+n(b.D0)+'。','旗は虚勢。守備兵は '+n(b.D0)+' のみ。'));
+      if(b.help>=.5)out.push(L('Neighbouring cities sent about '+n(Math.round(b.help))+' to the defenders.','이웃한 성이 수비군에 약 '+n(Math.round(b.help))+'명을 보탰습니다.','鄰城援軍約 '+n(Math.round(b.help))+'。','隣の城から援軍 約'+n(Math.round(b.help))+'。'));
+      return out.length?' '+out.join(' '):'';
     }
     duelTick(dt) {
       if(this.arena){this.arena.tick(dt);return;}

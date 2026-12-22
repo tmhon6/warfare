@@ -185,7 +185,7 @@
       const {primary,note}=W.mapName(p,close);
       const size=here?15:13, font=(here?'600 ':'500 ')+size+'px sans-serif';
       c.font=font;
-      const digits=W.mapArmy(s.prov[id].troops),count=document.getElementById('lesson')&&here?c.measureText(digits).width+15:0;
+      const digits=game.badge?game.badge(id):W.mapArmy(s.prov[id].troops),count=document.getElementById('lesson')&&here?c.measureText(digits).width+15:0;
       const w=Math.ceil(Math.max(c.measureText(primary).width,note?c.measureText(note).width*.8:0)+14+count);
       const h=note?40:here?25:21;
       const dx=r+w/2+6,dy=r+h/2+6;

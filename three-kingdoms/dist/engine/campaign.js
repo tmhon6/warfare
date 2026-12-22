@@ -55,7 +55,7 @@
   }
   function leader(game,id,n){
     const p=game.s.prov[id];
-    if(n!=null&&n*2<p.troops)return null;
+    if(n!=null&&!(game.rides?game.rides(id,n):n*2>=p.troops))return null;
     const ix=game.champion(game.gensAt(id,p.owner).map(g=>game.s.gens.indexOf(g)));
     return game.s.gens[ix]||null;
   }

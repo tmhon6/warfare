@@ -94,11 +94,13 @@
     this.manner=!g?'steady':g.atk>=5||has('duel')||has('charge')?'fierce':g.def>=4||has('wall')?'guarded':has('insight')||has('ambush')||has('fire')?'sly':'steady';}
    this.actors=[this.p,this.q];for(const u of this.actors)W.advanceMount?.(u,0);this.cover=obstacles();this.yaw=.145;this.pitch=.19;
    this.keys=new Set();this.axis={x:0,y:0};this.finished=false;this.hide=null;this.parries=0;
+   // Breath: in a campaign duel every move costs some, and a move made for nothing costs more. Reading him well gives it back.
+   this.breath=1;
    this.sweep=1;this.exchange=0;this.hitStop=0;this.lock=0;this.elapsed=0;this.coolText=0;this.first=true;
    this.flash=0;this.tilt=0;this.recover=0;this.inkSide=1;this.inkTime=0;this.inkAttack=false;
    c.field.roam=this;c.field.endGesture();c.field.host.classList.add('free');
    const buttons=[['thrust','nearbyHit','J','thrust'],['guard','holdGuard','K','parry'],['dodge','dashHint','Space','feint']];
-   $('tactical').innerHTML='<div class="tactics">'+buttons.map(([id,tip,key,icon])=>
+   $('tactical').innerHTML=(this.hot?'<div class="breath" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="'+W.local('Breath','호흡','氣息','呼吸')+'"><span>'+W.local('Breath','호흡','氣息','呼吸')+'</span><div><i></i></div></div>':'')+'<div class="tactics">'+buttons.map(([id,tip,key,icon])=>
      '<button data-act="skill" data-v="'+id+'">'+W.icon(icon)+'<span><b>'+t(id)+'</b><small>'+t(tip)+'</small></span><kbd>'+key+'</kbd></button>').join('')+'</div>';
    const stage=this.stage=$('field').parentElement;stage.classList.add('arena');
    stage.insertAdjacentHTML('beforeend','<div id="brush" aria-hidden="true"></div><div id="rivalCue" aria-hidden="true"><i></i></div>'+
@@ -221,6 +223,7 @@
     }else if(p.queued&&q.wind)line=this.words.queued;
     else if(p.rush)line=L('Get ready to thrust','찌르기 준비','準備出槍','突きの準備');
     else if(this.hide)line=t('coverHelp');
+    else if(p.winded)line=this.words.winded;
     else if(p.stun)line=L('Recovering…','회복 중…','恢復中…','体勢を戻している…');
     else if(q.wind>0&&p.slip&&p.slip>=q.wind)line=L('Sidestep · get ready','회피 중 · 반격 준비','側閃 · 準備反擊','回避中 · 反撃の準備');
     else if(q.wind>0&&q.style==='lance'&&p.guard&&p.early&&!p.evade){
@@ -269,7 +272,7 @@
       row('rise',t('guard'),L('Block when the ring closes. Thrust as the spears meet to lift his guard.','원이 좁혀질 때 막고, 창이 맞닿으면 곧바로 찔러 올리세요.','光圈收緊時格擋，雙槍相碰時向上挑。','輪が縮んだら防ぎ、槍が当たる瞬間に突き上げよう。'))+
       row('sweep',t('dodge'),L('Dodge the dive. Tap Thrust as he passes to spin through the air.','내려찍기를 피한 뒤 상대가 지나갈 때 찌르면 공중에서 회전합니다.','向側面閃過敵槍，擦身而過時出槍橫掃。','横にかわし、相手が通り過ぎる時に突いて薙ぎ払おう。'))+
       row('tiger',t('inCover'),L('Stay hidden for a moment. Step out and thrust quickly for a longer lunge.','잠시 몸을 숨기세요. 나오는 순간 찌르면 더 멀리 돌진합니다.','先躲在掩體後，現身立刻出槍，突進更遠。','少し隠れ、飛び出すと同時に突くと遠くまで踏み込める。'))+
-      '<footer>'+(this.c.b.rescue?L('First to two. A draw leaves the road blocked.','두 점 선승. 비기면 길이 막힙니다.','先得兩分。平手則道路仍被封鎖。','二本先取。引き分けなら道は塞がれたまま。'):this.c.b.campaignField?L('First to 5 hits wins the duel. Block 6 times at a tied score to draw. He strikes faster as the duel goes on, and sometimes twice in a row.','다섯 번 먼저 맞히면 일기토에서 이깁니다. 동점일 때 여섯 번 막으면 비깁니다. 대결이 길어질수록 상대가 빨라지고, 두 번 연달아 찌르기도 합니다.','先得五分者勝。平分時格擋六次則平手。對手越戰越快，有時連刺兩次。','五本先取。同点で六回防ぐと引き分け。相手は次第に速くなり、二連続で突くこともある。'):t('touch3'))+'</footer></dialog>');
+      '<footer>'+(this.c.b.rescue?L('First to two. A draw leaves the road blocked.','두 점 선승. 비기면 길이 막힙니다.','先得兩分。平手則道路仍被封鎖。','二本先取。引き分けなら道は塞がれたまま。'):this.c.b.campaignField?L('First to 5 hits wins the duel. Block 6 times at a tied score to draw. He strikes faster as the duel goes on, and sometimes twice in a row. Every move costs breath, and one made for nothing costs double, so watch him first. Blocks, dodges and hits give it back.','다섯 번 먼저 맞히면 일기토에서 이깁니다. 동점일 때 여섯 번 막으면 비깁니다. 대결이 길어질수록 상대가 빨라지고, 두 번 연달아 찌르기도 합니다. 움직일 때마다 호흡이 줄고 헛된 동작은 두 배로 줄어드니 먼저 상대를 살피세요. 막거나 피하거나 맞히면 호흡이 돌아옵니다.','先得五分者勝。平分時格擋六次則平手。對手越戰越快，有時連刺兩次。每個動作都耗氣息，白費的動作加倍，先看清對手。格擋、閃避和擊中可恢復氣息。','五本先取。同点で六回防ぐと引き分け。相手は次第に速くなり、二連続で突くこともある。動くたびに呼吸を使い、無駄な動きは倍になる。まず相手を見よう。防御、回避、命中で呼吸が戻る。'):t('touch3'))+'</footer></dialog>');
    this.moveList=$('moveList');this.book=$('combos');this.move=$('comboName');
    this.moveList.onclick=()=>{
      if(this.finished)return;
@@ -308,6 +311,7 @@
      linked:L('Double strike!','두 번 연속!','二連擊！','二連撃！'),
      hit:L('Clean hit!','명중!','命中！','命中！'),
      again:L('Again! Block!','한 번 더! 막으세요!','再來！格擋！','もう一度！防げ！'),
+     winded:L('Out of breath! Wait for his move','숨이 찼습니다! 상대의 움직임을 기다리세요','氣力耗盡！等候對手出招','息切れ！相手の動きを待とう'),
      riposte:L('He turns it! Block!','받아쳤습니다! 막으세요!','被架開！快格擋！','受け流された！防げ！'),
    });
    const note=document.createElement('p');note.className='chainNote';
@@ -508,6 +512,16 @@
    el.style.transform='translateX('+(-105*(inset**3+outset**2))+'%)';
   }
   cutin(side,duration){this.inkTime=duration;this.inkSide=side;this.inkAttack=true;}
+  // False when there is no breath left: the fighter stands gasping and the rival comes at once.
+  spend(cost){
+   if(!this.hot)return true;
+   if(this.breath<cost){
+    this.p.winded=1.7;this.breath=.34;this.p.guard=0;this.pounce=true;
+    if(!this.q.wind)this.q.cool=min(this.q.cool||0,.12);
+    this.text=this.words?.winded||'';this.coolText=1.6;W.play('drums');this.hud();return false;
+   }
+   this.breath-=cost;return true;
+  }
   action(a,side=0){
    if(this.blocked())return;
    const {c,p,q}=this;
@@ -533,12 +547,13 @@
     this.coolText=0;this.hud();return;
    }
    this.start();
-   if(p.stun)return;
+   if(p.stun||p.winded)return;
    if(p.rush){
     if(a==='thrust')return;
     p.rush=0;
    }
    if(a==='thrust'&&this.canRush()){
+    if(!this.spend(.2))return;
     p.rush=1.44;p.special=null;p.queued=0;p.opening=null;
     p.yaw=dir(p,q);this.lookAt();W.play('charge');this.hud();return;
    }
@@ -548,6 +563,7 @@
    }
    if(p.dodge)return;
    if(a==='thrust'&&!p.cool){
+    if(!this.spend(q.exposed||p.surprise||this.linked?0:.36))return;
     const ready=dist(p,q)<(p.surprise?5.1:4.5)&&!between(p,q,this.cover);
     this.beginMove(ready?(p.surprise?'tiger':q.exposed&&p.opening?p.opening:null):null);
     p.queued=0;p.opening=null;
@@ -555,10 +571,12 @@
     this.lookAt();p.yaw=dir(p,q);W.play('select');
     if(dist(p,q)<5)this.cutin(0,.37);
    }else if(a==='guard'&&!p.guardCool&&!p.cut){
+    if(!this.spend(q.wind>0||this.second?.12:.34))return;
     p.early=q.style==='lance'&&(!q.wind||q.wind>(c.b.plan==='pass'?.78:.62));
     p.blockLength=this.hot&&this.exchange>2?.5:max(c.b.plan==='pass'?.81:.69,this.guided?q.wind+.23:0);p.guard=p.blockLength;p.guardCool=this.hot&&this.exchange>2?.7:.92;this.lookAt();p.yaw=dir(p,q);
     W.play('click');
    }else if(a==='dodge'&&!p.evade){
+    if(!this.spend(q.wind>0?.14:.34))return;
     const v=this.movement();p.dash=side?this.yaw+side*PI/2:hypot(v.x,v.z)>.2?atan2(v.z,v.x):this.yaw+this.sweep*PI/2;
     p.dashSide=sin(p.dash-this.yaw);
     const read=q.wind>0&&q.wind<=(q.style==='lance'?.69:.46);
@@ -574,6 +592,7 @@
   tempo(){const d=this.c.b.duel,last=this.hot&&max(d.score.A,d.score.D)>=this.goal-1;return max(.45,1-.085*this.heat())*(last?.82:1);}
   point(which,parry=false){
    const {p,q,c}=this,d=c.b.duel;
+   if(parry||which==='A')this.breath=min(1,this.breath+(parry?.18:.12));
    if(parry){this.parries++;this.message('justBlocked');W.play('steel');}
    else{
     d.score[which]++;c.showScore();
@@ -689,6 +708,8 @@
       q.flurry=!this.second&&q.style!=='lance'&&this.heat()>=1.5&&Math.random()<(this.manner==='fierce'?.7:this.manner==='guarded'?.2:.45);
     }
     this.second=false;
+    // He sees you gasping and does not wait.
+    if(this.pounce){this.pounce=false;q.style='quick';q.duration=.78;q.flurry=false;}
     q.wind=q.duration;q.aim=dir(q,this.p);q.guard=0;q.cut=q.follow=0;
     W.play('drums');
   }
@@ -718,9 +739,10 @@
     }
     const last=p.cut,wind=q.wind;
     for(const u of this.actors){
-      for(const k of ['stun','cut','guard','dodge','evade','cool','wind','follow','exposed','bounce','guardCool','surprise','queued','slip','motion','rebuff'])
+      for(const k of ['stun','cut','guard','dodge','evade','cool','wind','follow','exposed','bounce','guardCool','surprise','queued','slip','motion','rebuff','winded'])
         u[k]=max(0,(u[k]||0)-dt);
     }
+    if(this.hot&&!p.guard&&!p.cut&&!p.dodge&&!p.rush)this.breath=min(1,this.breath+.085*dt);
     if(this.chain)this.advanceChain(dt);
     if(!q.exposed)p.opening=null;
     // Use wind at the START of this step. Guard must still be up on the
@@ -829,6 +851,7 @@
       if(gap>3.46||p.dodge||abs(angle(dir(q,p)-q.aim))>.52){
         this.readCharge=false;
         q.exposed=1.44;p.opening=p.slip?'sweep':null;this.sweep*=-1;this.message('counter',.7);
+        if(p.slip)this.breath=min(1,this.breath+.18);
         if(p.slip&&!c.field.reduced){this.slow=.55;W.play('cue');}
       }else if(p.guard&&q.style==='lance'&&p.early){
         p.guard=0;p.guardCool=.38;p.bounce=.23;p.queued=0;p.opening=null;
@@ -927,9 +950,10 @@
      label.textContent=rush||p.rush?w.charge:t('thrust')+(open||ready&&!p.cool?' ✦':'');
      hint.textContent=b?(open?w.now:w.wait):rush||p.rush?this.names.break:ready&&!p.cool?this.names[ready]:t('nearbyHit');
     }
+    if(this.hot){const m=$('tactical').querySelector('.breath');if(m){const v=Math.round(100*this.breath);m.querySelector('i').style.width=v+'%';m.setAttribute('aria-valuenow',v);m.classList.toggle('low',this.breath<.3||!!p.winded);}}
     this.buttons.forEach((el,i)=>{
       el.setAttribute('aria-pressed',String(!![p.cut,p.guard,p.dodge][i]));
-      el.disabled=this.finished||c.paused||!!p.stun||!![p.cool||p.rush,p.guardCool||p.cut,p.evade][i];
+      el.disabled=this.finished||c.paused||!!p.stun||!!p.winded||!![p.cool||p.rush,p.guardCool||p.cut,p.evade][i];
     });
     if(this.guided){
       // Replace the defensive actions only during the bonus window.
