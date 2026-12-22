@@ -153,14 +153,16 @@ W.battleContext=c=>{
  const from=W.nm(g.P[b.from]),place=W.nm(g.P[b.to]),me=c.nameOf(c.me),rival=c.nameOf(c.foe);
  c.panelOpen=true;c.paused=true;c.arena?.clearInputs();
  const last=b.log.at(-1);
- const event=duel?tx('Clean hits','유효타')+' · '+b.duel.score[c.me]+' – '+b.duel.score[c.foe]:
+ const event=duel&&W.Duel&&c.arena instanceof W.Duel?tx('Strength','체력')+' · '+Math.round(c.arena.bout?.hp.me??100)+' – '+Math.round(c.arena.bout?.hp.foe??100):duel?tx('Clean hits','유효타')+' · '+b.duel.score[c.me]+' – '+b.duel.score[c.foe]:
   last?.round?tx('Round ','제')+last.round+tx(' · Enemy order ','합 · 적 전술 ')+(c.formationNames?.[last['t'+c.foe]]||W.t(last['t'+c.foe])):
   tx('The duel ended level. The armies are ready.','일기토는 무승부입니다. 이제 양군이 맞섭니다.');
  const who=W.nm(g.F[c.ids[0]])+' · '+me+' ('+Math.round(1000*b[c.me]).toLocaleString()+') &nbsp; / &nbsp; '+W.nm(g.F[c.ids[1]])+' · '+rival+' ('+Math.round(1000*b[c.foe]).toLocaleString()+')';
  const lead=c.arena?.chain?tx('Tap Spin or Lift before the gold bar empties to land a second hit.','금빛 게이지가 사라지기 전에 회전이나 올리기를 누르면 한 번 더 공격합니다.'):c.arena?.hide?tx('You are in cover. Strike as you emerge.','엄폐 중입니다. 모습을 드러내며 기습하세요.'):c.arena?.q?.wind>0?tx('Your rival is winding up. Watch the cue for Block or Dodge.','상대가 공격을 준비합니다. 막기 또는 회피 신호를 보세요.'):tx('Tap Charge at a distance. Aim for the gold timing window. Block a strike, then tap Thrust to counter.','거리가 멀면 돌진하세요. 금빛 구간을 노리세요. 적의 공격을 막은 뒤 찌르기로 반격하세요.');
  const options=[];
 
- const panel=W.contextView(from+' → '+place,[
+ const panel=W.contextView(from+' → '+place,W.Duel&&c.arena instanceof W.Duel?[
+ [tx('What happened','지금까지'),event],...W.duelRules(),[rival,W.duelStyle(c.arena.wits)],[c.arena.art.name,c.arena.art.does]
+ ]:[
  [tx('What happened','지금까지'),event],
  [tx('Who is here','참전한 장수'),who],
  [tx('Your goal','목표'),duel?tx('Land '+(b.rescue?2:3)+' hits first. Use cover to line up a surprise attack.',(b.rescue?2:3)+'번 먼저 맞히세요. 엄폐물을 이용해 기습할 수 있어요.'):tx('Break their formation in three rounds. Right now you have '+b.arrows[c.me]+' volleys left.','세 번의 교전 안에 적진을 무너뜨리세요. 남은 일제 사격은 '+b.arrows[c.me]+'회입니다.')],

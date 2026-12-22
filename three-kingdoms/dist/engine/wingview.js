@@ -128,7 +128,7 @@
     // Which moments decided it, in the order they happened.
     story() {
       const out = [], names = lanes().map(x => x.toLowerCase()), w = this.w, d = this.b.duel;
-      if (this.b.melee && d?.won) out.push(L(this.nm(d[d.won]) + ' won the duel ' + Math.max(d.score.A, d.score.D) + '–' + Math.min(d.score.A, d.score.D) + '.', '일기토 승자 · ' + this.nm(d[d.won]) + ' ' + Math.max(d.score.A, d.score.D) + '–' + Math.min(d.score.A, d.score.D)));
+      if (this.b.melee && d?.won) out.push(L(this.nm(d[d.won]) + ' won the duel: +' + Math.round(100 * W.duelEdge(this.b)) + '% for his army.', '일기토 승자 · ' + this.nm(d[d.won]) + ' · 전력 +' + Math.round(100 * W.duelEdge(this.b)) + '%'));
       for (const q of w.log) {
         const at = L('Round ' + q.round + ': ', '제' + q.round + '합 · ');
         q.lanes.forEach((x, i) => {

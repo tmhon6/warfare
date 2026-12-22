@@ -116,7 +116,7 @@
       if(this.b.lesson&&this.b.role!=='command'){
         this.time=W.arenaDuration;
         $('command').classList.add('challenge');
-        this.showScore();this.arena=new W.Arena(this);
+        this.showScore();this.arena=new (this.b.campaignField&&!this.b.rescue&&W.Duel||W.Arena)(this);
         this.keys=e=>{if(e.code==='KeyP'&&!e.repeat&&!this.panelOpen)this.act('pause');};
         document.addEventListener('keydown',this.keys);
         return;
@@ -158,7 +158,7 @@
       const {b,game:g}=this,d=b.duel;
       const champion=(side,i)=>{
         const f=g.F[this.ids[i]],you=side===this.me;
-        const choose=you&&!this.live&&!b.over&&!b.story&&b['g'+side].length>1;
+        const choose=you&&!this.live&&!b.over&&!b.story&&!b.campaignField&&b['g'+side].length>1;
         const name=choose?'<select id="champion" aria-label="'+t('pick')+'">'+b['g'+side].map(j=>
           '<option value="'+j+'" '+(d[side]===j?'selected':'')+'>'+nm(g.s.gens[j])+'</option>').join('')+'</select>':
           '<strong>'+this.nameOf(side)+'</strong>';

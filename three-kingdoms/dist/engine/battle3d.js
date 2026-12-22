@@ -577,10 +577,10 @@
     const m=new T.Matrix4();mesh.getMatrixAt(mesh.count-1,m);
     const tip=vec(0,0,2.04).applyMatrix4(m),base=vec(0,0,u.motion?1.29:1.77).applyMatrix4(m);
     const path=u.points;
-    if(u.motion||u.cut||u.follow||u.wind&&u.wind<=(u.style==='lance'?.69:.29)){
+    if(u.motion||u.cut||u.follow||u.slash||u.wind&&u.wind<=(u.style==='lance'?.69:.29)){
       if(!path.length||t>path[0].t)path.unshift({tip,base,t});
     }
-    while(path.length&&(path.length>11||t-path[path.length-1].t>(u.motion?.18:.082)))path.pop();
+    while(path.length&&(path.length>11||t-path[path.length-1].t>(u.motion?.18:u.slash?.16:.082)))path.pop();
     const pos=geometry.attributes.position;
     for(let i=0;i<path.length;i++){
       const {tip,base}=path[i];pos.setXYZ(i*2,base.x,base.y,base.z);pos.setXYZ(i*2+1,tip.x,tip.y,tip.z);
@@ -598,11 +598,13 @@
     }
     const mounted=u.mounted,step=sin(beat)*run*(mounted?.17:1),breath=sin(t*2.8+i);
     const thrust=max(0,press),{rise,sweep,tiger,wind,turn,lift,recoil}=choreography(u);
+    // A campaign duel hands over the exact place of hand and spear. A leap keeps its own choreography.
+    const rig=!aerial&&!u.motion&&!u.wind&&!u.follow&&u.rig||null;
     const arm=i?1:-1,upstroke=rise*(turn-.41),across=sweep*(turn-.46);
     const guard=ease(u.guard/.08)*ease(((u.blockLength||.38)+.015-u.guard)/.09),dodge=sin(u.dodge/.42*PI);
     const tracking=mounted&&u.ride?u.ride.aim:0;
-    const twist=tracking*.63+arm*((mounted?-.22:-.44)+.61*thrust-.76*wind-.44*guard+.07*breath+.97*across-.29*recoil)+.15*step;
-    const lean=.08+(mounted?.064*(u.ride?.load||0):0)+flight*(.222+.032*sin(beat-.55))+(mounted?-.91*pitch+.012*run*sin(beat-.7):0)+.34*thrust+.13*run+.12*guard-.36*rear-.21*wind-.25*upstroke+.22*tiger-.16*recoil;
+    const twist=tracking*.63+(rig?rig.twist+.02*breath+.15*step:arm*((mounted?-.22:-.44)+.61*thrust-.76*wind-.44*guard+.07*breath+.97*across-.29*recoil)+.15*step);
+    const lean=.08+(mounted?.064*(u.ride?.load||0):0)+flight*(.222+.032*sin(beat-.55))+(mounted?-.91*pitch+.012*run*sin(beat-.7):0)+.34*thrust+.13*run+.12*guard-.36*rear-.21*wind-.25*upstroke+.22*tiger-.16*recoil+(rig?rig.lean:0);
     const shift=(mounted?.008:-.046)+.041*step+(mounted?.055*(u.ride?.bank||0):0)-.22*dodge+.13*across+.098*wind*arm;
     const drop=flight*(.055-.005*cos(beat-1.41))+(mounted?.674-(.44+.32*flight)*bob+.003*run*sin(beat-1.18):-.074)-.055*guard-.12*thrust-.23*dodge-.029*abs(step)+(mounted?.006:.022)*breath+.18*upstroke-.115*tiger-.055*wind;
     chest.rotation.set(lean,twist,.048*step+.32*dodge-.14*rear,'YXZ');
@@ -635,9 +637,9 @@
         if(!aerial)put(field.contact,base,x,.019,foot,-PI/2,0,0,.32,.48,1);
       }
       const hand=a===arm;
-      const hy=hand?1.054+.135*thrust+.27*guard+.22*wind+.059*breath+.42*upstroke+.14*lift+.13*recoil:1.105+.16*guard-.085*step;
-      const hz=hand?.135+.51*thrust-.35*wind-.12*step-.125*recoil:.397-.14*thrust+.092*step;
-      const hx=hand?arm*(.39-.18*thrust-.26*guard+.105*wind+.12*across):-arm*(.177+.166*thrust);
+      const hy=hand&&rig?rig.hy+.012*breath:hand?1.054+.135*thrust+.27*guard+.22*wind+.059*breath+.42*upstroke+.14*lift+.13*recoil:1.105+.16*guard-.085*step;
+      const hz=hand&&rig?rig.hz-.05*step:hand?.135+.51*thrust-.35*wind-.12*step-.125*recoil:.397-.14*thrust+.092*step;
+      const hx=hand&&rig?rig.hx:hand?arm*(.39-.18*thrust-.26*guard+.105*wind+.12*across):-arm*(.177+.166*thrust);
       const elbow=vec(hx-a*.254,hy-1.308,hz);
       const reach=elbow.length(),along=elbow.clone().normalize();
       const pole=vec(a*.78,-.84,-.97);
@@ -655,8 +657,8 @@
         const goal=target.applyMatrix4(body.clone().invert()).sub(vec(hx,hy,hz));
         const attack=u.locked?1:ease(thrust)*(aerial&&!aerial.dive?1-ease((aerial.t-.36)/.17):1);
         const rest=-.47-.059*breath-.18*(1-run)+.48*wind-.82*lift-.38*guard-lean;
-        const pitch=mix(rest,-Math.atan2(goal.y,Math.hypot(goal.x,goal.z)),attack)-1.76*upstroke-.29*recoil+.08*tiger;
-        const yaw=mix(-twist+arm*(.48+.52*wind-1.51*guard+.095*step),Math.atan2(goal.x,goal.z),attack)-arm*(2.21*across-.38*recoil);
+        const pitch=rig?rig.pitch-lean:mix(rest,-Math.atan2(goal.y,Math.hypot(goal.x,goal.z)),attack)-1.76*upstroke-.29*recoil+.08*tiger;
+        const yaw=rig?rig.yaw+.37*tracking:mix(-twist+arm*(.48+.52*wind-1.51*guard+.095*step),Math.atan2(goal.x,goal.z),attack)-arm*(2.21*across-.38*recoil);
         const length=u.locked?1.13:mix(1.17,min(1.41,max(.91,goal.length()/2.075)),attack);
         put(m.spear,body,hx,hy,hz,pitch,yaw,0,1.18,1.16,length);
         glint(field,body,hx,hy,hz,pitch,yaw,t,thrust);
@@ -1052,11 +1054,12 @@
       const motion=unit?choreography(unit):null;
       const slice=motion?motion.sweep*(motion.turn-.44):0,rise=motion?motion.rise*(motion.turn-.4):0;
       const extent=unit||move==='thrust'?close:0;
-      const gx=(low?.152:.31)+sweep*.08-.16*extent+.033*gait-.14*guard-.34*slice;
-      const gy=(-.214+.169*guard)+.082*press+.298*rise+.016*sin(t*2.1)+.013*run*cos(beat*2);
-      const gz=-.54-extent*.45;
+      const eye=unit&&!unit.motion&&unit.eye||null;
+      const gx=eye?eye.gx+.033*gait:(low?.152:.31)+sweep*.08-.16*extent+.033*gait-.14*guard-.34*slice;
+      const gy=eye?eye.gy+.016*sin(t*2.1)+.013*run*cos(beat*2):(-.214+.169*guard)+.082*press+.298*rise+.016*sin(t*2.1)+.013*run*cos(beat*2);
+      const gz=eye?eye.gz:-.54-extent*.45;
       bone(m.fore,view,gx+.15,gy-.159,gz+.3,gx,gy,gz);
-      const roll=-.055-.35*guard-.04*extent+.031*gait-1.32*rise,pointYaw=PI+(.095+1.06*guard+.26*sweep-.044*extent+1.73*slice);
+      const roll=eye?eye.tilt+.031*gait:-.055-.35*guard-.04*extent+.031*gait-1.32*rise,pointYaw=PI+(eye?eye.turn:.095+1.06*guard+.26*sweep-.044*extent+1.73*slice);
       const kit=army.general||(army.general=generalKit(field,army,i));
       put(kit.glove,view,gx,gy,gz,-.33,pointYaw-PI,0,1.04,1.04,1.04);
       put(m.spear,view,gx,gy,gz,roll,pointYaw,0,1.18,1.18,1.1);
@@ -1833,6 +1836,11 @@
     });
   }
   function targetCue(field,arena){
+    if(arena.mark){
+      const {x,z}=arena.q,at=vec(x,2.02,z).project(field.cam),top=vec(x,3.55,z).project(field.cam);
+      if(at.z<1)arena.mark(50+at.x*50,50-at.y*50,Math.abs(top.y-at.y)*field.h*.5*2.05);
+      return;
+    }
     const el=document.getElementById('rivalCue');
     if(!el)return;
     const {x,z,wind}=arena.q;
@@ -2066,7 +2074,7 @@
       if(arena&&prev!==this.pov&&arena.p.points)arena.p.points.length=0;
       const pulse=arena&&!this.reduced?(arena.p.rush?5:arena.slow?-4:0):0;
       this.chargeLens=mix(this.chargeLens||0,pulse,1-Math.exp(-dt*10));
-      const fov=arena?(aspect<1?(this.pov?68:60):this.pov?56:49)+this.chargeLens:this.chapter&&!duel?(aspect<1?59:38):this.pov&&this.r?(aspect<1?65:46):32;
+      const fov=arena?(aspect<1?(this.pov?68:60):this.pov?(arena.mark?45:56):49)+this.chargeLens:this.chapter&&!duel?(aspect<1?59:38):this.pov&&this.r?(aspect<1?65:46):32;
       if(this.cam.fov!==fov){this.cam.fov=fov;this.cam.updateProjectionMatrix();}
       const yaw=this.orbit+(this.reduced?0:duel?.065*sin(t*.8)-.065:.155*sin(t*.43+.34));
       const dist=duel?(this.high?10.6:6.63)*max(1,1.72/max(.66,aspect))/this.zoom:
