@@ -73,7 +73,6 @@ info.querySelector('section').innerHTML='<h2>'+L('From clay to ink','유물과 �
  '</p><img src="art/ink-han.png" loading="lazy" alt="'+L('Watchtower, granary and well','망루, 곡창, 우물')+'"><p>'+
  L('The first three objects inspired the game’s watchtower, granary and well. Open any of the three to see its ink illustration beside the photograph. The colors and ribbons are artistic choices.','첫 세 유물은 게임 속 망루와 곡창, 우물의 모델입니다. 이 세 유물은 열면 사진과 수묵화가 나란히 보입니다. 색과 장식은 상상으로 더했습니다.')+
  '</p><a href="media/Museum-Photos.pdf" target="_blank" rel="noopener">'+L('All photos · PDF','사진 모음 · PDF')+'</a>'+
- (location.protocol==='file:'?'':'<a href="./?scene=convoy">'+L('Play convoy defense','수송대 지키기')+'</a>')+
  '<p>'+L('The three museums offer these photographs under CC0. Favorites are saved in this browser when storage is available. Save list downloads a text file.','세 박물관은 이 사진을 CC0로 공개했습니다. 즐겨찾기는 브라우저에 저장되며 목록을 텍스트 파일로 내려받을 수 있습니다.')+'</p>'+
  '<p>'+L('Photo sheets','사진 모음')+'</p><a href="media/Han-Met.jpg" download>Met</a><a href="media/Han-Cleveland.jpg" download>Cleveland</a><a href="media/Han-Chicago.jpg" download>Chicago</a><br>'+
  '<a href="https://www.metmuseum.org/policies/image-resources" target="_blank" rel="noopener">The Met ↗</a>'+

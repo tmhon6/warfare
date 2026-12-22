@@ -22,9 +22,7 @@ const cast=[
 ];
 const clips=[
  ['Tianshui-Intro','Gate-Poster',93,'The silent gate','고요한 성문','A scout sees an empty gate. Should the army advance?','정찰병이 비어 있는 성문을 보았습니다. 진군해도 될까요?','intro'],
- ['Jieting-Intro','Grain-Poster',95,'The last crossing','마지막 나루','A grain convoy faces a dangerous crossing.','군량을 실은 수송대가 위험한 나루를 건넙니다.','crossing'],
- ['Hidden-Tiger-Gameplay','Changban-Defense',42,'Hold the bridge','다리를 지켜라','Stop the riders until the last group gets across.','마지막 무리가 건널 때까지 기병을 막으세요.','changban'],
- ['Jieting-Convoy','Jieting-Defense',95,'Defend the carts','수레를 지켜라','Watch when the player raises the shield.','방패를 올리는 순간을 눈여겨보세요.','convoy']
+ ['Jieting-Intro','Grain-Poster',95,'The last crossing','마지막 나루','A grain convoy faces a dangerous crossing.','군량을 실은 수송대가 위험한 나루를 건넙니다.','crossing']
 ];
 // The game portraits are original. Link the stage studies separately.
 const catalog='https://www.beijingopera.org/';
