@@ -18,7 +18,7 @@
     more: 'More wars to come', moreP: 'Each war is its own map, sides and generals on the same rules.', names: 'Names in', language: 'Language',
     choose: 'Choose your kingdom', ruler: 'Ruler', nprov: '$1 provinces', cont: 'Continue', easy: 'Easier', medium: 'Medium', hard: 'Hard',
     end: 'End turn', victory: 'Victory', defeat: 'Defeat', again: 'Play again', num: '$1,000',
-    hintNone: 'Gold troop labels mark your cities. Tap a city to see who can march. Tap it again to clear the selection. Drag to move the map or pinch to zoom.',
+    hintNone: 'Gold troop labels mark your cities. Tap a city to see who can march. To attack, tap one of your cities and a rival’s next to it, in either order. Tap a city again to clear the selection. Drag to move the map or pinch to zoom.',
     send: 'Send <b id="sendN">$1</b> of $2', against: ' against <b>$1</b>', attack: 'Attack', march: 'March', cancel: 'Cancel',
     troops: 'Troops: <b>$1</b>', canMarch: ' ($1 can march)', income: 'Gold each season: <b>$1</b>', capital: ', walled capital', defence: 'Defense ×$1', gen: '(attack $1, defense $2)',
     raise1: 'Raise 1,000 ($1 gold)', raise5: 'Raise 5,000 ($1 gold)', hintGo: 'Tap a linked province to march there or attack it.',
@@ -62,7 +62,7 @@
     more: '더 많은 전쟁이 곧 옵니다', moreP: '전쟁마다 지도와 세력, 장수는 다르고 규칙은 같습니다.', names: '이름 표기', language: 'Language',   // always in English, so that anyone can find it
     choose: '나라를 고르세요', ruler: '군주', nprov: '영토 $1곳', cont: '이어하기', easy: '쉬움', medium: '보통', hard: '어려움',
     end: '턴 종료', victory: '승리', defeat: '패배', again: '다시 하기', num: '$1,000명',
-    hintNone: '금색 병력 표시가 있는 성은 아군입니다. 성을 누르면 출전 가능 인원이 보이고 다시 누르면 선택이 해제됩니다. 드래그하여 지도를 옮기고 두 손가락으로 확대하세요.',
+    hintNone: '금색 병력 표시가 있는 성은 아군입니다. 성을 누르면 출전 가능 인원이 보입니다. 공격하려면 아군 성과 바로 이어진 적의 성을 차례로 누르세요. 순서는 상관없습니다. 같은 성을 다시 누르면 선택이 해제됩니다. 드래그하여 지도를 옮기고 두 손가락으로 확대하세요.',
     send: '$2 중 <b id="sendN">$1</b> 출전', against: ' · 상대 <b>$1</b>', attack: '공격', march: '진군', cancel: '취소',
     troops: '병력: <b>$1</b>', canMarch: ' ($1 진군 가능)', income: '계절마다 금: <b>$1</b>', capital: ', 성벽을 두른 수도', defence: '방어 ×$1', gen: '(공격 $1, 방어 $2)',
     raise1: '1,000명 모집 (금 $1)', raise5: '5,000명 모집 (금 $1)', hintGo: '길로 이어진 곳을 누르면 진군하거나 공격합니다.',
@@ -107,7 +107,7 @@
   const directBoard=['atlas','play','board'].some(key=>query.has(key))||
     (['reading','names'].some(key=>query.has(key))&&!['tutorial','history','officers','title','story','explore'].some(key=>query.has(key)));
   const openAtlas=new URL(location.href).searchParams.get('atlas');
-  let scn = null, game = null, sel = null, target = null, sendN = 0, flash = null, m3 = null, busy = false, skip = false, lastGold = null, startId = null, newsFrom = null, newsTitle = '', fight = null, pendCard = -1, want3d = !!(W.Map3D&&window.THREE);
+  let scn = null, game = null, sel = null, target = null, tried = null, sendN = 0, flash = null, m3 = null, busy = false, skip = false, lastGold = null, startId = null, newsFrom = null, newsTitle = '', fight = null, pendCard = -1, want3d = !!(W.Map3D&&window.THREE);
   const savedUI=()=>{const ui=W.readingPreference?.()?.[0];return ['ko','en'].includes(ui)?ui:store.get('ui')||(/^ko/i.test(navigator.language)?'ko':'en');};
   W.ui=savedUI();
 
@@ -543,7 +543,14 @@
       if(wasWide){if(sel)focusRoute();else fit(false);}
       refresh();return;
     }
-    if (hit && sel && (!game.secured()||game.owns(s.player,hit)) && !game.pact(s.player,s.prov[hit].owner) && hit !== sel && !s.over && s.prov[sel].owner === s.player && game.maxSend(sel) > 0 && game.adj[sel].indexOf(hit) >= 0) { target = hit; sendN = game.maxSend(sel, hit); focusRoute(); }
+    // One of your cities and one of theirs is an attack, whichever you tap first. When it cannot be made, the panel says why.
+    const mine=id=>!!id&&game.owns(s.player,id),was=sel;tried=null;
+    if(hit&&was&&hit!==was&&!s.over&&mine(was)!==mine(hit)){
+      const from=mine(was)?was:hit,to=from===was?hit:was;
+      if(!barred(from,to)){sel=from;target=to;sendN=game.maxSend(from,to);focusRoute();refresh();return;}
+      if(from===was||game.adj[from].includes(to))tried={from,to};
+    }
+    if (hit && sel && hit !== sel && !s.over && mine(sel) && mine(hit) && game.maxSend(sel) > 0 && game.adj[sel].indexOf(hit) >= 0) { target = hit; sendN = game.maxSend(sel, hit); focusRoute(); }
     else { sel = hit; target = null; if(sel&&(wasWide||(!is3d()?view.k<.8:m3.d>830)))focusRoute(); }
     refresh();
   }
@@ -1055,7 +1062,52 @@
         '</small></span></button>';
     }).join('') + '</div>';
   }
+  // Why an attack along this road is impossible right now. Null when it can go ahead.
+  function barred(from,to){
+    const s=game.s,me=s.player,f=s.prov[to].owner,pact=game.pact(me,f),A=annotated(game.P[from]),B=annotated(game.P[to]);
+    if(game.secured())return {why:'limit',text:W.securedRule()};
+    if(pact){
+      const end=pact.until-s.turn<24?game.date(pact.until):'';
+      return {why:'pact',side:f,text:pact.ally?lang('You are allied with '+nm(game.F[f])+(end?' until '+end:'')+', so you can’t attack '+B+'.',B+' · 동맹 관계인 '+nm(game.F[f])+'의 성이라 공격할 수 없습니다.'+(end?' 동맹 종료 · '+end:'')):
+        lang('You have a truce with '+nm(game.F[f])+(end?' until '+end:'')+', so you can’t attack '+B+'.',B+' · 휴전 중인 '+nm(game.F[f])+'의 성이라 공격할 수 없습니다.'+(end?' 휴전 종료 · '+end:''))};
+    }
+    if(!game.adj[from].includes(to))return {why:'road',text:lang('No road joins '+A+' and '+B+'. Armies can only attack the next city along a road.',A+' · '+B+' 사이에는 길이 없습니다. 길로 바로 이어진 성만 공격할 수 있습니다.')};
+    if(!game.maxSend(from,to))return s.prov[from].troops-1>=1?{why:'rest',text:lang('The troops at '+A+' have just marched or enlisted. They can attack next season.',A+' 병력은 방금 이동했거나 새로 모집되었습니다. 다음 계절부터 공격할 수 있습니다.')}:
+      {why:'few',text:lang('Only the city guard is left at '+A+'. Recruit or bring troops there first.',A+'에는 수비대만 남아 있습니다. 먼저 병력을 모집하거나 보내세요.')};
+    return null;
+  }
+  // The first city to take on the way to one you cannot reach yet.
+  function wayTo(id){
+    const me=game.s.player,back={},queue=[id],seen=new Set(queue);
+    for(const a of queue)if(a===id||!game.pact(me,game.s.prov[a].owner))for(const b of game.adj[a]){
+      if(seen.has(b))continue;if(game.owns(me,b))return a;seen.add(b);back[b]=a;queue.push(b);
+    }
+    return null;
+  }
+  const noWay=(text,extra='')=>'<div class="noWay" role="status"><b>'+lang('Can’t attack yet','지금은 공격할 수 없습니다')+'</b><p>'+text+'</p>'+extra+'</div>';
+  const treatyBtn=f=>gameBtn('side',lang('Relations with '+nm(game.F[f]),nm(game.F[f])+' 외교'),'btn','data-v="'+f+'"');
+  // On a rival's city: every city of yours that can attack it, or the reason none can.
+  function attackFrom(id){
+    const s=game.s,me=s.player,near=game.adj[id].filter(a=>game.owns(me,a)),open=near.filter(a=>!barred(a,id));
+    const first=near[0]&&barred(near[0],id),whole=first&&(first.why==='pact'||first.why==='limit')?first:null;
+    const note=tried?.to===id?barred(tried.from,id):null;
+    let h='';
+    if(whole)return noWay(whole.text,whole.side?treatyBtn(whole.side):'');
+    if(note)h+=noWay(note.text);
+    if(open.length)h+='<h4>'+lang('Attack from','공격할 성')+'</h4><div class="routes">'+open.map(a=>{
+      const n=game.maxSend(a,id);
+      return '<button class="order" data-act="route" data-from="'+a+'" data-v="'+id+'">'+icon('attack')+'<span>'+annotated(game.P[a])+'<small style="color:'+oddsWord(game.forecast(a,id,n))[1]+'">'+lang(num(n)+' ready',num(n)+' 출전 가능')+' · '+chanceOf(a,id,n)+'</small></span></button>';
+    }).join('')+'</div>';
+    else if(!note){
+      if(near.length)h+=noWay(near.map(a=>barred(a,id).text).join('<br>'));
+      else{const step=wayTo(id),other=game.pact(me,s.prov[id].owner);if(other)return noWay(barred(game.owned(me)[0],id).text,treatyBtn(s.prov[id].owner));
+        h+=noWay(lang('None of your cities is next to '+annotated(game.P[id])+'.',annotated(game.P[id])+'에 바로 이어진 아군 성이 없습니다.')+(step&&step!==id?' '+lang(annotated(game.P[step])+' is the first step on the way.','먼저 '+annotated(game.P[step])+'부터 차지하세요.'):''),
+          step&&step!==id?gameBtn('locate',lang('Show ','보기 · ')+annotated(game.P[step]),'btn','data-v="'+step+'"'):'');}
+    }
+    return h;
+  }
   function locate(id, from) {
+    tried=null;
     survey(false);
     if(from && (game.pact(game.s.player,game.s.prov[id].owner)||(game.secured()&&!game.owns(game.s.player,id))))from=null;
     sel = from || id; target = from ? id : null;
@@ -1236,7 +1288,13 @@
     if (target) return h + orderInfo();
     if(campaign&&s.debrief?.city===sel)return h+battleReport(s.debrief);
     h += campaign?cityCard()+'<div class="missionRow">'+missionLine()+'</div>':provInfo(sel, true);
-    if(campaign)h+=reportLine(sel);
+    const theirs=s.prov[sel].owner!==me;
+    if(campaign&&!theirs)h+=reportLine(sel);
+    if(campaign&&!lessonMode&&!s.over){
+      if(theirs)h+=attackFrom(sel);
+      else if(tried?.from===sel){const no=barred(sel,tried.to);if(no)h+=noWay(no.text,no.side?treatyBtn(no.side):'');}
+    }
+    if(campaign&&theirs)h+=reportLine(sel);
     if (s.prov[sel].owner === me) {
       h+=bannerCard(sel);
       if(campaign&&!lessonMode&&game.s.acts?.at(-1)?.turn!==s.turn)h+=advisory();
