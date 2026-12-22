@@ -23,6 +23,8 @@ def digest(path):
 
 def restore(path, expected):
     chunks = sorted(PARTS.glob(path.name + ".[0-9][0-9]"))
+    if not chunks:  # the parts may sit one folder deeper after an upload
+        chunks = sorted(PARTS.glob("*/" + path.name + ".[0-9][0-9]"))
     if not chunks:
         raise FileNotFoundError(path)
     with NamedTemporaryFile(dir=path.parent, delete=False) as output:
