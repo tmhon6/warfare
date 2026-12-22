@@ -656,9 +656,12 @@ W.linkCharacters=root=>{
  const each=(text,say)=>text.replace(/[\p{L}\p{M}]+/gu,word=>say(word.normalize('NFC').toLowerCase()).replace(/^./,c=>c.toUpperCase()));
  const korean={yeo:'yuh',yae:'yeh',wae:'weh',eo:'uh',eu:'uh',ae:'eh',oe:'weh',ya:'yah',yo:'yoh',yu:'yoo',ye:'yeh',wa:'wah',wo:'wuh',wi:'wee',we:'weh',ui:'ee',a:'ah',e:'eh',i:'ee',o:'oh',u:'oo'};
  const japanese={a:'ah',i:'ee',u:'oo',e:'eh',o:'oh','ā':'ah','ī':'ee','ū':'oo','ē':'eh','ō':'oh'};
+ // Vowels that meet are kept apart with a hyphen (Miin → Mee-een), and the Japanese pairs ai and ei are
+ // given the English spellings that sound the same (Tai → Tigh, Rei → Ray).
+ const group=(word,pattern,table)=>word.replace(new RegExp('(?:'+pattern+')+','g'),run=>run.match(new RegExp(pattern,'g')).map(v=>table[v]).join('-'));
  W.spokenName={
-  ko:text=>each(text,w=>w.replace(/yeo|yae|wae|eo|eu|ae|oe|ya|yo|yu|ye|wa|wo|wi|we|ui|[aeiou]/g,v=>korean[v])),
-  ja:text=>each(text.replace(/['’]/g,''),w=>w.replace(/[aiueoāīūēō]/g,v=>japanese[v]))
+  ko:text=>each(text,w=>group(w.replace(/ss/g,'s').replace(/tt/g,'t').replace(/kk/g,'k').replace(/pp/g,'p').replace(/jj/g,'j'),'yeo|yae|wae|eo|eu|ae|oe|ya|yo|yu|ye|wa|wo|wi|we|ui|[aeiou]',korean)),
+  ja:text=>each(text.replace(/['’]/g,''),w=>group(w,'ai|ei|[aiueoāīūēō]',{...japanese,ai:'igh',ei:'ay'}).replace(/^igh/,'eye'))
  };
 }
 function adapter(chapter,edition,script=W.lang,speech=false){
@@ -921,7 +924,7 @@ W.readChapter=async function(ch,close){
   size=Math.max(0,(+localStorage.getItem('warfare.reader.size')||0)%3);
  }catch{}
  n=Math.min(120,Math.max(1,parseInt(ch??saved?.chapter)||1));
- d.innerHTML='<header>'+W.nav.menu()+W.nav.help()+
+ d.innerHTML='<header>'+W.nav.menu()+'<button data-book="tongue" class="tongueKey"></button>'+W.nav.help()+
   '<button data-book="chapter" aria-haspopup="dialog"></button>'+
   (W.storyFromBook?'<button data-book="story" aria-label="'+tx('Story mode','이야기 모드')+'">'+tx('Story','이야기')+'</button>':'')+
   '<button data-book="edition" aria-haspopup="dialog">'+tx('Edition','판본')+'</button>'+
@@ -1036,6 +1039,10 @@ W.readChapter=async function(ch,close){
   get('chapter').textContent=tx('Ch. '+n,'제'+n+'회');
   get('chapter').setAttribute('aria-label',chapter(n));
   get('edition').title=editions.find(([id])=>id===edition)[1];
+  // One small key, top left: 中 opens the Chinese text, ENG goes back to the English you were reading.
+  const key=get('tongue'),chinese=edition==='zh';
+  key.textContent=chinese?'ENG':'中';key.lang=chinese?'en':'zh-Hant';
+  key.setAttribute('aria-label',chinese?tx('Read in English','영문으로 읽기'):tx('Read in Chinese','중국어 원문으로 읽기'));
  }
  // Track the paragraph in view. Changing script, type size or edition reflows lines.
  function place(){
@@ -1198,7 +1205,13 @@ W.readChapter=async function(ch,close){
    return;
   }
   if(k==='story'){remember();W.storyFromBook(b,n,()=>get('close').click());return;}
-  if(k==='chapter'||k==='edition')pauseVoice();
+  if(k==='chapter'||k==='edition'||k==='tongue')pauseVoice();
+  if(k==='tongue'){
+   const here=place();
+   if(edition==='zh'){let back='adapt';try{back=localStorage.getItem('warfare.reader.english')||'adapt';}catch{}setEdition(back==='en'?'en':'adapt');}
+   else{try{localStorage.setItem('warfare.reader.english',edition);}catch{}setEdition('zh');}
+   draw(here);return;
+  }
   if(k==='chapter')W.nav.choose(b,tx('Chapters','목차'),Array.from({length:120},(_,i)=>[i+1,String(i+1)]),n,
    id=>{if(n!==id){n=id;draw();}},{kind:'chapters'});
   if(k==='edition')W.nav.choose(b,tx('Reading edition','판본'),editions,edition,

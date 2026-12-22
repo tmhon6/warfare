@@ -28,7 +28,7 @@
     goldIfTaken:['Capture the city for 4 extra gold.','점령하면 금 4를 추가로 받습니다.'],
     fieldBonus:['Lead on field: win the battle to take the city · +4 gold','직접 출전: 전투에서 이기면 성 점령 · 금 +4'],
     fieldReward:['Battle won · +4 gold','야전 승리 · 금 +4'],
-    fieldInfo:['The battle opens with a duel. The winner’s army fights 25% stronger. Then you command your troops: fire arrows, choose a formation and counter the enemy’s for up to three rounds. Win the battle and the city is yours, with 4 extra gold. Lose and your survivors fall back. Resolve on map rolls the map odds instead.','전투는 일기토로 시작합니다. 이긴 쪽 군대는 전력이 25% 오릅니다. 이어서 부대를 직접 지휘하세요. 화살을 쏘고 진형을 골라 최대 세 합 동안 적의 진형에 맞섭니다. 전투에서 이기면 성을 점령하고 금 4를 더 얻습니다. 지면 남은 병력이 물러납니다. 지도에서 해결을 고르면 지도 확률로 결정됩니다.'],
+    fieldInfo:['The battle opens with a duel to five hits. The winner’s army fights up to 25% stronger, 5% for each hit of the margin. Then you command your troops: fire arrows, choose a formation and counter the enemy’s for up to three rounds. Win the battle and the city is yours, with 4 extra gold. Lose and your survivors fall back. Resolve on map rolls the map odds instead.','전투는 다섯 번 먼저 맞히는 일기토로 시작합니다. 이긴 쪽 군대는 점수 차 1점마다 전력이 5%씩, 최대 25%까지 오릅니다. 이어서 부대를 직접 지휘하세요. 화살을 쏘고 진형을 골라 최대 세 합 동안 적의 진형에 맞섭니다. 전투에서 이기면 성을 점령하고 금 4를 더 얻습니다. 지면 남은 병력이 물러납니다. 지도에서 해결을 고르면 지도 확률로 결정됩니다.'],
     cityBack:['Change orders','작전 변경'],onVictory:['On the field your battle decides','야전은 전투 결과로 결정'],battleHall:['Battles & tales','전투와 이야기'],
     nextCity:['Choose another city','다른 도시 선택'], newFront:['Next attack','다음 공격'],
     spendSeason:['End the turn to march again.','다음 턴에 다시 진군할 수 있습니다.'], fieldBtn:['Field rules','야전 규칙']

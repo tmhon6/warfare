@@ -71,3 +71,10 @@ dialog.riverView[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
  .riverView .strength{font-size:9px}
  .riverView header{padding-block:4px}
 }
+
+/* fleet orders: the crossing on the map */
+.riverView .harbor.chart{height:auto;background:#0d1418;border-bottom:1px solid #a48a60}
+.riverView .harbor.chart canvas{display:block;width:100%;height:clamp(210px,40dvh,380px)}
+.riverView .harbor.chart p{margin:0;padding:8px 14px;font-size:14.5px;color:#cfe9e0;text-align:center;background:#12191d}
+.riverView .fleetList .navKey[aria-pressed=true]{border-color:#f2c873;background:#3a2f1c}
+.riverView .fleetList .btn.gold{display:block;width:100%;min-height:50px;margin:14px 0 0}

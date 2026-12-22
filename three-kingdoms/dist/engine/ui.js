@@ -312,7 +312,7 @@
     $('suFactions').innerHTML = scn.factions.filter(f => !f.neutral).map(f => {
       const n = scn.provinces.filter(p => W.ownerAt(scn, st, p) === f.id).length, ru = W.rulerAt(scn, st, f.id); if (!n) return '';
       return '<button class="kingdom" style="--c:' + f.color + '" data-act="start" data-v="' + f.id + '">' +
-        (campaign?'<span class="leaderInk">'+campaign.face(ru,f)+'</span>':W.portrait(ru && ru.id, f.emblem)) + '<i class="banner">' + (f.emblem || '') + '</i><div class="copy"><span class="level">' +
+        (campaign?'<span class="leaderInk">'+campaign.face(ru,f)+'</span>':W.portrait(ru && ru.id, W.emblem(f))) + '<i class="banner">' + W.emblem(f) + '</i><div class="copy"><span class="level">' +
         t((st.level && st.level[f.id]) || f.level || 'medium') + '</span><h2>' + W.factionMark(f) + nm(f) + '</h2><strong>' +
         esc(W.nm(ru || f.ruler)) + ' &nbsp;·&nbsp; ' + (n===1&&W.ui==='en'?'1 province':t('nprov', n)) + '</strong><p>' + esc(W.tx((st.about && st.about[f.id]) || f.about || '')) +
         '</p>' + (f.plan ? '<div class="trait">' + t(f.plan) + icon('arrow') + '</div>' : '') + '</div></button>';
@@ -338,13 +338,17 @@
     const id=scn?.id||zhWar;
     if(key==='language'){
       const prior=W.readingPreference()?.[1]||store.get('lang:'+id)||W.lang;
-      W.ui=value;store.set('ui',W.ui);W.saveReading(W.ui,prior);
+      // Names follow the language unless the player picked another style on purpose:
+      // English with Pinyin becomes Korean with Hangul, and back again.
+      const usual=u=>u==='ko'?'hangul':'zh',next=prior===usual(W.ui)?usual(value):prior;
+      if(next!==prior)store.set('lang:'+id,next);
+      W.ui=value;store.set('ui',W.ui);W.saveReading(W.ui,next);
     }else chooseScript(id,value);
     W.lang=boardScript(id);renderReading();
   };
   function rulerPortrait(me) {
     const g = (scn.generals || [])[game.s.fac[me].ruler];
-    return (campaign&&campaign.face(g))||W.portrait(g && g.id, game.F[me].emblem);
+    return (campaign&&campaign.face(g))||W.portrait(g && g.id, W.emblem(game.F[me]));
   }
   const glyphs = { fleet:'舟', passes:'山', cavalry:'騎', scouts:'探', walls:'城', treasury:'金' };
   const seasonRule=()=>lang('One turn lasts one season (3 months). Give as many orders as your troops and gold allow. Troops that fight rest. Recruits and reinforcements can march right away.',

@@ -1127,7 +1127,7 @@
       for(const x of [29,w-29])for(const y of [26,h-57])c.strokeRect(x-8,y-8,16,16);
       c.beginPath();c.arc(128,174,94,0,2*PI);c.stroke();
       c.fillStyle=f.id==='shu'?'#121214':'#f6f6f6';c.font='900 154px "Noto Serif CJK SC",serif';c.textAlign='center';c.textBaseline='middle';
-      c.fillText(f.emblem||'戰',w/2,h*.44,166);
+      c.fillText((W.emblem?W.emblem(f):f.emblem)||'戰',w/2,h*.44,166);
       W.factionPin(c,128,303,39,f);
       c.save();c.globalCompositeOperation='multiply';c.globalAlpha=.26;
       const cloth=W.surfaces.kit;

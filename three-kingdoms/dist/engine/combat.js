@@ -42,7 +42,7 @@
   const skills={charge:'charge',hold:'wall',flank:'ambush'};
   const esc=text=>String(text).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
   const nm=f=>esc(W.nm(f));
-  function insignia(f){return '<span class="standard" data-house="'+f.id+'" style="--c:'+f.color+'">'+esc(f.emblem||'戰')+'</span>';}
+  function insignia(f){return '<span class="standard" data-house="'+f.id+'" style="--c:'+f.color+'">'+esc(W.emblem(f)||'戰')+'</span>';}
   W.insignia=insignia;
   const team=f=>W.factionMark(f)+'<span class="placeName">'+nm(f)+'</span>';
   class Combat {
@@ -191,7 +191,7 @@
       this.phase='deploy';this.live=false;this.order=null;this.time=seconds;this.firstPerson=false;
       this.header.innerHTML=this.armiesHTML;this.header.classList.remove('duelHead');
       $('command').classList.remove('challenge');this.camStart();
-      this.previewUntil=performance.now()+2200;this.paintOrders();this.sync();if(!this.b.quickBattle)this.note(this.b.melee?t(this.b.duel.won===this.me?'duelUp':'duelDown'):t('drawn'));W.play('drums');
+      this.previewUntil=performance.now()+2200;this.paintOrders();this.sync();if(!this.b.quickBattle)this.note(this.b.melee?t(this.b.duel.won===this.me?'duelUp':'duelDown',Math.round(100*W.duelEdge(this.b))):t('drawn'));W.play('drums');
     }
     duelTick(dt) {
       if(this.arena){this.arena.tick(dt);return;}

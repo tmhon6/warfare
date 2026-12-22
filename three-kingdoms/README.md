@@ -1,4 +1,4 @@
-# Three Kingdoms · v40
+# Three Kingdoms · v41
 
 The current game for review is in this directory. The original game at the repository root is a separate, older prototype.
 
@@ -37,4 +37,5 @@ Run `node three-kingdoms/test-story.cjs` with Node 18 or later for the timeline,
 - **v38, menu.** One menu in three parts (Play, Story, Library) in `menu()` in `engine/ui.js`. Help holds the rules only. Settings holds language, names, full screen and sound.
 - **v39, Listen.** The narrator keeps one voice. Korean and Japanese names are respelled for it sound by sound (`W.spokenName` in `engine/reader.js`).
 - **v40, campaign pace.** The grand campaign is won at 24 of 35 cities (`grandShare`), and the player may take two cities per season (`conquests`). Computer kingdoms still take one.
+- **v41.** Campaign duels are first to five (`hot` in `engine/arena.js`): the rival speeds up with every point and block, strikes twice in a row, turns counters once you lead, and a block is a timed parry after the opening exchanges. The duel bonus is 5% per point of margin, 25% at most (`W.duelEdge`). Fleet support shows the crossing on the map (`engine/navy.js`). In Korean, kingdoms and their emblems are written 위, 촉, 오 (`W.kingdomName`, `W.emblem`), and names follow the language unless a style was chosen. The reader has a 中 / ENG key.
 - The four movies are stored whole under `dist/`. After editing files, bump the `?vNN` stamps in the pages and refresh `manifest.json`, or `run.py --check` reports a difference.

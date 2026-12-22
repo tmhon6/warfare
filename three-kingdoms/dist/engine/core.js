@@ -41,8 +41,11 @@
   W.kingdomName=(n,compact=false)=>{
     const spelling=n[W.lang]||n.zh||W.tx(n);
     if(!W.koreanKingdoms()||!Object.hasOwn(kingdoms,n.hanja))return spelling;
-    return compact?n.hanja:spelling+'('+n.hanja+')';
+    // In Korean a kingdom is written in Korean: 위, 촉, 오 (or Wi, Chok, O in Romaja), with no Hanja beside it.
+    return W.lang==='ko'&&!compact?n.ko:n.hangul||spelling;
   };
+  // The one-character sign on banners and cards follows the same rule.
+  W.emblem=f=>f&&f.emblem?(W.koreanKingdoms()&&kingdoms[f.emblem]||f.emblem):'';
   W.nm = function (x) {
     if(x?.emblem&&x.name&&Object.hasOwn(kingdoms,x.emblem))return W.kingdomName(x.name);
     if (x && x.name && x.name.en) return W.tx(x.name);
@@ -477,7 +480,9 @@
   const BEATS = { charge: 'flank', flank: 'hold', hold: 'charge' };
   // A full battle goes on after the duel: its winner's army fights with more heart (duelHeart).
   const duelHeart = W.duelHeart = 1.25, engaged = b => b.duel.won === 'tie' || !!b.melee;
-  G.afterDuel = function (b) { const w = b.duel.won; if (w === 'A' || w === 'D') { b.melee = true; b['mod' + w] *= duelHeart; } return b; };
+  // The wider the margin of the duel, the more heart: 5% for each point of difference, 25% at most. A narrow loss can still be won back by the army.
+  W.duelEdge = b => Math.min(duelHeart - 1, .05 * Math.abs(b.duel.score.A - b.duel.score.D));
+  G.afterDuel = function (b) { const w = b.duel.won; if (w === 'A' || w === 'D') { b.melee = true; b['mod' + w] *= 1 + W.duelEdge(b); } return b; };
   G.has = function (list, skill) { return list.some(i => { const g = this.s.gens[i]; return g.alive && (g.skills || []).indexOf(skill) >= 0; }); };
   G.fight = function (from, to, n) {
     const s = this.s, A = s.prov[from], D = s.prov[to], f = A.owner, df = D.owner, ix = g => s.gens.indexOf(g);
