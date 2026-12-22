@@ -10,7 +10,7 @@ From the repository root, run the following command with Python 3.9 or later.
 python3 three-kingdoms/run.py
 ```
 
-Open [the title screen](http://127.0.0.1:8000/). No build step, dependency installation, or account is required. Four large movies are stored in lossless parts under `video-parts/`. The launcher reconstructs them under `dist/` and checks all game files against `manifest.json`. To verify the snapshot without starting a server, use `python3 three-kingdoms/run.py --check`. After editing the code, serve `three-kingdoms/dist` with an ordinary static server.
+Open [the title screen](http://127.0.0.1:8000/). No build step, dependency installation, or account is required. The four large movies are now stored whole under `dist/`, so the game also plays from GitHub Pages at https://tmhon6.github.io/warfare/three-kingdoms/dist/. The launcher checks all game files against `manifest.json`, and can still rebuild a missing movie from the parts under `video-parts/`. To verify the snapshot without starting a server, use `python3 three-kingdoms/run.py --check`. After editing the code, serve `three-kingdoms/dist` with an ordinary static server.
 
 ## Review paths
 
