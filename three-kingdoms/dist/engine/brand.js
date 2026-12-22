@@ -1,7 +1,7 @@
 // Visible titles use two lines. Keep the tab/window title accessible as plain text.
 (function(W){
  'use strict';
- W.version='v48';
+ W.version='v49';
  const names={
    hangul:['숨은 호랑이','ko'],ko:['Sumeun Horangi','ko-Latn'],
    hanzi:['伏虎','zh-Hans'],hanja:['伏虎','zh-Hant'],zh:['Fúhǔ','zh-Latn'],

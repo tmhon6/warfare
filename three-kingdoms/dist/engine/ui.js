@@ -1411,9 +1411,9 @@
         (game.s.acts?.length?gameBtn('recapStage',lang('Recent orders','최근 명령')):'')):'';
       // The mini-games are no longer offered: the menu keeps the campaign's tutorial, the story and the library.
       const play=group(lang('Play','플레이'),W.fullGame?gameBtn('quick',lessonMode?lang('Quick rules','기본 규칙'):lang('Campaign tutorial','캠페인 튜토리얼')):riverButton());
-      const story=group(lang('Story','이야기'),storyButton()+readButton()+(W.fullGame?gameBtn('roles',lang('Changban: play a role','장판교 역할극')):'')+gameBtn('officers',t('officers'))+gameBtn('primer',historyLabel()));
+      const story=group(lang('Story','이야기'),storyButton()+readButton()+(W.fullGame?link('?scene=battles',lang('Story battles & films','이야기 전투와 영상'))+gameBtn('roles',lang('Changban: play a role','장판교 역할극')):'')+gameBtn('officers',t('officers'))+gameBtn('primer',historyLabel()));
       // One door to the museum: its own tabs lead on to the opera art, the films and the game art.
-      const library=group(lang('Library','자료실'),link('gallery.html',lang('Museum, opera art & films','박물관 · 경극 그림 · 영상')));
+      const library=group(lang('Library','자료실'),link('gallery.html',lang('Museum & opera art','박물관 · 경극 그림'))+films);
       page=campaignLinks+play+story+library+
         '<div class="menuItems utilities">'+gameBtn('explore',guideLabel())+gameBtn('settings',lang('Settings','설정'))+
           (game||scn?gameBtn('home',game&&!game.s.over?lang('Save & exit','저장 후 나가기'):lang('Main menu','메인 메뉴')):'')+'</div>';
@@ -1451,6 +1451,23 @@
   function goals() {
     modal('<h2>' + t('goalsT') + ' · ' + t('scoreT', game.score()) + '</h2>' + (game.s.path?.grand?'<p>'+W.grandRule()+'</p>'+campaignProgress():'') + game.s.goals.map(x => { const d = game.goalDef(x.id); return '<div class="side" style="--c:' + (x.done ? 'var(--jade)' : x.lost ? 'var(--line)' : 'var(--lamp)') + ';opacity:' + (x.lost ? .55 : 1) + '"><b style="font-size:15px">' + fill(d.text) + '</b><br><small>' + t('reward', d.reward) + (x.done ? ' · ' + t('gDone') : x.lost ? ' · ' + t('gLost') : '') + '</small></div>'; }).join('') +
       '<p><small>' + rank() + '</small></p><button class="btn gold" data-act="close">' + t('ok') + '</button>');
+  }
+  // A short film before the board. 0 is Tianshui (chapter 93), 1 is Jieting (chapter 95). It always ends by
+  // itself, can be skipped, and never blocks the game if the picture cannot play.
+  function interlude(id, then) {
+    const text = W.chapterText(id), times = [[.26, 4], [4.28, 7.36], [7.68, 10.52], [10.91, 14.37]];
+    const el = document.createElement('div'); el.id = 'interlude';
+    el.innerHTML = '<video playsinline webkit-playsinline preload="auto"></video><div class="filmTitle"><small>' + esc(text.label) + '</small><b>' + esc(W.nameText(text.title)) + '</b></div>' +
+      '<p class="filmLine" role="status"></p><button class="btn" type="button">' + lang('Skip', '건너뛰기') + ' ›</button>';
+    document.body.append(el);
+    const v = el.querySelector('video'), line = el.querySelector('.filmLine'); let done = false, voice = null;
+    const end = () => { if (done) return; done = true; clearTimeout(guard); voice?.pause(); v.pause(); v.removeAttribute('src'); v.load(); el.remove(); then(); };
+    const guard = setTimeout(() => { if (v.readyState < 2 || v.currentTime === 0) end(); }, 9000);
+    v.ontimeupdate = () => { const i = times.findIndex(([a, b]) => v.currentTime >= a && v.currentTime < b); line.textContent = i < 0 ? '' : W.nameText(text.lines[i]); };
+    v.onplaying = () => { if (W.sound && W.filmTracks && !voice) { voice = new Audio(W.filmTracks[id]); voice.volume = .84; voice.play().catch(() => {}); } };
+    v.onended = () => setTimeout(end, 600); v.onerror = end; el.querySelector('button').onclick = end;
+    v.src = ['media/Tianshui-Intro.mp4', 'media/Jieting-Intro.mp4'][id]; v.muted = true;
+    v.play().catch(end);
   }
   function cards() {
     const h = game.s.hand;
@@ -1838,7 +1855,9 @@
     else if (a === 'start' || a === 'replace') {
       const sv = store.get('save:' + scn.id);
       if (a === 'start' && canResume(scn,sv)) return visit(()=>confirmCampaign(v, sv,b.dataset.city));
-      if(campaign)store.del('city');start(v,null,b.dataset.city); save();
+      const city=b.dataset.city,go=()=>{if(campaign)store.del('city');start(v,null,city); save();};
+      // The northern expeditions open with their film: Zhao Yun at the gate of Tianshui.
+      if(campaign&&String(startId)==='228'&&W.chapterText){interlude.seen=true;interlude(0,go);}else go();
     }
     else if(a==='firstGame'){
       const first=scn.starts.find(x=>String(x.year)==='208');
@@ -1886,6 +1905,8 @@
     else if (a === 'hire') { if (game.hire(game.s.player, sel, +v)) { save(); refresh(); } }
     else if (a === 'go'||a==='lead'&&campaign) {
       if(!sel||!target||game.s.over)return;
+      // Leading the fight for Tianshui yourself begins with the same film, once.
+      if(a==='lead'&&target==='tianshui'&&!interlude.seen&&W.chapterText){interlude.seen=true;return interlude(0,()=>b.click());}
       skip = false;
       const was = {}; game.ids.forEach(id => { was[id] = game.s.prov[id].owner; });
       const hero=campaign?.leader(game,sel,sendN)?.name.hanja,naval=game.fleetActive(sel,target);
