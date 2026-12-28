@@ -38,11 +38,12 @@
         const fleck=5*Math.sin(i*.058+j*.074)+4*Math.sin(j*.14-i*.036)+3*Math.sin(i*.21+j*.09);
         // Silvery uplands in the northeast, limestone and cool blue shadows
         // above the passes. Reserve warm earth for the northwest.
-        let r=200+6*north-67*south,g=213+2*north-15*south,b0=157+30*north+13*south;
-        r+=(103-r)*forest;g+=(159-g)*forest;b0+=(143-b0)*forest;
-        r+=(171-r)*rock;g+=(181-g)*rock;b0+=(191-b0)*rock;
-        r+=(231-r)*dry;g+=(191-g)*dry;b0+=(145-b0)*dry;
-        const v=light*(49+rock*13)+Math.min(18,Math.max(-26,ridge*.061))+fleck;
+        let r=238+4*north-32*south,g=229+3*north-10*south,b0=195+9*north+5*south;
+        r+=(164-r)*forest;g+=(188-g)*forest;b0+=(159-b0)*forest;
+        r+=(183-r)*rock;g+=(188-g)*rock;b0+=(178-b0)*rock;
+        r+=(235-r)*dry;g+=(205-g)*dry;b0+=(164-b0)*dry;
+        const grain=(Math.imul(q^(q>>>8),1597334677)>>>24)*.065-8;
+        const v=light*(32+rock*12)+Math.min(18,Math.max(-24,ridge*.053))+fleck*.65+grain;
         const shade=Math.max(0,-v);
         pix[p]=r+(215-r)*ice+v*(1.15-.45*ice);
         pix[p+1]=g+(230-g)*ice+v*(1-.42*ice);
