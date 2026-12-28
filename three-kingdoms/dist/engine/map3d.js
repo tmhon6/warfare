@@ -55,10 +55,11 @@
     try { this.r = new T.WebGLRenderer({ canvas: canvas, antialias: !this.small }); } catch (e) { return; }
     this.T = T; this.scn = scn; this.cv = canvas; this.lb = labels; this.lc = labels.getContext('2d'); this.ok = true;
     const gl = this.r.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
-    if (info && /swiftshader|llvmpipe|software/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))) this.small = true;
+    this.software=info && /swiftshader|llvmpipe|software/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+    if(this.software)this.small=true;
     this.reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.r.shadowMap.enabled = !this.small; this.r.shadowMap.type = T.PCFSoftShadowMap; this.r.shadowMap.autoUpdate = false;
-    const sc = this.scene = new T.Scene(), m = scn.map; sc.background = new T.Color(0x2d7798);
+    const sc = this.scene = new T.Scene(), m = scn.map; sc.background = new T.Color(0x90acac);
     this.cam = new T.PerspectiveCamera(FOV, 1, 10, 9000);
     sc.add(new T.HemisphereLight(0xf2faff, 0x9faed0, .74));
     const sun = this.sun = new T.DirectionalLight(0xfffaf1, .45); sun.position.set(m.w / 2 - 580, 660, m.h / 2 - 300); sun.target.position.set(m.w / 2, 0, m.h / 2); sc.add(sun.target);
@@ -98,10 +99,10 @@
     W.outlands(g,.6);
     // Ease the outer edge of the relief into the horizon at wide zoom.
     const horizon=g.createLinearGradient(0,-600,0,-235);
-    horizon.addColorStop(0,'#2b7294');horizon.addColorStop(.28,'#5297abdb');
+    horizon.addColorStop(0,'#769ba0');horizon.addColorStop(.28,'#91b3b3db');
     horizon.addColorStop(.72,'#99bcc445');horizon.addColorStop(1,'#c9d7d900');
     g.fillStyle=horizon;g.fillRect(-1120,-690,w,455);
-    const mat=new T.MeshLambertMaterial({map:new T.CanvasTexture(area)});
+    const mat=new T.MeshBasicMaterial({map:new T.CanvasTexture(area)});
     const ground=new T.Mesh(new T.PlaneGeometry(w,h),mat);
     ground.rotation.x=-Math.PI/2;ground.position.set(w/2-1120,TOP-.35,h/2-690);
     this.scene.add(ground);
@@ -110,7 +111,7 @@
     const T = this.T, m = this.scn.map, big = Math.min(this.r.capabilities.maxTextureSize, this.small || !this.r.capabilities.isWebGL2 ? 2048 : 3072);
     this.S = big / m.w; const mk = () => { const c = document.createElement('canvas'); c.width = big; c.height = Math.round(m.h * this.S); return c; };
     this.pic = mk(); this.paper = mk(); this.ink = mk();
-    this.tex = new T.CanvasTexture(this.pic); this.tex.anisotropy = Math.min(this.small ? 2 : 4, this.r.capabilities.getMaxAnisotropy());
+    this.tex = new T.CanvasTexture(this.pic); this.tex.anisotropy = Math.min(this.software ? 1 : this.small ? 2 : 4, this.r.capabilities.getMaxAnisotropy());
     const ps = this.scn.provinces, box = [[-40, -40], [m.w + 40, -40], [m.w + 40, m.h + 40], [-40, m.h + 40]];
     this.cells = ps.map(p => { let poly = box; ps.forEach(q => { if (q !== p && poly.length) poly = clipHalf(poly, p, q); }); return poly; });   // each province's own ground: nearer to it than to any other
     const land = (this.scn.decor || {}).land;
@@ -139,12 +140,12 @@
 
     g.clearRect(0,0,this.ink.width,this.ink.height);
     g.save(); g.scale(S,S);
-    W.paintLand(g,scn,this.coast);
+    W.paintLand(g,scn,this.coast,false);
     W.riverLines(scn).forEach(r => {
       const bed = trace(r, false, .16);
       g.strokeStyle = '#dbeedeaa'; g.lineWidth = 7; g.stroke(bed);
-      g.strokeStyle = '#277da2'; g.lineWidth = 5.5; g.stroke(bed);
-      g.strokeStyle = '#77d4ec'; g.lineWidth = 1.8; g.stroke(bed);
+      g.strokeStyle = '#44686c'; g.lineWidth = 5.5; g.stroke(bed);
+      g.strokeStyle = '#8bb9bc'; g.lineWidth = 4.1; g.stroke(bed);
     });
     g.clip(this.coast); g.setTransform(1,0,0,1,0,0);
     g.scale(S,S);
@@ -166,7 +167,7 @@
   // the footprint of each town stay level so walls and routes meet the ground.
   M.relief = function () {
     const T=this.T, {w,h}=this.scn.map, ps=this.scn.provinces, coast=this.scn.decor?.land;
-    const step=this.small?3.3:2.35;
+    const step=this.software?9:this.small?4.1:2.95;
     const geo=this.ground=new T.PlaneGeometry(w,h,Math.ceil(w/step),Math.ceil(h/step));
     const pos=geo.attributes.position, colours=[];
     const rivers=W.riverLines(this.scn);
@@ -205,7 +206,7 @@
       colours.push(1+snow*.11,1+snow*.15,1+snow*.20);
     }
     geo.setAttribute('color',new T.Float32BufferAttribute(colours,3));geo.computeVertexNormals();
-    const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({map:this.tex,vertexColors:true}));
+    const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({map:this.tex,vertexColors:true}));
     mesh.rotation.x=-Math.PI/2;mesh.position.set(w/2,TOP,h/2);mesh.receiveShadow=true;
     this.scene.add(mesh);
   };
@@ -218,7 +219,8 @@
       const f = game.F[own[i]], district = this.districts[i];
       if (f.neutral) return;
       const dye = g.createRadialGradient(p.x, p.y, 12, p.x, p.y, 125);
-      dye.addColorStop(0, f.color + '0b'); dye.addColorStop(.65, f.color + '19'); dye.addColorStop(1, f.color + '2f');
+      const wash=({wei:'#5c7fa7',shu:'#4aa996',wu:'#d97448'})[f.id]||f.color;
+      dye.addColorStop(0,wash+'45');dye.addColorStop(.73,wash+'64');dye.addColorStop(1,wash+'7c');
       g.fillStyle = dye; g.fill(district);
     });
     const eq = (a, b) => Math.abs(a[0]-b[0]) + Math.abs(a[1]-b[1]) < .01;
@@ -231,16 +233,18 @@
           if (!B.some((v,b) => eq(q,v) && eq(p,B[(b+1)%B.length]))) continue;
           const edge = trace([p,q], false, 13);
           if (own[i] !== own[j]) {
-            g.setLineDash([]); g.strokeStyle = '#293b46cc'; g.lineWidth = 2.7; g.stroke(edge);
-            g.strokeStyle = '#fff7e8'; g.lineWidth = 1.05; g.stroke(edge);
+            g.setLineDash([]);g.strokeStyle='#75472424';g.lineWidth=6;g.stroke(edge);
+            g.strokeStyle='#583f2fa6';g.lineWidth=1.55;g.stroke(edge);
+            g.strokeStyle='#fff6d890';g.lineWidth=.6;g.stroke(edge);
           } else {
-            g.setLineDash([]); g.strokeStyle = 'rgba(39,54,64,.27)'; g.lineWidth = .76; g.stroke(edge);
+            g.setLineDash([]); g.strokeStyle = 'rgba(39,54,64,.08)'; g.lineWidth = .76; g.stroke(edge);
           }
         }
       }
     }
     g.restore();
     g.drawImage(this.ink,0,0);
+    W.paperGrain(g,.082);
     if(this.sel&&this.target){
       g.save();g.scale(S,S);W.road(g,this.P(this.sel),this.P(this.target),true);g.restore();
     }
@@ -333,7 +337,7 @@
       const g=new T.Group();g.position.set(p.x,TOP,p.y);
       const buildings=new T.Mesh(this.forts[0],walls);buildings.castShadow=true;buildings.receiveShadow=true;
       buildings.rotation.y=(hash(p.x,p.y)-.5)*.46;
-      const ring=new T.Mesh(circle,new T.MeshBasicMaterial({color:0xeaca8e}));
+      const ring=new T.Mesh(circle,new T.MeshBasicMaterial({color:0xeaca8e,transparent:true}));
       ring.rotation.x=Math.PI/2;ring.position.y=.65;
       g.add(buildings,ring);this.scene.add(g);
       this.town[p.id]={g,buildings,ring,tiers:0,top:29,k:1};
@@ -344,7 +348,7 @@
         const city=new T.Sprite(new T.SpriteMaterial({map:tex,alphaTest:.22,depthWrite:false,depthTest:true}));
         city.center.set(.5,0);city.position.set(0,0,9);city.renderOrder=2;
         city.scale.setScalar(p.terrain==='mountain'?48:45);
-        g.add(city);buildings.visible=false;
+        g.add(city);this.town[p.id].icon=city;buildings.visible=false;
         this.draw();
       };
       illustrate();
@@ -404,32 +408,58 @@
     const t = Math.tan(FOV * Math.PI / 360);
     this.maxD = Math.min(3800, Math.max(this.scn.map.w / (2 * t * this.cam.aspect) * 1.155, this.scn.map.h * Math.sin(PITCH) / (2 * t) * 1.2));
     this.worldD=Math.max(this.maxD,Math.min(7800,Math.max(1900/(2*t*this.cam.aspect),1130/(2*t))));
-    this.d = Math.min(this.d, this.worldD); this.r.shadowMap.needsUpdate = true; this.draw();
+    this.minD=Math.max(22,h/(2*t*27));
+    this.d = Math.max(this.minD,Math.min(this.d, this.worldD)); this.r.shadowMap.needsUpdate = true; this.draw();
   };
   M.place = function () {
-    this.d=Math.max(285,Math.min(this.worldD||3800,this.d));
+    this.d=Math.max(this.minD||22,Math.min(this.worldD||3800,this.d));
     this.tx=Math.max(-705,Math.min(1420,this.tx));this.tz=Math.max(-168,Math.min(992,this.tz));
-    const t=Math.min(1,Math.max(0,(this.d-590)/1090));
+    this.pitch=this.angleAt(this.d);
     // Ease from 68 degrees up to a plan view. Keep the straits open at close zoom.
-    this.pitch=1.187+.382*t*t*(3-2*t);
     const sh = this.shake > 0 ? Math.sin(this.now * 70) * this.shake * 9 : 0;
-    this.cam.position.set(this.tx + sh, this.d * Math.sin(this.pitch), this.tz + this.d * Math.cos(this.pitch)); this.cam.lookAt(this.tx + sh, 0, this.tz); this.cam.updateMatrixWorld();
+    this.cam.position.set(this.tx + sh, TOP + this.d * Math.sin(this.pitch), this.tz + this.d * Math.cos(this.pitch)); this.cam.lookAt(this.tx + sh, TOP, this.tz); this.cam.updateMatrixWorld();
   };
   M.focus = function (x, y, d) { this.goal = null; this.tx = x; this.tz = y; if (d) this.d = d; this.draw(); };
-  M.glide = function (x, y, d) { if (this.reduce) return this.focus(x, y, d); this.goal = { x: x, z: y, d: d || this.d }; this.draw(); };   // ease the camera over
+  M.glide = function (x, y, d=this.d,quick=false) {
+    d=Math.max(this.minD,Math.min(this.worldD,d));
+    if (this.reduce) return this.focus(x,y,d);
+    this.goal=W.boardFlight(this.tx,this.tz,this.d,x,y,d,quick);
+    this.draw();
+  };   // ease the camera over
   M.cityScreen = function(id){
     const p=this.P(id),v=new this.T.Vector3(p.x,TOP,p.y).project(this.cam);
     return [(1+v.x)*this.w/2,(1-v.y)*this.h/2];
   };
   M.sees = function (id) { const p = this.P(id), v = new this.T.Vector3(p.x, 10, p.y).project(this.cam); return Math.abs(v.x) < 0.8 && Math.abs(v.y) < 0.75; };
-  M.fitAll = function () { this.focus(this.scn.map.w / 2, this.scn.map.h / 2 + 44, this.maxD); this.place(); };
-  M.pan = function (dx, dy) { this.goal = null; const u = 2 * this.d * Math.tan(FOV * Math.PI / 360) / this.h; this.tx -= dx * u; this.tz -= dy * u / Math.sin(this.pitch||PITCH); this.draw(); };
-  M.zoom=function(f,cx=this.w/2,cy=this.h/2){
+  M.fitAll = function (instant=false) {
+    const m=this.scn.map;
+    if(instant)this.focus(m.w/2,m.h/2+32,this.maxD);
+    else this.glide(m.w/2,m.h/2+32,this.maxD);
+  };
+  M.angleAt=function(d){
+    const t=Math.min(1,Math.max(0,(d-490)/1200));
+    return 1.187+.382*t*t*(3-2*t);
+  };
+  M.pixels=function(d=this.d){return this.h/(2*Math.tan(FOV*Math.PI/360)*d)};
+  // Intersect the cursor's sight line with the city plane. This also
+  // compensates for the pitch changing during a pinch or wheel gesture.
+  M.offset=function(x,y,d){
+    const pitch=this.angleAt(d),s=Math.sin(pitch),k=this.pixels(d);
+    const v=(this.h/2-y)/k;
+    const factor=1/(1-v*Math.cos(pitch)/(d*s));
+    return [(x-this.w/2)*factor/k,-v*factor/s];
+  };
+  M.pan=function(dx,dy,cx=this.w/2,cy=this.h/2){
     this.goal=null;
-    const old=this.d;this.d=Math.max(285,Math.min(this.worldD,this.d/f));
-    const step=2*(old-this.d)*Math.tan(FOV*Math.PI/360)/this.h;
-    this.tx+=(cx-this.w/2)*step;this.tz+=(cy-this.h/2)*step/Math.sin(this.pitch||PITCH);
-    this.draw();
+    const a=this.offset(cx-dx,cy-dy,this.d),b=this.offset(cx,cy,this.d);
+    this.tx+=a[0]-b[0];this.tz+=a[1]-b[1];this.draw();
+  };
+  M.zoom=function(f,cx=this.w/2,cy=this.h/2,direct=false,dx=0,dy=0){
+    const base=!direct&&this.goal?.quick?this.goal:null;
+    const old=base?.d??this.d,d=Math.max(this.minD,Math.min(this.worldD,old/f));
+    const a=this.offset(cx-dx,cy-dy,old),b=this.offset(cx,cy,d);
+    const x=(base?.x??this.tx)+a[0]-b[0],z=(base?.z??this.tz)+a[1]-b[1];
+    if(direct)this.focus(x,z,d);else this.glide(x,z,d,true);
   };
   M.scale = function () { return Math.max(.72, Math.min(1.35, Math.pow(1.7 * this.h / this.d, .52))); };
   M.pick = function (sx, sy, overFeature=false) {                        // which province is under a tap: its label first, then the nearest piece on screen
@@ -440,6 +470,7 @@
     if (hit) return hit;
     this.scn.provinces.forEach(p => {
       const t = this.town[p.id];
+      if(this.pixels()*t.k>4.1)return;
       v.set(p.x, TOP, p.y).project(this.cam); if (v.z > 1) return; const ax = (v.x + 1) / 2 * this.w, ay = (1 - v.y) / 2 * this.h;
       v.set(p.x, TOP + t.top, p.y).project(this.cam); const bx = (v.x + 1) / 2 * this.w, by = (1 - v.y) / 2 * this.h - 22 * k;
       const dx = bx - ax, dy = by - ay, u = Math.max(0, Math.min(1, ((sx - ax) * dx + (sy - ay) * dy) / (dx * dx + dy * dy || 1)));
@@ -459,7 +490,23 @@
   M.finish = function () { const an = this.anim; if (!an) return; this.anim = null; this.squad.count = 0; this.banner.visible = false; if (an.done) an.done(); this.draw(); };
   M.tick = function (t, dt) {
     const T = this.T; this.now = t;
-    if (this.goal) { const g = this.goal, k = 1 - Math.exp(-dt * 7); this.tx += (g.x - this.tx) * k; this.tz += (g.z - this.tz) * k; this.d += (g.d - this.d) * k; if (Math.abs(g.x - this.tx) + Math.abs(g.z - this.tz) + Math.abs(g.d - this.d) < 1.5) this.goal = null; }
+    if(this.goal){
+      const point=this.goal.step(dt);
+      this.tx=point.x;this.tz=point.z;this.d=point.d;
+      if(point.done)this.goal=null;
+    }
+    const px=this.pixels();
+    for(const tw of Object.values(this.town)){
+      const mix=W.cityBlend(px*tw.k);
+      tw.g.visible=mix<1;
+      if(tw.icon) {
+        tw.icon.material.opacity=1-mix;
+        tw.icon.scale.setScalar((1-.23*mix)*44);
+        tw.icon.position.z=9+8*mix;
+      }
+      tw.ring.material.opacity=1-mix;
+    }
+    if(this.town[this.sel])this.halo.visible=!this.target&&px*this.town[this.sel].k<3.8;
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt);
     this.sun.intensity = .45 + Math.sin(t * 2.1) * 0.006;                    // the lamp breathes
     for (const id in this.town) { const tw = this.town[id];
@@ -505,13 +552,25 @@
     const s = game.s, me = s.player, k = this.scale(), v = new T.Vector3(), css = getComputedStyle(document.documentElement);
     const disp = css.getPropertyValue('--display') || 'Georgia,serif', body = css.getPropertyValue('--body') || 'sans-serif';
     const proj = (x, y, z) => { v.set(x, y, z).project(this.cam); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h, v.z]; };
-    const list = this.scn.provinces.map(p => { const t = this.town[p.id], a = proj(p.x, TOP + t.top, p.y), b = proj(p.x, TOP, p.y + 24 * t.k); return { p: p, x: a[0], y: a[1], z: a[2], by: b[1] }; })
+    const close=new Set(),townHits=[],reservations=[];
+    if(this.pixels()>2.1){
+      for(const p of this.scn.provinces){
+        const id=p.id,tw=this.town[id],k=this.pixels()*tw.k;
+        if(!W.cityBlend(k))continue;
+        const [x,y,z]=proj(p.x,TOP,p.y);
+        if(z>1||z< -1)continue;
+        if(W.cityStudy(c,game,p,game.F[this.own(id)],x,y,k,townHits,reservations,this.w,this.h,id===this.sel,tw.tiers===3)){
+          close.add(id);
+        }
+      }
+    }
+    const list = this.scn.provinces.filter(p=>!close.has(p.id)).map(p => { const t = this.town[p.id], a = proj(p.x, TOP + t.top, p.y), b = proj(p.x, TOP, p.y + 24 * t.k); return { p: p, x: a[0], y: a[1], z: a[2], by: b[1] }; })
       .filter(o => o.z < 1 && o.x > -60 && o.x < this.w + 60 && o.y > -40 && o.y < this.h + 60).sort((a, b) => b.z - a.z);
-    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; this.rects = [];
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; this.rects = townHits;
     const density=this.h/this.d*1.62, wide=density<.73;
-    const blocks=[],overlap=(a,b)=>a.x<b.x+b.w+3&&a.x+a.w+3>b.x&&a.y<b.y+b.h+3&&a.y+a.h+3>b.y;
+    const blocks=reservations,overlap=(a,b)=>a.x<b.x+b.w+3&&a.x+a.w+3>b.x&&a.y<b.y+b.h+3&&a.y+a.h+3>b.y;
     const edge=r=>r.x<4||r.x+r.w>this.w-4||r.y<43||r.y+r.h>this.h-5||
-       (r.y+r.h>this.h-43&&r.x+r.w>this.w-248)||(r.x<48&&r.y+r.h>this.h-160);
+       (r.y+r.h>this.h-43&&r.x+r.w>this.w-248)||(r.x<52&&r.y+r.h>this.h-160)||(this.sel&&!this.target&&r.x+r.w>this.w-98&&r.y<103);
     const keys=list.map(o=>{
       const id=o.p.id,f=this.own(id),cap=s.fac[f].capital===id,chosen=id===this.sel||id===this.target,near=this.reach.includes(id);
       const [x,y]=proj(o.p.x,TOP,o.p.y),rad=Math.max(5,Math.min(30,13*density));
@@ -526,7 +585,7 @@
     }).sort((a,b)=>b.score-a.score);
     if(W.hideMapLabels)return;
     if(!this.ownOv&&!document.getElementById('lesson'))blocks.push(...W.armyPins(c,game,keys.map(q=>q.anchor),this.rects,wide));
-    let ambient=this.target||document.getElementById('lesson')||density<1.48?0:density<1.85?1:2;
+    let ambient=this.target||document.getElementById('lesson')||density<.46?0:density<.76?4:density<1?9:20;
     for(const o of keys){
       const {id,f,cap,chosen,near}=o, mine=f===me, {primary,note}=W.mapName(o.p,chosen&&density>.95);
       if(!chosen&&(!ambient||o.x<0||o.x>this.w||o.by<45||o.y>this.h))continue;
@@ -555,12 +614,12 @@
       if(!chosen)ambient--;
       const {x,y,w}=r;
       c.save();c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,5);else c.rect(x,y,w,h);
-      c.fillStyle=chosen?'#ffe0a0':'#161817cf';c.shadowColor='#12100f94';c.shadowBlur=4;c.shadowOffsetY=2;c.fill();c.shadowColor='transparent';
+      c.fillStyle=chosen?'#ffdfa1':'#fff3d6f2';c.shadowColor='#12100f94';c.shadowBlur=4;c.shadowOffsetY=2;c.fill();c.shadowColor='transparent';
       if(chosen){c.lineWidth=1.4;c.strokeStyle='#fff2c6';c.stroke();}
       if(count){c.save();c.clip();c.fillStyle=game.F[f].color;c.fillRect(x+w-count,y,count,h);
       c.restore();
       c.fillStyle=f==='wei'?'#fff':'#07141c';c.fillText(digits,x+w-count/2,y+h/2+.7);}
-      if(w>count){c.fillStyle=chosen?'#181511':'#fff8e5';c.fillText(primary,x+(w-count)/2,y+h/2+(extra?-6:.6));
+      if(w>count){c.fillStyle=chosen?'#181511':'#362c21';c.fillText(primary,x+(w-count)/2,y+h/2+(extra?-6:.6));
         if(extra){c.font='500 '+Math.max(12,font*.8)+'px '+body;c.fillText(note,x+(w-count)/2,y+h-9,w-count-6);}}
       if(chosen&&mine&&game.maxSend(id)>0&&!s.over&&!this.ownOv&&!wide&&document.getElementById('lesson')){
         c.beginPath();c.arc(x+w,y,4.2,0,7);c.fillStyle='#ffcd48';c.fill();c.lineWidth=1.4;c.strokeStyle='#180e03';c.stroke();
@@ -582,7 +641,9 @@
       const busy = this.need || this.anim || this.parts.length || this.floats.length || this.goal || this.shake > 0 || this.shock.visible;
       if(!busy)return this.stop();
       const dt = Math.max(0, Math.min(0.15, (now - last) / 1000 || 0.016)); last = now; this.need = false;
-      this.tick(now / 1000, dt); this.place(); this.r.render(this.scene, this.cam); this.labels();
+      this.tick(now / 1000, dt); this.place();
+      this.r.render(this.scene, this.cam); this.labels();
+      if(this.game)W.updateZoomKey?.();
     };
     this.raf = requestAnimationFrame(step);
   };

@@ -136,7 +136,7 @@ W.paintLand=function(c,scn,coast,sites=true){
     path.lineTo(rx*r*Math.cos(t),ry*r*Math.sin(t));
   }
   path.closePath();stroke(path,'#4e7c73',2);stroke(path,'#daead1',1.1);
-  c.fillStyle='#3b97aa';c.fill(path);c.clip(path);c.rotate(-angle);
+  c.fillStyle='#6fa4a7';c.fill(path);c.clip(path);c.rotate(-angle);
   for(let i=0;i<24;i++) {c.fillStyle='#a9ded488';c.fillRect((dice()-.5)*rx*2.2,(dice()-.5)*ry*2.6,1+dice()*9,.85);}
   c.restore();
  }
@@ -183,6 +183,38 @@ W.paintLand=function(c,scn,coast,sites=true){
    if(ps.some(p=>Math.hypot(p.x-x,p.y-y)<w*.32+12))continue;
    scenic(c,art,x,y,w);
  }
+ // Irregular wet edges leave the pale paper visible between brush marks.
+ const belt=(x,y,dx,dy,n,s)=>{
+   for(let i=0;i<n;i++){
+     const X=x+i*dx+(dice()-.5)*14,Y=y+i*dy+(dice()-.5)*13;
+     const size=s*(.64+dice()*.75);
+     if(ps.some(p=>Math.hypot(p.x-X,p.y-Y)<(26+size*.26)))continue;
+     c.save();c.translate(X,Y);c.scale(size,size*.85);
+     for(let j=0;j<3;j++){
+       const q=c.createLinearGradient(0,-.53,0,.14);
+       q.addColorStop(0,j?'#334540ab':'#203e45b5');q.addColorStop(.44,'#56696076');q.addColorStop(1,'#b7bd9700');
+       const crest=new Path2D();
+       const h=.26+dice()*.39,a=dice()*.22-.11;
+       crest.moveTo(-.6,.09);
+       for(let u=-12;u<=12;u++){
+         const X=u/23,crestY=.09-h*Math.max(0,1-Math.abs(X-a)*2.3)**1.6;
+         crest.lineTo(X,crestY+dice()*.086);
+       }
+       crest.lineTo(.6,.17);crest.closePath();c.fillStyle=q;c.fill(crest);
+       c.save();c.clip(crest);
+       for(let n=0;n<17;n++){
+         const b=dice()*.24-.12;
+         c.strokeStyle=n%3?'#27393450':'#ffefd99e';c.lineWidth=.004+dice()*.015;
+         c.beginPath();c.moveTo(a+b,-h);c.quadraticCurveTo(b,-h*.39,b*3,.12);c.stroke();
+       }
+       c.restore();c.translate(.24,.13);c.scale(.72,.72);
+     }
+     c.restore();
+     wash(X,Y+size*.08,size*.6,size*.17,'#efe6cf',.86);
+   }
+ };
+ belt(47,340,27,4,15,63);belt(105,433,26,9,10,42);belt(137,562,10,22,9,42);
+ belt(695,735,16,-16,12,34);belt(255,153,18,8,13,39);belt(803,99,22,6,5,31);
  // A few isolated landmarks, always smaller than a garrison.
  for(const [x,y,id,w] of [[378,380,6,16],[621,206,8,17],[125,339,6,18],[418,522,8,17],[727,643,6,20],[553,728,8,16]]){
    if(clear(x,y,7))sprite(c,id,x,y,w);
@@ -225,8 +257,8 @@ W.road=function(c,a,b,active=false){
  const t=Math.min(.24,11/d);
  c.save();c.lineCap='round';
  c.beginPath();c.moveTo(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t);c.lineTo(b.x-(b.x-a.x)*t,b.y-(b.y-a.y)*t);
- c.lineWidth=active?5.2:2.55;c.strokeStyle=active?'#193541':'#4b483b94';c.stroke();
- c.lineWidth=active?3.25:1.36;c.strokeStyle=active?'#ffdf7a':'#f6f1de';c.stroke();
+ c.lineWidth=active?5.2:2.55;c.strokeStyle=active?'#193541':'#88663da3';c.stroke();
+ c.lineWidth=active?3.25:1.36;c.strokeStyle=active?'#ffdf7a':'#f3d9ab';c.stroke();
  c.restore();
 };
 // Use one centerline for relief, paint, and the position of each bridge.
@@ -315,9 +347,9 @@ W.armyPins=(c,g,pins,rects,wide)=>{
    }
    // Outline the digits only. Keep the transparent label area tappable.
    const cx=box.x+w/2,cy=box.y+h/2-1,bar=wide?14:20;
-   c.lineWidth=2.8;c.strokeStyle='#121719e0';c.strokeText(label,cx,cy);
+   c.lineWidth=2.8;c.strokeStyle='#24241ee0';c.strokeText(label,cx,cy);
    c.fillStyle=risk?'#ff9a86':mine?'#ffda79':'#fff9eb';c.fillText(label,cx,cy);
-   c.fillStyle='#20282795';c.fillRect(cx-bar/2,box.y+h-3,bar,2);
+   c.fillStyle='#28211d82';c.fillRect(cx-bar/2,box.y+h-3,bar,2);
    c.fillStyle=mine?'#ffd478':'#dbe9e6';c.fillRect(cx-bar/2,box.y+h-3,Math.max(2,bar*amount/high),2);
    badges.push(box);rects.push(box);
  }
@@ -338,7 +370,7 @@ for(let j=-21;j<44;j++)for(let i=-26;i<47;i++){
 
 W.outlands=(c,k)=>{
  const islands=shores[+(k>.59)],s=Math.min(2,1/k);
- c.save();c.strokeStyle='#d2f5fd30';c.lineWidth=Math.min(3,1.35/k);c.stroke(waves);
+ c.save();c.strokeStyle='#fff4da46';c.lineWidth=Math.min(3,1.35/k);c.stroke(waves);
  for(const [width,color] of [[5*s,'#74c1cd45'],[2.4*s,'#abdbe68c'],[1.1*s,'#0f354b']]){
   c.lineWidth=width;c.strokeStyle=color;c.stroke(islands);
  }
@@ -410,7 +442,7 @@ W.chartNames=(c,k,w,h,project,blocked)=>{
    if(!r)continue;
    avoid.push(r);W.geoHits.push({...r,feature});
    const sy=r.y+14;
-   c.lineWidth=3.8;c.strokeStyle='#f3f9efd9';c.strokeText(title,u,sy);
+   c.lineWidth=3.8;c.strokeStyle='#fff4dadd';c.strokeText(title,u,sy);
    c.fillStyle=water?'#095173':'#243b40';c.fillText(title,u,sy);
  }
  c.restore();
