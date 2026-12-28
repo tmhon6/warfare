@@ -23,6 +23,10 @@ assert.match(paper,/--rice:\s*#f3e8d0/);
 assert.match(paper,/--brush:\s*#1c1916/);
 assert.match(paper,/--seal:\s*#a32a1c/);
 assert.match(paper,/--nav-ink:\s*var\(--brush\)/);
+// Combat can be a campaign pop-up or a river battle above fleet orders.
+assert.doesNotMatch(paper,/#modal\s+#box(?!:not\(\.combat\))/);
+assert.match(paper,/dialog\.riverView:has\(>main>\.fleetList\)/);
+assert.doesNotMatch(paper,/dialog\.riverView\s*[{,]/);
 assert.match(paper,/art\/pass\.webp/);
 assert(manifest['art/pass.webp']);
 for(const [year,art] of [[208,'river'],[219,'guanyu'],[228,'gorge']]){

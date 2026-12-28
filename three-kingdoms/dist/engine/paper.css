@@ -8,7 +8,7 @@
   --faint-ink:#564836;
   --sheet:var(--grain),linear-gradient(107deg,#fff7de4a,transparent 52%,#9c6e2a0d),var(--rice);
 }
-:is(#setup,#game #panel,#game #top,#modal #box:not(.combat),dialog.choiceList){
+:is(#setup,#game #panel,#game #top,#modal #box:not(.combat),dialog.choiceList,dialog.riverView:has(>main>.fleetList)){
   color-scheme:light;--metal:var(--sheet);--deep:var(--rice);--ink:var(--brush);
   --panel:var(--rice);--panel2:#e8dbc0;--line:var(--rule);--lamp:#674727;
   --dim:var(--faint-ink);--jade:#235749;--flare:#82291b;
@@ -468,3 +468,61 @@ body #modal #box:not(.combat) :is(.mapReading,.wits,.versus>i,.seasonDates,.scou
 body #modal #box:not(.combat) :is(.openingGoal,.openingGoal *,.seasonDates,.scoutTown,.openingKey .mine){color:var(--brush)!important}
 body :is(#game #panel,#modal #box:not(.combat)) .relic{background:#e7d7b6!important;border:1px solid var(--rule)}
 body #modal #box:not(.combat) .roadStop :is(span,small){color:#fff3d6!important;text-shadow:0 1px 2px #000,0 0 3px #000!important}
+
+/* The fleet orders and the live battle are separate riverView dialogs.
+   Scope paper to the orders, even with practice open above them. */
+dialog.riverView:has(>main>.fleetList){
+  --nav-ink:var(--brush);border-color:var(--rule);height:auto;max-height:min(100dvh,820px)
+}
+dialog.riverView:has(>main>.fleetList)>header{
+  display:grid;grid-template-columns:1fr auto 1fr;
+  padding:var(--rail-y) var(--rail-r) 6px var(--rail-x);
+  background:transparent;border-color:var(--rule)
+}
+body dialog.riverView:has(>main>.fleetList)>header :is(h2,button){
+  color:var(--brush)!important;text-shadow:none
+}
+dialog.riverView .fleetList .harbor.chart{
+  background:transparent;border-color:var(--rule)
+}
+dialog.riverView .fleetList .harbor.chart p{
+  background:transparent;color:var(--faint-ink);line-height:1.45
+}
+dialog.riverView .fleetList>div+div{
+  padding:clamp(14px,2.5dvh,24px) 16px max(18px,env(safe-area-inset-bottom))
+}
+dialog.riverView .fleetList h3{
+  margin:0 0 8px;font-weight:600;color:var(--brush);text-shadow:none
+}
+dialog.riverView .fleetList p{
+  margin:0 auto;line-height:1.5;text-wrap:pretty
+}
+dialog.riverView .fleetList button[data-order]{
+  width:100%;min-height:46px;margin:14px auto 0;white-space:normal;
+  border:1px solid var(--key-border)!important;border-radius:3px!important;
+  font:var(--key-font);box-shadow:none!important;text-shadow:none;
+  background:var(--key-fill)!important;color:var(--key-text)!important
+}
+dialog.riverView .fleetList button:is([data-order=fight],[data-order=cross]){
+  --key-fill:var(--seal);--key-border:var(--seal);--key-text:var(--rice)
+}
+dialog.riverView .fleetList button:hover{filter:brightness(.93)}
+dialog.riverView:has(>main>.fleetList) button:focus-visible{
+  outline:2px solid var(--brush)!important;outline-offset:2px
+}
+@media(max-width:600px){
+  dialog.riverView .fleetList p{font-size:14px}
+  dialog.riverView .fleetList h3{font-size:19px}
+  dialog.riverView .fleetList .harbor.chart canvas{height:clamp(185px,38dvh,310px)}
+}
+@media(orientation:landscape) and (max-height:510px) and (min-width:580px){
+  dialog.riverView .fleetList{
+    display:grid;grid-template-columns:minmax(0,1fr) 43%;align-items:center
+  }
+  dialog.riverView .fleetList .harbor.chart{border:0;border-right:1px solid var(--rule)}
+  dialog.riverView .fleetList .harbor.chart canvas{height:clamp(165px,100dvh - 132px,350px)}
+  dialog.riverView .fleetList>div+div{padding:10px 12px}
+  dialog.riverView .fleetList h3{font-size:18px}
+  dialog.riverView .fleetList p{font-size:13px;line-height:1.4}
+  dialog.riverView .fleetList button[data-order]{margin-top:8px;min-height:44px}
+}
