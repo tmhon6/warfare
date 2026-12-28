@@ -526,3 +526,50 @@ dialog.riverView:has(>main>.fleetList) button:focus-visible{
   dialog.riverView .fleetList p{font-size:13px;line-height:1.4}
   dialog.riverView .fleetList button[data-order]{margin-top:8px;min-height:44px}
 }
+
+/* The city approach fills the existing map viewport. The paper controls
+   stay outside the camera transform and the gate signs follow the roofs. */
+#street,#street .vista,#street .places{position:absolute;inset:0;pointer-events:none}
+#street{overflow:hidden;background:#ebd6b2}
+#street[hidden],#game #mapView .planKey[hidden],#street .places[hidden],
+#game #wrap:has(.planKey:not([hidden])) #legend,
+#game #wrap.atGate #legend,#game #wrap.atGate #tools{display:none!important}
+#street .vista{inset:-12.5%;transform-origin:center}
+#street .citySign{
+  position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:7px;padding:12px 166px 22px 14px;
+  font:700 clamp(17px,2.25vw,27px)/1.2 var(--display);color:var(--brush);text-shadow:0 1px 2px #ffeed0;
+  background:linear-gradient(#f9ebcfde,transparent)
+}
+#street .citySign span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#street .citySign svg{width:1.2em;height:1.2em;flex:none;filter:drop-shadow(0 1px 1px #2d170d99)}
+#game #wrap:has(.planKey:not([hidden])) #mapBar{justify-content:flex-end}
+#game #wrap #mapBar #mapView:has(.planKey:not([hidden])) .townKey{position:static;min-width:60px}
+#game #wrap.atGate #mapBar #mapView [data-act=labels]{position:absolute;top:calc(100% + 6px);right:0}
+#game #wrap.atGate #zoom{display:flex;flex-direction:row;bottom:8px}
+#game #wrap.atGate #zoom button+button{border-top:0;border-left:1px solid var(--rule)}
+#street .places button{
+  position:absolute;pointer-events:auto;transform:translate(-50%,-50%) scale(var(--counter,1));
+  background:#221e18ed;border-radius:2px;border:1px solid #f9da97;
+  outline:1px solid #4d321c;box-shadow:0 3px 7px #110a05a6,inset 0 0 0 2px #241a10;
+  font:600 clamp(13px,1.35vw,16px)/1.1 var(--body);color:#fff3d1;
+  padding:5px 9px;white-space:nowrap;text-shadow:0 1px 1px #100600;cursor:pointer
+}
+#street .places button:before{content:"";position:absolute;inset:-10px -6px -16px}
+#street .places button:after{
+  content:"";position:absolute;bottom:-5px;left:calc(50% - 4px);width:7px;height:7px;
+  transform:rotate(45deg);background:#f1c876;border:1px solid #38291b;box-shadow:1px 1px 2px #241208
+}
+#street .places button:is(:focus-visible,:hover,:active){background:var(--seal);outline:2px solid #fff4cf}
+#street .places[inert] button{pointer-events:none}
+#game #mapBar #mapView button.planKey{background:var(--sheet);color:var(--brush);border:1px solid var(--key-border)}
+body #modal #box:not(.combat) .cityOrders .gateTitle{font-weight:600;margin:12px 0}
+body #modal #box:not(.combat) .cityOrders .hallOfficer{display:flex;align-items:center;gap:12px;margin:12px 0}
+body #modal #box:not(.combat) .cityOrders .hallOfficer small{margin-left:auto}
+body #modal #box:not(.combat) .cityOrders .order small{color:var(--brush)!important}
+body #modal #box:not(.combat) .cityOrders .order{border-color:var(--rule);background:#fff6df77}
+body #modal #box:not(.combat) .cityOrders .garrisonSize{display:block;font-size:13px;margin:2px 0}
+@media(max-width:500px),(max-height:490px){
+  #street .places button{font-size:12px;padding:5px 8px}
+  #game #wrap.atGate #zoom button[data-act=fit]{display:none}
+  #game #wrap.atGate #mapView .planKey{min-width:45px}
+}

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 global.window=global;
 for(const file of ['engine/core','scenarios/three-kingdoms','engine/landscape','engine/towns',
-                   'engine/map3d','engine/chronicle']){
+                   'engine/map3d','engine/chronicle','engine/city']){
   require('./dist/'+file+'.js');
 }
 const W=global.WARFARE;
@@ -11,6 +11,7 @@ W.ui='en';
 assert.notEqual(W.boardFlight,W.mapFlight,'story must not replace the campaign camera');
 for(const file of ['index','board']){
   const html=fs.readFileSync(__dirname+'/dist/'+file+'.html','utf8');
+  assert.match(html,/engine\/city\.js.*engine\/ui\.js/s);
   assert.match(html,/engine\/navigation\.css.*engine\/paper\.css/s);
   assert.match(html,/name="theme-color" content="#f3e8d0"/);
   assert.match(html,/engine\/landscape\.js.*engine\/towns\.js.*engine\/map3d\.js.*engine\/ui\.js/s);
@@ -128,7 +129,8 @@ const calls=[];
 function surface(){
   const canvas={};
   const check=(...args)=>{for(const v of args)if(typeof v==='number')assert(Number.isFinite(v))};
-  const ctx=new Proxy({canvas,globalAlpha:1,getTransform:()=>({a:1}),
+  const ctx=new Proxy({canvas,globalAlpha:1,getTransform:()=>({a:1,d:1,f:0}),
+    createLinearGradient(){return {addColorStop:check}},
     createRadialGradient(){return {addColorStop:check}},
     createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}},
     measureText(s){return {width:7*s.length}},
@@ -186,3 +188,50 @@ for(const [w,h] of [[320,240],[390,355],[848,733],[1210,860]]){
   }
 }
 console.log('Camera round trip, zoom anchors, label spacing and '+cities.length+' cities at six scales passed.');
+
+// The same street view sits over either map. Exercise the real draw and
+// pick code without a GPU, using the stand-in canvas above.
+function checkStreets(){
+  const plate=surface(),actors=surface(),places={
+    children:[],style:{setProperty(){}},replaceChildren(){this.children=[]},
+    append(b){this.children.push(b)},
+    querySelector(q){return this.children.find(b=>q==='[data-act="'+b.dataset.act+'"]')}
+  };
+  const bounds=(left,top,width,height)=>()=>({left,top,width,height});
+  const vista={lastChild:places,style:{},getBoundingClientRect:bounds(-50,-50,500,500)};
+  const root={firstChild:vista,lastChild:{lastChild:{}},style:{},querySelectorAll:()=>[plate,actors]};
+  const wrap={offsetWidth:400,insertBefore(){},querySelector(){},getBoundingClientRect:bounds(0,0,400,400),
+    classList:{toggle(k,v){this[k]=v},remove(k){delete this[k]},contains(k){return this[k]}}};
+  const save={document,matchMedia:global.matchMedia,devicePixelRatio:global.devicePixelRatio,
+    cancelAnimationFrame:global.cancelAnimationFrame,sealMark:W.sealMark,factionMark:W.factionMark,surfaces:W.surfaces};
+  let hit;
+  global.document={createElement:tag=>tag==='div'?root:{style:{},dataset:{},click(){hit=this.dataset.act}}};
+  global.matchMedia=()=>({matches:true});global.devicePixelRatio=1;global.cancelAnimationFrame=()=>{};
+  W.surfaces={peaks:{naturalWidth:0},ridge:{naturalWidth:0}};
+  W.factionMark=()=>'';
+  const street=W.cityStreet(wrap),k=W.cityZoom(400,400);
+  const g=new W.Game(W.scenarios['three-kingdoms'],'shu',null,()=>.5,'228');
+  for(const p of cities){
+    const id=p.id,form=W.cityApproach(p,228,false);
+    g.s.turn=(g.s.turn+1)%4;
+    const before=JSON.stringify(g.s),own=g.owns(g.s.player,id);
+    street.setView(g,id,400,400,1,200,200);assert(!street.visible);
+    street.setView(g,id,400,400,k,200,200);assert(street.opaque);
+    const click=(x,y,act)=>{
+      assert(street.tap(200+x/2,y/2));assert.equal(hit,act,id);
+    };
+    click(form.court,250,'cityHall');
+    click(-235,500,own?'guardCity':'gateIntel');
+    click(0,570,'gateRoads');
+    if(form.water)click(220,670,own?'navy':'gateRoads');
+    assert(!street.tap(100,25));
+    street.toggle();street.setView(g,id,400,400,k,200,200);
+    assert(!street.visible&&!street.tap(200,285));
+    assert.equal(JSON.stringify(g.s),before,'visiting does not alter '+id);
+  }
+  street.setView(g,null);assert(!street.plan);
+  Object.assign(global,{document:save.document,matchMedia:save.matchMedia,devicePixelRatio:save.devicePixelRatio,cancelAnimationFrame:save.cancelAnimationFrame});
+  W.sealMark=save.sealMark;W.factionMark=save.factionMark;W.surfaces=save.surfaces;
+  console.log('Street, plan and campaign actions passed for all '+cities.length+' cities.');
+}
+checkStreets();

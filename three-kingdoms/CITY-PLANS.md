@@ -1,8 +1,10 @@
 # Reading the campaign map
 
-Tap a city to follow its miniature down to its streets. Open **City plan** below the objective for a short guide in English or Korean. **Region** leaves that city selected for orders. Tapping the selected city again clears the selection.
+Tap a city to travel from the regional map to its south gate. Tap the main hall for officers and local history, or the gate to plan a march or attack. Use the watchtower to arrange supplies and reinforcements in a friendly city or inspect a rival’s defenses. The waterfront in a friendly river town opens the campaign fleet. Arriving and looking around cost nothing.
 
-The same drawing supplies the distant and close views. The ground wash, seal and banners show the current owner. Borders are drawn from nearby garrisons for the game. The brushwork, buildings and plans are original game illustrations. No historical plan or painting was traced.
+**Plan** shows the overhead layout. **Street** returns to the gate. **Region** pulls back and keeps the city selected for orders. Tap open ground or use Back to clear the selection. The **City plan** section below the objective gives a short guide in English or Korean.
+
+The aerial miniature and plan share a drawing. The street view interprets the same city type and period from the south. It is an imagined scene, with distances compressed to show the court, streets and gate together. The banners change with ownership. Friendly patrols reflect garrison size, while rival patrols have a fixed size so they cannot reveal concealed troop counts. The terrain art comes from this game. No historical plan or painting was traced.
 
 ## Eight places with documented features
 
