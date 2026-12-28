@@ -1,0 +1,26 @@
+# Reading the campaign map
+
+Tap a city to follow its miniature down to its streets. Open **City plan** below the objective for a short guide in English or Korean. **Region** leaves that city selected for orders. Tapping the selected city again clears the selection.
+
+The same drawing supplies the distant and close views. The ground wash, seal and banners show the current owner. Borders are drawn from nearby garrisons for the game. The brushwork, buildings and plans are original game illustrations. No historical plan or painting was traced.
+
+## Eight places with documented features
+
+The source links below describe the features that guided the drawings. The game compresses space, exaggerates roofs and walls, and keeps the main entrance on the south for orientation. The positions of individual buildings, gates and bridges are illustrative. Some clues come from earlier or later descriptions of the same place.
+
+| City | What to look for | Historical reference |
+| --- | --- | --- |
+| Ye 鄴 | A broad east–west street divides the northern court from southern housing. One tower represents the northwestern terrace complex from 210. | [Xinhua on Ye](https://lw.news.cn/2024-06/17/c_1310778393.htm) and [the Bronze Bird Terrace](https://www.news.cn/20240726/34a01b655bf9469b9efaf0061fad8a5c/c.html) |
+| Luoyang 洛陽 | Two earlier palace sites give way to a single northern precinct and three successive gates along a central avenue. The 220 switch stands for the Wei period as a whole. | [Qian Guoxiang on the Han and Wei palace sites](https://www.nopss.gov.cn/n1/2018/0704/c373410-30125781.html) |
+| Chengdu 成都 | A smaller western market enclosure joins the larger administrative city, following the earlier paired layout. | [A Brief History of Sichuan, Qin and Han](https://m.thepaper.cn/newsDetail_forward_33139357) |
+| Hanzhong 漢中 | A smaller citadel lies within the town, with water along the south. The bridge and exact course of the stream are invented. | [Hantai district history of the walls and early Nanzheng](https://www.htq.gov.cn/hzshtqzf/zjht/lswh/200906/af5e36518629f0291a8b0d43b48ba59b.shtml) |
+| Xuchang 許昌 | An elevated, square inner city occupies the southeast. | [Jian’an district account of the survey at the Han and Wei capital](https://www.jianan.gov.cn/jagk/002003/20180711/21d701f7-882c-4a7a-9f56-a59b579a75dc.html) |
+| Jianye 建業 | A river bluff west of the city gains the Stone City fort in 212. From 229 a larger court represents the capital period, including later construction. | [Nanjing local history office on the Wu capital](https://dfz.nanjing.gov.cn/gzdt/202403/t20240315_4186987.html) |
+| Wu 吳 | A navigable canal and road cross inside the walls. A pair of water gates represents the local tradition of separate land and water entrances. | [Suzhou local history office on the city gates](https://dfzb.suzhou.gov.cn/dfzb/szdq/202502/632a1c32582e48b3b70bc99f55b904df.shtml) |
+| Chang’an 長安 | An irregular circuit and two southern precincts recall the sites of Weiyang and Changle. The drawing makes no claim that both Han palaces survived intact. | [China Culture on the Han city](https://en.chinaculture.org/library/2008-02/15/content_36839.htm) and [Xi’an gazetteer](https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/xbsxz/xas_16198/201405/P020240923626369225675.pdf#page=84) |
+
+## The other 27 cities
+
+Each uses one of three imagined layouts. Hills and mountain passes get a stepped stronghold. River and coastal towns get a market and boat landings. Plain towns get residential wards and a parade yard. Fields, trees, tilt and roofs vary by city. Geography and the era set the layout, so a capture changes allegiance without moving the streets.
+
+These choices affect the illustration only. Troop movement, supply, defensive strength and ownership still follow the campaign rules.

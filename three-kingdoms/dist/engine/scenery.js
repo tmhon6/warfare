@@ -257,8 +257,8 @@ W.road=function(c,a,b,active=false){
  const t=Math.min(.24,11/d);
  c.save();c.lineCap='round';
  c.beginPath();c.moveTo(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t);c.lineTo(b.x-(b.x-a.x)*t,b.y-(b.y-a.y)*t);
- c.lineWidth=active?5.2:2.55;c.strokeStyle=active?'#193541':'#88663da3';c.stroke();
- c.lineWidth=active?3.25:1.36;c.strokeStyle=active?'#ffdf7a':'#f3d9ab';c.stroke();
+ c.lineWidth=active?5.2:2.6;c.strokeStyle=active?'#392719':'#4b3927b0';c.stroke();
+ c.lineWidth=active?3.25:1.1;c.strokeStyle=active?'#ffde79':'#e7c98bbd';c.stroke();
  c.restore();
 };
 // Use one centerline for relief, paint, and the position of each bridge.
@@ -292,8 +292,9 @@ W.crossings=function(c,scn){
    if(seen.some(([x,y])=>Math.hypot(x-mx,y-my)<17)||scn.provinces.some(p=>Math.hypot(p.x-mx,p.y-my)<20))continue;
    seen.push([mx,my]);c.save();c.translate(mx,my);c.rotate(Math.atan2(v,u));
    const half=Math.min(9,4.9*Math.hypot(u,v)*Math.hypot(dx,dy)/Math.abs(det));
-   c.fillStyle='#485054';c.fillRect(-half,-2.4,2*half,5.4);
-   c.fillStyle='#f1dfb8';c.fillRect(-half,-1.4,2*half,3.1);
+   c.fillStyle='#503d33';c.fillRect(-half,-1.73,2*half,3.46);
+   c.fillStyle='#ebcf9d';c.fillRect(-half,-1.13,2*half,2.26);
+   c.fillStyle='#855d3c';for(let i=-half;i<half;i+=1.25)c.fillRect(i,-1.1,.32,2.2);
    c.restore();
   }
  }
@@ -326,35 +327,12 @@ W.factionPin=(c,x,y,r,f,lit=false)=>{
  c.restore();
 };
 
-// Keep the flag and its garrison in the same tap target on both maps.
-// All bars use the strongest garrison on the whole board as their scale.
-W.armyPins=(c,g,pins,rects,wide)=>{
- const men=id=>g.known?g.known(id):g.s.prov[id].troops,high=Math.max(...g.ids.map(men));
- const count=wide?12:13;
- c.save();c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';c.font='bold '+count+'px sans-serif';
- const badges=[],width=c.canvas.width/c.getTransform().a;
- for(const {id,x,y,r} of pins){
-   const p=g.s.prov[id],mine=p.owner===g.s.player,amount=men(id);
-   const label=g.badge?g.badge(id):W.mapArmy(amount),risk=mine&&g.risks?.(id).some(x=>x.could);
-   const w=Math.max(wide?18:24,Math.ceil(c.measureText(label).width)+5),h=wide?18:21;
-   const intersects=b=>badges.some(a=>a.x<b.x+b.w+1&&a.x+a.w+1>b.x&&a.y<b.y+b.h+1&&a.y+a.h+1>b.y)||
-      pins.some(a=>a.id!==id&&a.x+a.r>b.x&&a.x-a.r<b.x+b.w&&a.y+a.r>b.y&&a.y-a.r<b.y+b.h);
-   const box=[[x+r+1,y-h/2],[x-w/2,y-h-r-1],[x-r-w-1,y-h/2],[x-w/2,y+r+1]].map(([a,b])=>({id,x:Math.round(a),y:Math.round(b),w,h}))
-     .find(b=>b.x>0&&b.y>0&&b.x+b.w<width&&!intersects(b));
-   if(!box){
-     // In a very dense cluster, leave a proportional ring on the marker.
-     c.beginPath();c.arc(x,y,r+2,-Math.PI/2,-Math.PI/2+Math.PI*2*amount/high);c.lineWidth=2;c.strokeStyle=mine?'#ffe6a6':'#fff8e0';c.stroke();continue;
-   }
-   // Outline the digits only. Keep the transparent label area tappable.
-   const cx=box.x+w/2,cy=box.y+h/2-1,bar=wide?14:20;
-   c.lineWidth=2.8;c.strokeStyle='#24241ee0';c.strokeText(label,cx,cy);
-   c.fillStyle=risk?'#ff9a86':mine?'#ffda79':'#fff9eb';c.fillText(label,cx,cy);
-   c.fillStyle='#28211d82';c.fillRect(cx-bar/2,box.y+h-3,bar,2);
-   c.fillStyle=mine?'#ffd478':'#dbe9e6';c.fillRect(cx-bar/2,box.y+h-3,Math.max(2,bar*amount/high),2);
-   badges.push(box);rects.push(box);
- }
+// Small paper seals keep the same silhouette as the legend, even at a distance.
+W.sealMark=(c,x,y,r,f)=>{
+ const mark=pinPaths[f.id]||pinPaths.free;
+ c.save();c.translate(x,y);c.scale(r/10,r/10);c.fillStyle='#fff3d8';c.fill(mark);
+ if(f.id==='wu'){c.fillStyle=W.sealInk(f);c.fill(froth)}
  c.restore();
- return badges;
 };
 
 // Vector shoreline on the same projection as our relief, with fewer
@@ -424,16 +402,16 @@ W.chartNames=(c,k,w,h,project,blocked)=>{
  W.geoHits=[];
  if(W.hideMapLabels||document.querySelector('#game.teaching')||document.querySelector('#game:not(.charted) #panel.marchOrders'))return;
  const broad=document.querySelector('#game.charted');
- const limit=broad?(w<600?6:10):(w<600?1:2);
+ const limit=broad?(w<600?6:10):(w<600?2:5);
  const avoid=blocked.concat([{x:0,y:h-189,w:56,h:189},{x:w-316,y:h-54,w:316,h:54}]);
- const size=w<500?12:Math.min(16,13+k);
+ const size=w<500?14:Math.min(23,16+3*k);
  c.save();c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
  for(const feature of W.landmarksList().sort((a,b)=>Number(b.id===W.guideFeature)-Number(a.id===W.guideFeature))){
    if(W.geoHits.length>=limit)break;
    const {x,y,kind,title}=feature,[u,v,z]=project(x,y);
    if(z>1||u<0||u>w||v<47||v>h-18)continue;
    const water=kind==='water';
-   c.font=(water?'italic ':'')+'600 '+size+'px Georgia,serif';
+   c.font=(water?'italic ':'')+'600 '+(water?size*.83:size)+'px Georgia,serif';
    const width=c.measureText(title).width+14;
    const choices=water?[-19,21]:[0,-16,17];
    const r=choices.map(d=>({x:u-width/2,y:v+d-14,w:width,h:28})).find(r=>
@@ -442,7 +420,7 @@ W.chartNames=(c,k,w,h,project,blocked)=>{
    if(!r)continue;
    avoid.push(r);W.geoHits.push({...r,feature});
    const sy=r.y+14;
-   c.lineWidth=3.8;c.strokeStyle='#fff4dadd';c.strokeText(title,u,sy);
+   c.globalAlpha=feature.id===W.guideFeature?1:.78;c.lineWidth=3.1;c.strokeStyle='#fff5ddd9';c.strokeText(title,u,sy);
    c.fillStyle=water?'#095173':'#243b40';c.fillText(title,u,sy);
  }
  c.restore();

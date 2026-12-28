@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 global.window=global;
-for(const file of ['engine/core','scenarios/three-kingdoms','engine/towns',
+for(const file of ['engine/core','scenarios/three-kingdoms','engine/landscape','engine/towns',
                    'engine/map3d','engine/chronicle']){
   require('./dist/'+file+'.js');
 }
@@ -11,7 +11,7 @@ W.ui='en';
 assert.notEqual(W.boardFlight,W.mapFlight,'story must not replace the campaign camera');
 for(const file of ['index','board']){
   const html=fs.readFileSync(__dirname+'/dist/'+file+'.html','utf8');
-  assert.match(html,/engine\/towns\.js.*engine\/map3d\.js.*engine\/ui\.js/s);
+  assert.match(html,/engine\/landscape\.js.*engine\/towns\.js.*engine\/map3d\.js.*engine\/ui\.js/s);
 }
 const near=(a,b)=>assert(Math.abs(a-b)<1e-7,a+' vs '+b);
 for(const hz of [30,60,120]){
@@ -51,7 +51,17 @@ cam.pan(13,5);assert.equal(cam.goal,null);
 cam.reduce=true;cam.glide(200,100,5);
 assert.deepEqual([cam.tx,cam.tz,cam.d,cam.goal],[200,100,22,null]);
 cam.zoom(.001);near(cam.d,cam.worldD);
-near(W.cityBlend(3),0);near(W.cityBlend(5.1),1);
+// Reversing a trip follows the same framing in either direction.
+const sample=(a,b,fraction)=>{
+  const f=W.boardFlight(...a,...b);
+  return f.step(fraction*Math.min(1.48,.37+.232*Math.abs(Math.log(a[2]/b[2]))+
+    .47*Math.min(1,Math.hypot(a[0]-b[0],a[1]-b[1])/500)));
+};
+const here=[465,417,1359],there=[320,400,66];
+for(const t of [.1,.23,.5,.9]){
+  const u=sample(here,there,t),v=sample(there,here,1-t);
+  for(const key of ['x','z','d'])near(u[key],v[key]);
+}
 
 // Exercise both resolutions, clipping and the click areas of every town.
 // The browser checks the painting. This stand-in checks calls for NaNs.
@@ -59,7 +69,7 @@ const calls=[];
 function surface(){
   const canvas={};
   const check=(...args)=>{for(const v of args)if(typeof v==='number')assert(Number.isFinite(v))};
-  const ctx=new Proxy({canvas,globalAlpha:1,
+  const ctx=new Proxy({canvas,globalAlpha:1,getTransform:()=>({a:1}),
     createRadialGradient(){return {addColorStop:check}},
     createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)}},
     measureText(s){return {width:7*s.length}},
@@ -68,17 +78,52 @@ function surface(){
   canvas.getContext=()=>ctx;return canvas;
 }
 global.document={createElement:surface};
-W.mapName=p=>({primary:p.id});W.factionPin=()=>{};
-const game={badge:()=>'8?'},ctx=surface().getContext();
-const cities=W.scenarios['three-kingdoms'].provinces;
+W.mapName=p=>({primary:p.id});W.factionPin=W.sealMark=W.chartNames=()=>{};
+W.cityScale=(_,capital)=>capital?1.45:1;
+const game={badge:()=>'8?',F:{wei:{id:'wei',color:'#416f92'}},s:{player:'wei',fac:{wei:{}}},scn:{}};
+const ctx=surface().getContext(),cities=W.scenarios['three-kingdoms'].provinces;
 for(const p of cities){
-  for(const scale of [5.5,16]){
-    const rects=[];calls.length=0;
-    const capital=['chengdu','jianye','luoyang'].includes(p.id);
-    assert(W.cityStudy(ctx,game,p,{color:'#416f92'},500,400,scale,rects,[],1000,800,true,capital));
+  game.scn.provinces=[p];
+  game.s.fac.wei.capital=['chengdu','jianye','luoyang'].includes(p.id)?p.id:'';
+  for(const scale of [.36,.9,1.4,3.6,5.5,16]){
+    calls.length=0;
+    const rects=W.paintCities(ctx,game,1000,800,scale,()=>[500,400],p.id,null,[],()=>'wei');
     assert(rects.some(r=>r.id===p.id&&r.x<500&&r.x+r.w>500&&r.y<400&&r.y+r.h>400));
-    assert(calls.includes(p.id+'  ·  8?'));
-    if(scale>10)assert(calls.includes('Great hall'));
+    assert(calls.includes(p.id)&&calls.includes('8?'),p.id+' at '+scale);
+    if(scale>10)assert(calls.includes('South gate')&&calls.length>3,p.id+' landmarks');
   }
 }
-console.log('Campaign zoom, motion preferences, map anchors and '+cities.length+' city plans passed.');
+// Every replay must be drawable, including rulers outside the regular roster.
+const replay=W.historicalCampaign();
+for(const [n,event] of replay.series.entries()){
+  replay.seek(n);
+  for(const id of new Set([event.from,event.to])){
+    if(replay.game.P[id])W.townStamp(ctx,replay.game,id,100,100,16);
+  }
+}
+const historic=['ye','luoyang','chengdu','hanzhong','xuchang','jianye','wu','changan'];
+const form=(id,year)=>W.cityForm(cities.find(p=>p.id===id),year);
+for(const id of historic)assert.equal(form(id).kind,id);
+assert.equal(new Set(cities.map(p=>W.cityForm(p).kind)).size,11);
+for(const [id,year,label] of [['ye',210,'Bronze Bird Terrace'],['luoyang',220,'Three gates'],
+                               ['jianye',212,'Stone City'],['jianye',229,'Palace']]){
+  const p=cities.find(p=>p.id===id);
+  game.scn.provinces=[p];
+  for(const y of [year-1,year,year-1]){
+    game.year=()=>y;calls.length=0;
+    W.paintCities(ctx,game,1000,800,16,()=>[500,400],id,null,[],()=>'wei');
+    assert.equal(calls.includes(label),y===year,id+' '+y+' '+label);
+  }
+}
+delete game.year;
+game.scn.provinces=cities;
+for(const [w,h] of [[320,240],[390,355],[848,733],[1210,860]]){
+  const px=Math.min(w/1056,h/943);
+  const boxes=W.paintCities(ctx,game,w,h,px,(x,y)=>[w/2+(x-500)*px,h/2+(y-415)*px],'hanzhong',null,[],()=>'wei');
+  assert.equal(new Set(boxes.map(q=>q.id)).size,cities.length);
+  const labels=boxes.slice(cities.length);
+  for(const [i,a] of labels.entries())for(const b of labels.slice(0,i)){
+    assert(a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y,'overlap '+a.id+' '+b.id);
+  }
+}
+console.log('Camera round trip, zoom anchors, label spacing and '+cities.length+' cities at six scales passed.');

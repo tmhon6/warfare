@@ -18,7 +18,7 @@
     more: 'More wars to come', moreP: 'Each war is its own map, sides and generals on the same rules.', names: 'Names in', language: 'Language',
     choose: 'Choose your kingdom', ruler: 'Ruler', nprov: '$1 provinces', cont: 'Continue', easy: 'Easier', medium: 'Medium', hard: 'Hard',
     end: 'End turn', victory: 'Victory', defeat: 'Defeat', again: 'Play again', num: '$1,000',
-    hintNone: 'Gold troop labels mark your cities. Tap a city to look inside. Region pulls back and keeps it selected. To attack, pick your city and a neighboring rival in either order. Tap the same city again to clear. Drag to move or pinch to zoom.',
+    hintNone: 'A gold underline marks your troops. Tap a city to look inside. Region pulls back and keeps it selected. To attack, pick your city and a neighboring rival in either order. Tap the same city again to clear. Drag to move or pinch to zoom.',
     send: 'Send <b id="sendN">$1</b> of $2', against: ' against <b>$1</b>', attack: 'Attack', march: 'March', cancel: 'Cancel',
     troops: 'Troops: <b>$1</b>', canMarch: ' ($1 can march)', income: 'Gold each season: <b>$1</b>', capital: ', walled capital', defence: 'Defense ×$1', gen: '(attack $1, defense $2)',
     raise1: 'Raise 1,000 ($1 gold)', raise5: 'Raise 5,000 ($1 gold)', hintGo: 'Tap a linked province to march there or attack it.',
@@ -62,7 +62,7 @@
     more: '더 많은 전쟁이 곧 옵니다', moreP: '전쟁마다 지도와 세력, 장수는 다르고 규칙은 같습니다.', names: '이름 표기', language: 'Language',   // always in English, so that anyone can find it
     choose: '나라를 고르세요', ruler: '군주', nprov: '영토 $1곳', cont: '이어하기', easy: '쉬움', medium: '보통', hard: '어려움',
     end: '턴 종료', victory: '승리', defeat: '패배', again: '다시 하기', num: '$1,000명',
-    hintNone: '금색 병력 표시가 있는 성은 아군입니다. 성을 눌러 내부를 둘러보세요. 주변을 누르면 선택을 유지한 채 지도가 축소됩니다. 공격하려면 아군 성과 이웃한 적의 성을 순서에 상관없이 누르세요. 같은 성을 다시 누르면 선택이 해제됩니다. 드래그로 이동하고 두 손가락으로 확대하거나 축소하세요.',
+    hintNone: '금색 밑줄이 있는 성은 아군입니다. 성을 눌러 내부를 둘러보세요. 주변을 누르면 선택을 유지한 채 지도가 축소됩니다. 공격하려면 아군 성과 이웃한 적의 성을 순서에 상관없이 누르세요. 같은 성을 다시 누르면 선택이 해제됩니다. 드래그로 이동하고 두 손가락으로 확대하거나 축소하세요.',
     send: '$2 중 <b id="sendN">$1</b> 출전', against: ' · 상대 <b>$1</b>', attack: '공격', march: '진군', cancel: '취소',
     troops: '병력: <b>$1</b>', canMarch: ' ($1 진군 가능)', income: '계절마다 금: <b>$1</b>', capital: ', 성벽을 두른 수도', defence: '방어 ×$1', gen: '(공격 $1, 방어 $2)',
     raise1: '1,000명 모집 (금 $1)', raise5: '5,000명 모집 (금 $1)', hintGo: '길로 이어진 곳을 누르면 진군하거나 공격합니다.',
@@ -415,6 +415,7 @@
       '</button><button class="btn red" data-act="replace" data-city="'+(city||'')+'" data-v="' + id + '">' + t('newWar') + '</button></div>');
   }
   function start(player, save,city) {
+    region=null;cancelFlat();
     $('modal').classList.remove('on'); $('modal').dataset.lock = '';
     newsTitle = ''; pendCard = -1; skip = false; flash = null;
     $('game').classList.remove('charted');W.guideFeature=null;
@@ -456,16 +457,17 @@
     if(paint)draw();
   }
   function fit(first) {
+    region=null;
     if (!scn || !cw) return;
     if (is3d()) { const c = game && game.P[game.s.fac[game.s.player].capital]; if (first && c && m3.maxD > 1500) m3.focus(c.x, c.y + 60, 1150); else m3.fitAll(first); return; }
     minK = fitScale();
-    if(!first)return flatGlide((world.east+world.west)/2,(world.north+world.south)/2,minK);
+    if(!first)return flatGlide(scn.map.w/2,scn.map.h/2+5,Math.min(cw/(1.056*scn.map.w),ch/(1.15*scn.map.h)));
     cancelFlat();
     view.k = first && minK < 0.6 ? Math.max(minK, Math.min(0.85, Math.max(cw / scn.map.w, ch / scn.map.h))) : minK;
     const c = game && game.P[game.s.fac[game.s.player].capital] || { x: scn.map.w / 2, y: scn.map.h / 2 };
     view.x = cw / 2 - c.x * view.k; view.y = ch / 2 - c.y * view.k; clamp();
   }
-  let flatFrame=0,flatTrip=null;
+  let flatFrame=0,flatTrip=null,region=null;
   function cancelFlat(){
     cancelAnimationFrame(flatFrame);flatFrame=0;flatTrip=null;
   }
@@ -566,8 +568,27 @@
     if(is3d())return m3.pixels()*k>4.05&&Math.abs(m3.tx-p.x)<20*k&&Math.abs(m3.tz-p.y)<17*k;
     return view.k*k>4.05&&Math.abs(view.x+p.x*view.k-cw/2)<20*view.k*k&&Math.abs(view.y+p.y*view.k-ch/2)<17*view.k*k;
   }
-  function inspectCity(id){
+  // Remember the actual camera before entering a city. Region reverses
+  // that trip, including an off-centre pan or a visit from the full map.
+  function regionFrame(){
+    const frame=is3d()?[m3.tx,m3.tz,m3.d]:[(cw/2-view.x)/view.k,(ch/2-view.y)/view.k,view.k];
+    return {game,frame,w:cw,h:ch,wide:$('game').classList.contains('charted')};
+  }
+  function leaveCity(){
+    const last=region;
+    region=null;
+    if(!last||last.game!==game||last.id!==sel||target)return focusRoute();
+    if(last.wide)survey(true);
+    if(Math.abs(last.w-cw)>2||Math.abs(last.h-ch)>2)return last.wide?chartView():focusRoute();
+    if(is3d())m3.glide(...last.frame);
+    else flatGlide(...last.frame);
+  }
+  function inspectCity(id,origin=regionFrame()){
     const p=game.P[id],k=cityScale(id);
+    if(origin){
+      const k0=is3d()?m3.pixels(origin.frame[2]):origin.frame[2];
+      region=k0*k<4?{...origin,id}:null;
+    }
     const px=Math.max(5.4,Math.min((cw-48)/40,(ch-90)/32,22))/k;
     if(is3d())m3.glide(p.x,p.y,m3.h/(2*Math.tan(m3.cam.fov*Math.PI/360)*px));
     else flatGlide(p.x,p.y,px);
@@ -588,7 +609,7 @@
     const plate=!is3d()&&W.atlasRects?.find(r=>sx>=r.x&&sx<=r.x+r.w&&sy>=r.y&&sy<=r.y+r.h);
     if (is3d()) hit = m3.pick(sx, sy,!!geo);
     else if(plate)hit=plate.id;
-    else { const mx = (sx - view.x) / view.k, my = (sy - view.y) / view.k, lim = geo?12/view.k:Math.max(27,23/view.k); let best = lim * lim;
+    else { const mx = (sx - view.x) / view.k, my = (sy - view.y) / view.k, lim = (geo?12:23)/view.k; let best = lim * lim;
       scn.provinces.forEach(p => { const q = (p.x - mx) * (p.x - mx) + (p.y - my) * (p.y - my); if (q < best) { best = q; hit = p.id; } }); }
     const s = game.s;
     if (pendCard >= 0) {
@@ -598,12 +619,12 @@
     }
     if(!hit&&geo&&!W.hideMapLabels)return featureNote(geo.feature);
     if((game.s.debrief||$('game').classList.contains('charted'))&&!hit)return;
-    const wasWide=$('game').classList.contains('charted');
+    const wasWide=$('game').classList.contains('charted'),origin=regionFrame();
     if(hit)survey(false);
     if (hit){clearReport();W.play('select');}
     if(hit&&campaign&&(hit===sel||hit===target)){
       if(hit===sel){
-        if(nearCity(sel)||m3?.goal?.d<250||flatTrip?.d<.26)focusRoute();
+        if(nearCity(sel)||m3?.goal?.d<250||flatTrip?.d<.26)leaveCity();
         sel=null;
       }
       target=null;sendN=sel?game.maxSend(sel):0;
@@ -619,9 +640,9 @@
     }
     if (hit && sel && hit !== sel && !s.over && mine(sel) && mine(hit) && game.maxSend(sel) > 0 && game.adj[sel].indexOf(hit) >= 0) { target = hit; sendN = game.maxSend(sel, hit); focusRoute(); }
     else {
-      if(!hit&&nearCity(sel))focusRoute();
+      if(!hit&&nearCity(sel))leaveCity();
       sel=hit;target=null;
-      if(sel&&campaign&&!lessonMode)inspectCity(sel);
+      if(sel&&campaign&&!lessonMode)inspectCity(sel,origin);
       else if(sel&&(wasWide||(!is3d()?view.k<.8:m3.d>830)))focusRoute();
     }
     refresh();
@@ -1190,6 +1211,7 @@
     refresh();
   }
   function focusRoute(paint=true) {
+    region=null;
     if (!sel) return;
     const a=game.P[sel], b=game.P[target||sel], x=(a.x+b.x)/2, y=(a.y+b.y)/2;
     if (is3d()) {
@@ -1362,6 +1384,11 @@
     if (target) return h + orderInfo();
     if(campaign&&s.debrief?.city===sel)return h+battleReport(s.debrief);
     h += campaign?cityCard()+'<div class="missionRow">'+missionLine()+'</div>':provInfo(sel, true);
+    if(campaign&&!lessonMode){
+      const form=W.cityForm(game.P[sel],game.year());
+      h+='<details class="cityPlan"><summary>'+lang('City plan','성곽 배치')+' · '+esc(lang(...form.title))+
+        '</summary><p>'+esc(lang(...form.note))+'</p></details>';
+    }
     const theirs=s.prov[sel].owner!==me;
     if(campaign&&!theirs)h+=reportLine(sel);
     if(campaign&&!lessonMode&&!s.over){
@@ -2112,7 +2139,7 @@
       if(expand)chartView();else if(!sel)fit(false);else focusRoute();refresh();
     }
     else if(a==='town'&&sel){
-      if(nearCity(sel))focusRoute();else inspectCity(sel);
+      if(nearCity(sel))leaveCity();else inspectCity(sel);
     }
     else if (a === 'focus') {survey(false);focusRoute();refresh();}
     else if(a==='pace'){store.set('pace',v);campaignOptions(scn,startId);}
@@ -2284,7 +2311,7 @@
     if(lessonMode)return lessonMode.position();
     const close=game&&sel&&nearCity(sel);
     resize();
-    if(close&&rotated&&!busy&&!fight&&!target){inspectCity(sel);return;}
+    if(close&&rotated&&!busy&&!fight&&!target){region=null;inspectCity(sel,null);return;}
     if($('game').classList.contains('charted')&&rotated){chartView();draw();return;}
     if(campaign&&rotated&&game&&sel&&!busy&&!fight&&$('game').classList.contains('on')){
       if(target||is3d()||view.k>minK+.01)focusRoute();
