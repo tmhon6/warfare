@@ -139,7 +139,7 @@ function town(p,capital,colour,large,year){
     }
   }
   for(let j=0;j<200;j++)wash(r()*62-31,r()*58-29,1+r()*6,.7+r()*3,r()<.5?'#fff7e4':'#787366',.17);
-  fade(19,34);
+  fade(15,32);
   function tree(x,y,s=1,pine=false){
     c.save();c.translate(x,y);c.scale(s,s);
     oval(.24,.07,.68,.26,'#302d2950');line([[0,0],[.05,-.75],[-.14,-1.3]],ink,.1);
@@ -639,20 +639,33 @@ function plaque(c,city,r,text,number,note){
   const shade=W.sealInk(f),stamp=Math.min(21,r.h);
   const {x,y,w,h}=r,cy=y+h/2;
   c.save();
-  c.fillStyle=chosen?'#fff0c5':'#f3e8d0f5';c.fillRect(x,y,w,h);
-  c.strokeStyle=chosen?'#a32a1c':'#574838ae';c.lineWidth=chosen?1.6:1;c.strokeRect(x+.5,y+.5,w-1,h-1);
-  c.fillStyle=shade;c.fillRect(x,y,stamp,h);
+  if(chosen){
+    c.fillStyle='#fff0cd';c.fillRect(x,y,w,h);
+    c.strokeStyle='#a32a1c';c.lineWidth=1.6;c.strokeRect(x+.5,y+.5,w-1,h-1);
+    c.fillStyle=shade;c.fillRect(x,y,stamp,h);
+  }else{
+    // Let the brushwork run between place names. Keep a pale keyline
+    // under each letter and an opaque seal for the faction shape.
+    c.beginPath();c.arc(x+stamp/2,cy,stamp*.46,0,Math.PI*2);
+    c.fillStyle=shade;c.fill();c.strokeStyle='#f3e8d0';c.lineWidth=1.2;c.stroke();
+    c.lineJoin='round';c.strokeStyle='#fff3daf2';c.lineWidth=3.9;
+  }
   W.sealMark(c,x+stamp/2,cy,stamp*.31,f);
   const col=number?Math.ceil(c.measureText(number).width)+9:0;
   if(text){
     c.fillStyle='#1c1916';const tx=x+(w+stamp-col)/2;
+    if(!chosen)c.strokeText(text,tx,cy+.5);
     c.fillText(text,tx,cy+(note?-6:.5));
     if(note){c.save();c.font='12px Georgia,serif';c.fillStyle='#61513e';c.fillText(note,tx,cy+8);c.restore()}
-    c.fillStyle='#79684f68';c.fillRect(x+w-col,cy-6,1,12);
+    if(chosen){c.fillStyle='#79684f68';c.fillRect(x+w-col,cy-6,1,12)}
   }
   if(number){
-    c.fillStyle=risk?'#a62719':mine?'#804416':'#393630';c.fillText(number,x+w-col/2,cy+.5);
-    if(mine){c.fillStyle=risk?'#b23926':'#c1873d';c.fillRect(x+w-col,y+h-2,col-1,2)}
+    if(!chosen)c.strokeText(number,x+w-col/2,cy+.5);
+    c.fillStyle=risk?'#8c1f15':mine?'#64350f':'#2a2a2a';c.fillText(number,x+w-col/2,cy+.5);
+    if(mine){
+      c.fillStyle='#fff3da';c.fillRect(x+w-col+2,y+h-4,col-4,3);
+      c.fillStyle=risk?'#a32a1c':'#89511f';c.fillRect(x+w-col+2,y+h-3,col-4,1.7)
+    }
   }
   c.restore();
 }
@@ -689,6 +702,12 @@ W.paintCities=function(c,game,w,h,px,project,sel,target,reach,own,quiet=false){
     blocked.push({id,x:x-half*.88,y:y-tall,w:half*1.76,h:tall*1.88});
   }
   if(quiet){c.restore();return rects;}
+  // Leave the centre of the selected road clear for the marching column.
+  const source=target&&list.find(o=>o.id===sel),dest=target&&list.find(o=>o.id===target);
+  if(source&&dest){
+    const halfX=27+Math.abs(dest.x-source.x)*.10,halfY=17+Math.abs(dest.y-source.y)*.10;
+    blocked.push({x:(source.x+dest.x)/2-halfX,y:(source.y+dest.y)/2-halfY-10,w:halfX*2,h:halfY*2});
+  }
   const priority=o=>o.chosen?50:o.near?20:o.capital?14:o.mine?7:1;
   list.sort((a,b)=>priority(b)-priority(a));
   const edge=r=>r.x<4||r.x+r.w>w-4||r.y<51||r.y+r.h>h-5||

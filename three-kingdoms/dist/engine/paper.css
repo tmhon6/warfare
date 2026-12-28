@@ -129,6 +129,8 @@ body #setup main{width:min(94%,984px);padding-top:clamp(12px,2vh,24px)}
   #setup #suFactions .leaderInk .maskArt{--size:max(100cqw,100cqh)}
 }
 @media(max-width:360px){
+  #setup #suTitle{white-space:nowrap;font-size:11px;gap:9px}
+  #setup #suTitle::before,#setup #suTitle::after{width:38px}
   #setup #suPrimer .firstGame{padding-inline:4px;font-size:13px}
 }
 
@@ -228,3 +230,233 @@ body #modal #box .planRow button[aria-pressed=true]{background:#dfcdac!important
 body #game #panel .cityStrength .other{--troop:#443d34}
 body #game #panel .cityStrength .rest{--troop:#796c66}
 body #game #panel :is(.oddsbar,.track,.meter){background-color:#beaf93}
+
+/* The frontispiece. Reserve the still plate for the warrior. The fog at the
+   foot is part of the same pass painting used on the next screen. */
+body #home.launch{
+  --sky:calc(var(--rail-y) + 50px);
+  color:var(--brush);background:var(--sheet);min-height:100dvh
+}
+body #home.launch>header .wordmark{display:none}
+body #home.launch>header #hoLang{margin-inline-start:auto}
+body #home.launch.on::before{
+  inset:var(--sky) 0 0;animation:none;transform:none;
+  background:url(../art/jangbi.webp) 61% top/cover no-repeat;mix-blend-mode:multiply;
+  mask-image:linear-gradient(98deg,transparent 6%,#0001 27%,#0002 35%,#000c 55%,black 64%)
+}
+body #home.launch::after{
+  content:"";position:absolute;inset:auto 39% 0 0;height:48%;z-index:-2;pointer-events:none;
+  background:url(../art/pass.webp) left bottom/cover no-repeat;mix-blend-mode:multiply;opacity:.48;
+  mask-image:linear-gradient(0deg,black,transparent 95%),linear-gradient(90deg,black 25%,transparent 94%);mask-composite:intersect
+}
+body #home.launch #scnList{
+  width:min(44vw,690px);padding:0 0 2dvh;margin:auto 0 auto 4vw;
+  color:var(--brush);align-self:flex-start
+}
+body #home.launch #scnList article{width:100%;text-shadow:none}
+#home .inkReading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#home .brushTitle{display:block;width:97%;height:auto;margin:0 auto;color:var(--brush);overflow:visible}
+body #home.launch #scnList article h1{
+  font:600 min(3.08vw,48px)/1.3 var(--display);text-transform:uppercase;letter-spacing:.128em;
+  color:var(--brush);text-align:center;margin:0 0 clamp(22px,5dvh,57px);padding-left:.128em;text-shadow:none
+}
+body #home.launch #scnList .launchActions{
+  display:grid;grid-template-columns:1fr 1fr;gap:2px 0;margin:auto;width:min(100%,410px)
+}
+body #home.launch #scnList .launchActions button{
+  color:var(--brush);font:600 clamp(14px,1.2vw,17px)/1.22 var(--body);
+  text-shadow:none;box-shadow:none!important;min-height:48px;gap:8px;background:none;border:none;
+  padding:8px 5px;width:100%;white-space:normal
+}
+body #home.launch #scnList .launchActions .playOn,
+body #setup #suPrimer .firstGame{
+  position:relative;isolation:isolate;border:none!important;background:transparent!important;
+  color:#fff5dc!important;box-shadow:none;filter:drop-shadow(0 2px 1px #52352927)
+}
+body #home.launch #scnList .launchActions .playOn{
+  grid-column:1/-1;min-height:60px;padding:14px 12%;margin:0 auto 4px;
+  font:600 clamp(17px,1.45vw,21px)/1.2 var(--body);letter-spacing:.02em
+}
+body #home.launch .launchActions .playOn::before,
+body #setup #suPrimer .firstGame::before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:var(--grain),linear-gradient(175deg,#6b170f0d,#56090000 64%,#5a060c26),var(--seal);
+  clip-path:polygon(2% 13%,0 11%,9% 6%,6% 4%,36% 5%,61% 2%,80% 5%,98% 0,97% 7%,100% 5%,99% 17%,99.8% 36%,98.5% 45%,100% 53%,99% 78%,100% 85%,98% 95%,89% 96%,94% 98%,76% 97%,50% 100%,30% 96%,7% 97%,0 100%,2% 91%,0 90%,1% 78%,.4% 57%,1.5% 42%,0 32%,1% 22%);
+}
+body #home.launch .playOn svg{width:21px;height:21px;right:6%;transition:transform .2s}
+body #home.launch .playOn:hover svg{transform:translateX(4px)}
+body #home.launch #scnList .launchActions .playFresh{
+  grid-column:1/-1;min-height:44px;border-bottom:1px solid var(--rule);border-radius:0;margin-bottom:4px
+}
+body #home.launch #scnList .launchActions .readBook{position:relative}
+body #home.launch #scnList .launchActions .storyMode+.readBook::before{
+  content:"";position:absolute;left:0;top:24%;height:52%;border-left:1px solid var(--rule)
+}
+body #home.launch #scnList .launchActions button:not(.playOn):hover{color:var(--seal);transform:translateY(-1px)}
+body #home.launch #scnList .launchActions button svg{color:inherit;width:20px;height:20px;flex:none}
+body #home.launch .presenter,body #home.launch .presenter b{color:var(--brush);text-shadow:none}
+body #home.launch .presenter{margin:clamp(22px,5.4dvh,70px) 0 0;letter-spacing:.03em;font:italic 15px/1.4 Georgia,serif}
+body #home.launch .presenter b{font-style:normal}
+@media(orientation:portrait){
+  body #home.launch.on::before{
+    inset:var(--sky) 0 auto;height:50dvh;
+    background-position:calc(50% - 23dvh) top;
+    mask-image:linear-gradient(black 51%,#000d 62%,transparent 100%)
+  }
+  body #home.launch::after{inset:auto 0 0;height:27dvh;opacity:.34;mask-image:linear-gradient(0deg,black,transparent)}
+  body #home.launch #scnList{
+    width:min(92%,550px,55dvh);padding:0;align-self:center;
+    margin:max(30dvh,calc(43dvh - var(--sky))) auto auto
+  }
+  #home .brushTitle{width:min(88%,37dvh)}
+  body #home.launch #scnList article h1{font-size:min(6.8vw,3dvh);margin:3px 0 2.6dvh}
+  body #home.launch .presenter{margin:2.5dvh 0 16px;font-size:14px}
+  body #home.launch #scnList .launchActions button{font-size:14px;gap:6px}
+}
+@media(orientation:portrait) and (max-height:705px){
+  body #home.launch #scnList{margin-top:calc(41dvh - var(--sky))}
+  body #home.launch.on::before{height:46dvh}
+  body #home.launch #scnList .launchActions button{min-height:41px;font-size:13px}
+  body #home.launch #scnList .launchActions .playOn{min-height:46px;padding-block:10px;font-size:16px}
+  body #home.launch .presenter{margin:1.8dvh 0 9px;font-size:13px}
+}
+@media(orientation:landscape) and (max-height:560px){
+  body #home.launch #scnList{width:min(48vw,445px);margin-left:2vw;padding:6px 0}
+  body #home.launch #scnList article h1{font-size:min(3.2vw,5.6dvh);margin:0 0 2dvh}
+  #home .brushTitle{width:min(75%,58dvh)}
+  body #home.launch #scnList .launchActions button,
+  body #home.launch #scnList .launchActions .playFresh{min-height:36px;font-size:13px;padding:4px;gap:4px}
+  body #home.launch #scnList .launchActions .playOn{font-size:15px;padding:9px 8%;min-height:40px;margin-bottom:0}
+  body #home.launch .presenter{margin:4px 0 0;font-size:12px}
+}
+#setup #years button img{mask-image:linear-gradient(black 80%,#0009 95%,transparent)}
+#setup #years button b{letter-spacing:.025em;margin-top:3px}
+#setup #years button{box-shadow:0 5px 13px #4c2e131a}
+#setup #years button[aria-pressed=true]{box-shadow:0 0 0 2px var(--seal),0 5px 13px #4c2e1328}
+@media(prefers-reduced-motion:no-preference){
+  #setup #years [aria-pressed=true]::after{animation:pressSeal .26s ease-out}
+  @keyframes pressSeal{from{transform:rotate(16deg) scale(1.62);opacity:.15}80%{transform:rotate(3deg) scale(.95)}}
+}
+
+
+/* The command panel opens on a move. The playing surface carries the dye,
+   the officers and controls stay on the same paper as the starting years. */
+body #game #panel:has(>.selectedTown),body #game #panel.marchOrders{padding-top:0}
+body #game #panel .selectedTown{
+  position:relative;isolation:isolate;overflow:hidden;
+  padding-block:7px;border-top:0;border-bottom:1px solid var(--rule)
+}
+body #game #panel .selectedTown::before,body #game #panel .routeHead::before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:url(../art/pass.webp) center 70%/cover;mix-blend-mode:multiply;opacity:.22;
+  mask-image:linear-gradient(100deg,black,transparent 49%,#0008)
+}
+body #game #panel .selectedTown .seeMask{
+  padding:0;margin-block:-7px;align-self:stretch;display:flex;align-items:center;
+  border:0;background:none;mask-image:linear-gradient(100deg,black 76%,transparent)
+}
+body #game #panel .selectedTown .seeMask .maskArt{clip-path:none;mix-blend-mode:multiply;border:0}
+body #game #panel .selectedTown h3{font:700 21px/1.14 var(--display)}
+body #game #panel .selectedTown .mapReading{font-size:13px}
+body #game #panel .townOfficer{font:600 15px/1.2 var(--body)}
+body #game #panel .selectedTown .cityStrength{margin-block:3px}
+body #game #panel .cityOwner{margin-block:3px}
+body #game #panel .missionRow{border-bottom:1px solid var(--rule)}
+body #game #panel .missionRow .objective{padding-block:8px;border:0;margin:0}
+body #game #panel .missionRow .objective .goalBadge{
+  display:inline-block;color:var(--rice)!important;background:var(--seal);padding:3px 6px;
+  font:600 12px/1.2 var(--body);letter-spacing:.04em;border-radius:1px;transform:rotate(-2deg)
+}
+body #game #panel .missionRow+h4{margin:9px 0 7px;font:600 12px/1.2 var(--body);letter-spacing:.14em}
+body #game #panel .routes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+body #game #panel .routes .order{gap:5px;padding:7px 6px;min-height:51px;line-height:1.3}
+body #game #panel .routes .order.goalTown{
+  background:#fff6da9e!important;border-color:var(--seal)!important;box-shadow:inset 3px 0 var(--seal)!important
+}
+body #game #panel .routes .order svg.factionMark{margin:0;width:15px;height:15px;flex:none}
+body #game #panel .routes .order .mapReading{font-size:.84em}
+body #game #panel .routes .order small{margin-top:3px;font-weight:600;font-size:12.5px}
+body #game #panel .routes .order.goalTown small{color:#7b2116!important}
+body #game #panel>.gatherBtn{width:100%;margin:10px 0}
+body #game #panel.marchOrders .routeHead{
+  position:relative;isolation:isolate;background:transparent;color:var(--brush);
+  padding:12px var(--in);text-shadow:none;min-height:0;
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;
+  margin:0 calc(-1 * var(--in));border-bottom:1px solid var(--rule)
+}
+body #game #panel.marchOrders .routeHead:before{opacity:.39}
+body #game #panel.marchOrders .routeHead h3{margin:0;line-height:1.15;font-size:21px}
+body #game #panel.marchOrders .routeHead small{flex-basis:100%;font-size:12px}
+body #game #panel.marchOrders .routeHead .eyebrow{letter-spacing:.1em;font:600 12px var(--body)}
+body #game #panel.marchOrders .forces{background:linear-gradient(110deg,#3c607112,transparent,#c4875f17);border-color:var(--rule)}
+body #game #panel .troopControl .pickAmount,
+body #game #panel .forces .pickCommit{border:0!important;box-shadow:none!important;background:none!important;padding-inline:0}
+body #game #panel .pickAmount #sendN,body #game #panel .pickCommit #commit{text-decoration-color:var(--rule)}
+body #game #panel .troopControl .troopStep{font-weight:600}
+body #game #panel.marchOrders .marchAmounts{display:flex;gap:5px;margin:3px 0}
+body #game #panel.marchOrders .amountKey{
+  position:relative;flex:1 1 0;min-width:0;min-height:43px;padding:4px 2px;
+  font:500 12px/1.2 var(--body);background:#fff6e24a;border:1px solid var(--rule);border-radius:2px
+}
+body #game #panel.marchOrders .amountKey b{display:block;margin-top:2px;font:700 15px/1.1 Georgia,serif}
+body #game #panel.marchOrders .amountKey[aria-pressed=true]{
+  border-color:var(--brush);background:#e1cca5;box-shadow:inset 0 -2px var(--brush)
+}
+body #game #panel.marchOrders .forecast{margin:0;padding:4px 0 0}
+body #game #panel.marchOrders .forecast .territories{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px;margin:0}
+body #game #panel.marchOrders #odds{font:500 13px var(--body)}
+body #game #panel.marchOrders #ratio{font:700 16px Georgia,serif}
+body #game #panel.marchOrders .meter{background:#c6b795;height:5px;margin:4px 0}
+body #game #panel.marchOrders .meter #balance{background:#244e57;transition:width .2s ease}
+body #game #panel #scoutLine,body #game #panel .rewardInfo{color:var(--brush)!important;background:transparent;line-height:1.4}
+body #game #panel .choices .btn{min-height:44px;padding:5px}
+body #game #panel .choices button.fieldLead{border-color:var(--brush)!important;font-weight:650}
+body #game #panel .cityWatch{margin-block:9px}
+@media(max-width:720px) and (orientation:portrait){
+  body #game #panel.marchOrders .routeHead{padding-block:6px;gap:3px}
+  body #game #panel.marchOrders .routeHead h3{font-size:17px}
+  body #game #panel.marchOrders .routeHead .eyebrow{display:flex}
+  body #game #panel.marchOrders .choices{margin-top:5px}
+  body #game #panel .selectedTown h3{font-size:18px}
+  body #game #panel .selectedTown{padding-block:6px}
+  body #game #panel .routes .order{font-size:13px;padding:5px}
+  body #game #panel .selectedTown .meta{font-size:11px}
+}
+@media(max-width:355px){
+  body #game #panel .selectedTown .seeMask .maskArt{--size:91px}
+  body #game #panel .routes .order{gap:3px}
+  body #game #panel .routes .order svg.factionMark{width:11px;height:11px}
+  body #game #panel.marchOrders .amountKey{font-size:11px}
+}
+/* A tiny column forms up on the chosen road. Pan and zoom move its anchor.
+   Motion never changes orders or the clock. */
+.marchColumn{position:absolute;inset:0 auto auto 0;pointer-events:none;color:var(--brush)}
+.marchParty{position:absolute;display:flex;align-items:end;transform:translate(-50%,-85%);
+  filter:drop-shadow(0 1px 1px #fffaea) drop-shadow(1px 1px 0 #fff2cc)}
+.marchParty i{
+  width:10px;height:17px;flex:none;background:var(--brush);
+  clip-path:polygon(0 99%,20% 69%,2% 74%,17% 36%,34% 34%,28% 27%,13% 27%,30% 14%,50% 0,66% 12%,79% 26%,65% 27%,61% 34%,79% 41%,91% 17%,95% 92%,84% 94%,81% 55%,71% 59%,80% 78%,65% 73%,74% 99%,54% 98%,40% 75%,22% 96%)
+}
+.marchParty b{position:relative;display:block;background:var(--brush);width:2px;height:27px}
+.marchParty b:before{content:"";position:absolute;right:0;top:1px;width:18px;height:10px;background:var(--dye);clip-path:polygon(0 0,38% 13%,73% 0,100% 12%,100% 100%,63% 83%,26% 100%,0 80%,28% 45%)}
+@media(prefers-reduced-motion:no-preference){
+  .marchParty{animation:advance 3.6s ease-in-out infinite}
+  .marchParty i{animation:stride .38s ease-in-out var(--lag) infinite alternate}
+  @keyframes advance{
+    0%{translate:calc(-1 * var(--dx)) calc(-1 * var(--dy));opacity:0}
+    15%,82%{opacity:1}
+    100%{translate:var(--dx) var(--dy);opacity:0}
+  }
+  @keyframes stride{to{translate:0 -1.8px;rotate:4deg}}
+}
+body #game #panel .routes .order{align-items:flex-start;text-align:left}
+body #game #panel .routes .order svg.factionMark{margin-top:2px}
+body #game #panel .routes .order .garrisonSize{display:block;color:var(--faint-ink)!important;font-size:12px;line-height:1.28}
+body #game #panel .routes .order small{letter-spacing:-.01em;line-height:1.2;font-size:12px}
+body #game #panel.marchOrders .forecast .meter{
+  height:7px;background:linear-gradient(to right,transparent var(--upper,0),#c6b795 var(--upper,0)),
+  repeating-linear-gradient(-45deg,#386771 0 2px,#f3e8d0 2px 4px)
+}
+@media(prefers-reduced-motion:reduce){
+  body #game #panel.marchOrders .meter #balance{transition:none}
+}

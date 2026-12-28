@@ -83,6 +83,41 @@ for(const t of [.1,.23,.5,.9]){
   for(const key of ['x','z','d'])near(u[key],v[key]);
 }
 
+// The buttons offer the same amounts the slider can actually send, with
+// command limits and the partial final thousand included. Preview is read-only.
+let previewCount=0;
+for(const start of W.scenarios['three-kingdoms'].starts){
+  for(const side of ['wei','shu','wu']){
+    const g=new W.Game(W.scenarios['three-kingdoms'],side,null,()=>.47,start.id);
+    g.muster();g.beguile();
+    const saved=JSON.stringify(g.s);
+    for(const from of g.owned(side)){
+      for(const to of g.adj[from]){
+        const max=g.maxSend(from,to),choices=g.marchChoices(from,to);
+        if(max<=1)assert.deepEqual(choices,[]);
+        if(!choices.length)continue;
+        assert.equal(choices.at(-1).amount,max);
+        let last=0;
+        for(const choice of choices){
+          const n=choice.amount;
+          assert(n>last && n<=max && n>=1);
+          assert.equal(n,Math.min(max,Math.ceil(n)));
+          if(choice.kind==='stay')assert(!g.rides(from,n));
+          if(choice.kind==='lead'){
+            assert(g.rides(from,n));
+            assert(n===1||!g.rides(from,n-1));
+          }
+          last=n;
+        }
+        previewCount++;
+      }
+    }
+    assert.equal(JSON.stringify(g.s),saved);
+  }
+}
+assert(previewCount>100);
+console.log('Verified officer choices across '+previewCount+' routes.');
+
 // Exercise both resolutions, clipping and the click areas of every town.
 // The browser checks the painting. This stand-in checks calls for NaNs.
 const calls=[];
