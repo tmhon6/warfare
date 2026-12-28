@@ -243,7 +243,7 @@ W.turnMap=function(canvas,g,from,to,wide=false,progress=1,many=null){
  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
  const dpi=Math.min(devicePixelRatio||1,2,2400/w),cw=Math.round(w*dpi),ch=Math.round(h*dpi);
  const {x,y,k}=canvas.turnPose=many?fitting(g,many,w,h):framing(g,from,to,wide,w,h);
- const key=[cw,ch,W.lang,W.ui,wide,from,to,W.paintReady(),...W.citySheets.map(s=>s.naturalWidth),...g.ids.map(j=>g.s.prov[j].owner),(many||[]).map(r=>r.from+'>'+r.to).join()].join('/');
+ const key=[cw,ch,W.lang,W.ui,wide,from,to,g.year(),...g.ids.map(j=>g.s.prov[j].owner),(many||[]).map(r=>r.from+'>'+r.to).join()].join('/');
  if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
  const c=canvas.getContext('2d');
  const at=id=>{const p=location(g,id);return {...p,x:p.x*k+x,y:p.y*k+y,hot:id===from||id===to||!!many&&many.some(r=>r.from===id||r.to===id)};};
@@ -271,7 +271,7 @@ W.turnMap=function(canvas,g,from,to,wide=false,progress=1,many=null){
      pen.restore();
    }
    for(const p of pins.slice().reverse()){
-     const r=size(p),site=isSite(p.id),art=!site&&W.cityTile(p.id);
+     const r=size(p),site=isSite(p.id);
      if(p.hot){
        pen.beginPath();pen.arc(p.x,p.y,r,0,Math.PI*2);pen.fillStyle='#0e1928c7';pen.fill();
        pen.strokeStyle=p.id===to?'#ffce63':'#fffbdf';pen.lineWidth=2;pen.stroke();
@@ -279,9 +279,9 @@ W.turnMap=function(canvas,g,from,to,wide=false,progress=1,many=null){
      if(site){
        pen.fillStyle='#ffcf7e';pen.beginPath();pen.moveTo(p.x,p.y-7);pen.lineTo(p.x+6,p.y);pen.lineTo(p.x,p.y+7);pen.lineTo(p.x-6,p.y);pen.fill();
      }else{
-       if(art&&r>=9)pen.drawImage(art,p.x-r,p.y-r,r*2,r*2);
+       if(r>=9)W.townStamp(pen,g,p.id,p.x,p.y,r);
        const f=g.F[g.s.prov[p.id].owner];
-       if(r<9||!art||f.id!=='free')W.factionPin(pen,p.x-(r>=9&&art?r*.66:0),p.y-(r>=9&&art?r*.67:0),r<9?3.3:5.8,f);
+       if(r<9||f.id!=='free')W.factionPin(pen,p.x-(r>=9?r*.66:0),p.y-(r>=9?r*.67:0),r<9?3.3:5.8,f);
      }
    }
    const overlaps=(p,q)=>p.x<q.x+q.w+2&&p.x+p.w+2>q.x&&p.y<q.y+q.h+1&&p.y+p.h+1>q.y;

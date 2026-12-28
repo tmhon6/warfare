@@ -1155,3 +1155,24 @@ dialog#bookReader[open]>header .tongueKey[lang=zh-Hant]{font:700 18px/1 "Noto Se
 }
 #game #mapBar #mapView button.townKey:active{background:#51241c}
 #game #zoom button:active,#game #mapView button:active,#game #tools button:active{background:#edd09c;color:#322b23}
+/* Group related map actions on a single paper strip. */
+#game #mapBar #legend,#game #tools:not(:empty),#game #zoom{
+  gap:0;background:#fcf1ddee;box-shadow:0 1px 5px #32251845,0 0 0 1px #75563294;border-radius:3px
+}
+#game #legend button,#game #tools button,#game #zoom button{
+  background:none;border:none;box-shadow:none;border-radius:0
+}
+#game #legend button+button,#game #tools button+button{border-left:1px solid #89735659}
+#game #zoom button+button{border-top:1px solid #89735659}
+#game #legend button.me{background:#3b342b;color:#fff8d8}
+#game #legend button:first-child,#game #tools button:first-child{border-radius:3px 0 0 3px}
+#game #legend button:last-child,#game #tools button:last-child{border-radius:0 3px 3px 0}
+#game #mapBar #mapView button{border-radius:3px}
+#game #mapBar #mapView button.townKey{box-shadow:0 0 0 1px #623321}
+#game #mapBar button:focus-visible,#game #tools button:focus-visible,#game #zoom button:focus-visible{outline:2px solid #d3953b;outline-offset:-3px}
+@media(hover:hover){
+ #game #zoom button:hover,#game #tools button:hover,#game #legend button:not(.me):hover{background:#edd6ac}
+}
+#game .cityPlan{font-size:.9em;border-bottom:1px solid #bfa36945}
+#game .cityPlan summary{color:#e1c18a;cursor:pointer;padding:.66em 1em}
+#game .cityPlan p{line-height:1.5;margin:0;padding:0 1em .84em;color:#e8ddca}
