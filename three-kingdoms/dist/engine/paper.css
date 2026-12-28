@@ -1,0 +1,230 @@
+/* Campaign stationery. Keep the map dyes, kingdom standards, opera masks
+   and cinematic scenes independent of the paper and ink used for reading. */
+:root{
+  --rice:#f3e8d0;
+  --brush:#1c1916;
+  --seal:#a32a1c;
+  --rule:#68553560;
+  --faint-ink:#564836;
+  --sheet:var(--grain),linear-gradient(107deg,#fff7de4a,transparent 52%,#9c6e2a0d),var(--rice);
+}
+:is(#setup,#game #panel,#game #top,#modal #box,dialog.choiceList){
+  color-scheme:light;--metal:var(--sheet);--deep:var(--rice);--ink:var(--brush);
+  --panel:var(--rice);--panel2:#e8dbc0;--line:var(--rule);--lamp:#674727;
+  --dim:var(--faint-ink);--jade:#235749;--flare:#82291b;
+  --key-fill:#fff9e651;--key-text:var(--brush);--key-border:#7a694b91;
+  color:var(--brush);background:var(--sheet);text-shadow:none;
+}
+body #game #top,body #setup>header,body #home.launch>header,
+body #modal #box .sheetHead,body #modal #box .decisionNav,
+body dialog.choiceList>header{
+  background:var(--sheet)!important;color:var(--brush);border-bottom:1px solid var(--rule);
+  box-shadow:none;text-shadow:none;
+}
+body :is(#home.launch,#game #top,#setup,#modal #box,dialog.choiceList)
+ :is(header,.sheetHead,.decisionNav) :is(button,a):not(.gold),
+body #game #top :is(#menuBtn,.navKey,#mapBack,#tSide,.chip,.screenToggle),
+body #setup #suLang :is(.navKey,.sound,button),body #setup header button.navBack,
+body #modal #box .sheetHead :is(.navKey,button),
+body #home.launch header :is(button,.wordmark,small){
+  color:var(--brush)!important;text-shadow:none!important;opacity:1;
+}
+body :is(#home.launch,#setup,#game #top,#modal #box,dialog.choiceList) :is(button,a,summary):focus-visible{
+  outline:2px solid var(--brush);outline-offset:2px
+}
+body #game #top :is(small,#elapsed,#tDate,#tMe,.res b,.chip span,.chip i),
+body :is(#setup,#home.launch) header :is(.navKey,.helpKey,.sound,.screenToggle) *{
+  color:var(--brush)!important;text-shadow:none
+}
+body #game #top #endBtn,body #setup #suPrimer .firstGame,
+body #home.launch .launchActions button.playOn,body #game #panel .btn:is(.red,.gold),
+body #modal #box .btn:is(.red,.gold),body #game #mapBar #mapView .townKey,
+body #home.launch header .wordmark i{
+  background:var(--seal)!important;color:var(--rice)!important;
+  border:1px solid var(--seal)!important;text-shadow:none;box-shadow:none;border-radius:3px
+}
+body #home.launch .launchActions button.playOn small{color:var(--rice)!important}
+body #home.launch .launchActions button:not(.playOn){
+  color:var(--brush);background:var(--sheet);box-shadow:0 2px 4px #1c191627;border:1px solid var(--rule);border-radius:3px
+}
+body #game #top #endBtn:hover,body #setup #suPrimer .firstGame:hover,
+body #home.launch .launchActions button.playOn:hover{filter:brightness(.9)}
+/* A single mountain wash across the choice of years. */
+body #setup{
+  isolation:isolate;background:var(--sheet);color:var(--brush);
+}
+body #setup::before{
+  background:url(../art/pass.webp) center 32%/cover no-repeat;
+  opacity:.24;mix-blend-mode:multiply;position:absolute;inset:0;
+  mask-image:linear-gradient(black 15%,#0009 62%,transparent);pointer-events:none
+}
+body #setup main{width:min(94%,984px);padding-top:clamp(12px,2vh,24px)}
+#setup :is(h1,h2,h3,#suTitle,.hint,p,small,strong,.trait,.level,.primerLink),
+#setup .kingdom .copy *{color:var(--brush);text-shadow:none}
+#setup #suTitle{font-weight:700;letter-spacing:.15em}
+#setup h1{font-size:clamp(25px,3vw,40px);line-height:1.15;margin:7px auto 6px;text-shadow:none}
+#setup #suPrimer .primerLink{background:none;border:0;color:var(--brush);font:600 14px/1.3 var(--body);text-decoration:underline;text-underline-offset:4px;padding:7px}
+#setup #suPrimer .firstGame{width:min(100%,460px);min-height:44px;margin:9px auto 6px;font-size:16px}
+#setup #suPrimer .firstNote{max-width:610px;font-size:14px;margin:0 auto 16px}
+#setup #pace small,#setup #suBlurb,#setup #independent :is(summary,p,small){color:var(--brush)}
+#setup #pace .seg{background:var(--rice);border:1px solid var(--rule);border-radius:3px}
+#setup #pace .seg button{color:var(--brush);background:none;box-shadow:none;border:0}
+#setup #pace .seg button.on{color:var(--rice);background:var(--brush);border-radius:2px}
+#setup #independent{max-width:100%;margin:13px 0 9px}
+#setup #independent details{border-color:var(--rule)}
+#setup #independent .lordChoice{background:var(--sheet);color:var(--brush);text-shadow:none}
+#setup #suBlurb{margin:10px auto 17px;font-size:16px;line-height:1.5}
+#setup #years .yearCards{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:clamp(7px,1.6vw,18px);margin:6px 0 0
+}
+#setup #years button{
+  display:flex;flex-direction:column;align-items:center;min-width:0;overflow:hidden;position:relative;
+  border:1px solid #7c694c88;border-radius:2px;background:var(--sheet);
+  padding:0 0 12px;white-space:normal;color:var(--brush);text-shadow:none;box-shadow:0 3px 7px #1c191617
+}
+#setup #years img{
+  width:100%;height:clamp(88px,12.5vw,150px);object-fit:cover;object-position:center 48%;
+  display:block;mix-blend-mode:multiply;pointer-events:none
+}
+#setup #years [data-v="219"] img{object-position:88% 23%}
+#setup #years button b{
+  font:700 clamp(24px,2.4vw,32px)/1.15 var(--display);margin:10px 0 3px;color:var(--brush)
+}
+#setup #years button small{font-size:.52em}
+#setup #years button span{padding:0 6px;font:500 15px/1.24 var(--body);text-wrap:balance}
+#setup #years [aria-pressed=true]{border-color:var(--seal);box-shadow:0 0 0 2px var(--seal)}
+#setup #years [aria-pressed=true]::after{
+  content:"✓";position:absolute;top:8px;right:8px;width:26px;height:26px;
+  background:var(--seal);color:var(--rice);font:700 17px/26px var(--body);
+  box-shadow:inset 0 0 0 2px var(--seal),inset 0 0 0 3px var(--rice);transform:rotate(4deg)
+}
+#setup #suFactions{gap:clamp(9px,1.6vw,18px)}
+#setup .kingdom{background:var(--sheet);border:1px solid var(--rule);border-radius:2px;box-shadow:none}
+#setup .kingdom .copy{background:var(--sheet);margin-top:0;padding:14px 16px;gap:3px}
+#setup .kingdom .level{top:18px;right:14px;font-size:13px}
+#setup .kingdom .leaderInk{aspect-ratio:1.52}
+#setup .kingdom .leaderInk .maskArt{top:-6%}
+#setup .kingdom .trait{border-top:1px solid var(--rule)}
+#setup .kingdom .banner{box-shadow:none}
+@media(hover:hover){
+  #setup #years button:hover,#setup .kingdom:hover{border-color:var(--brush);transform:translateY(-2px)}
+}
+@media(max-width:720px){
+  #setup #suPrimer .firstGame{font-size:14px}
+  #setup #suPrimer .firstNote,#setup #pace small{font-size:13px}
+  #setup #years button{padding-bottom:9px}
+  #setup #years img{height:clamp(76px,24vw,120px)}
+  #setup #years button b{margin-top:7px;font-size:22px}
+  #setup #years button span{font-size:13px;padding:0 3px}
+  #setup #years [aria-pressed=true]::after{width:21px;height:21px;font-size:14px;line-height:21px;top:5px;right:5px}
+  #setup #suBlurb{font-size:14px}
+  #setup #independent summary{font-size:15px}
+  #setup .kingdom .copy{margin:0 0 0 32%;width:68%;padding:12px}
+  #setup .kingdom .level{top:12px;right:10px}
+  #setup .kingdom .leaderInk{aspect-ratio:auto}
+  #setup .kingdom .leaderInk .maskArt{top:auto}
+  #setup #years [aria-pressed=true]::after{left:5px;right:auto}
+  #setup #suFactions{grid-template-columns:1fr}
+  #setup #suFactions .leaderInk{position:absolute;inset:0 auto 0 0;width:32%;height:100%;container-type:size}
+  #setup #suFactions .leaderInk .maskArt{--size:max(100cqw,100cqh)}
+}
+@media(max-width:360px){
+  #setup #suPrimer .firstGame{padding-inline:4px;font-size:13px}
+}
+
+/* Keep ink controls on a quiet sheet. Preserve the player's existing
+   two-column navigation and the target sizes of Help, Menu and Back. */
+body #modal{background:#1c191676}
+body #modal #box,body dialog.choiceList,body #game #panel{
+  background:var(--sheet);border-color:var(--rule);color:var(--brush);
+  scrollbar-color:#79674966 transparent
+}
+body #modal #box,body dialog.choiceList{box-shadow:0 10px 32px #1c191640;border-radius:5px}
+body #modal #box :is(.menuContents,.menuSheet,.roll,.practiceMenu,.helpIntro,.historyCard,.officerTools,.castTabs),
+body dialog.choiceList :is(header,main,section),body #game #panel .provinceTools{
+  background:var(--sheet);border-color:var(--rule);box-shadow:none
+}
+body #modal #box :is(.sheetHead,.menuSheet,.decisionNav,.historyCard,.roll,.practiceMenu,.helpIntro),
+body dialog.choiceList :is(header,main,section),body #game #panel .cityPlan{
+  color:var(--brush)!important
+}
+body #modal #box :is(h2,h3,h4,h5,p,li,summary,small,label,b,strong,.meta,.hint,.name,.version,.build),
+body #modal #box :is(.menuSheet,.sheetHead,.helpIntro,.historyCard) :is(span,em,a,small,div,svg),
+body dialog.choiceList :is(h2,h3,small,span,p,label,button),
+body #game #panel :is(h2,h3,h4,div:not(.meter),p,summary,li,small,em,span,b,strong,label,summary,button,svg){
+  color:var(--brush)!important;text-shadow:none!important
+}
+body #modal #box :is(.menuItems,.menuPreferences,.helpIntro,.historyRow,.officerTools){
+  border-color:var(--rule)
+}
+body #modal #box .menuSheet .menuContents .menuItems :is(button,a),
+body #modal #box :is(.btn,.navKey,.primerLink,button:not(.seeMask,.sound,.screenToggle)),
+body dialog.choiceList main button,body #game #panel :is(.btn,.order,.mission,.guide,.pickAmount,.troopStep,.bannerPick button,.gatherKey){
+  background:#fffaf050!important;border:1px solid var(--rule)!important;
+  border-radius:3px;color:var(--brush)!important;text-shadow:none;box-shadow:none!important
+}
+body #modal #box :is(.sheetHead,.decisionNav) button,body #modal #box .menuScreen button{
+  background:transparent!important;border:none!important;color:var(--brush)!important
+}
+body #modal #box :is(.menuSheet,.helpIntro,.historyCard) h4,
+body #modal #box .sheetHead :is(.build,small),body #game #panel h4{
+  color:var(--faint-ink)!important
+}
+body #modal #box .menuSheet .menuContents .menuItems :is(a,button)::after{
+  color:var(--brush);border-color:var(--rule)
+}
+body #modal #box :is(.btn.gold,.btn.red,.btn.gold *,.btn.red *),
+body #game #panel :is(.btn.gold,.btn.red,.btn.gold *,.btn.red *){
+  color:var(--rice)!important
+}
+body #modal #box button.btn:is(.gold,.red),body #game #panel button.btn:is(.gold,.red){
+  background:var(--seal)!important;border-color:var(--seal)!important
+}
+body #modal #box :is(button,a):hover,body #game #panel button:hover,body dialog.choiceList button:hover{
+  box-shadow:inset 0 0 0 1px #493e2e99!important
+}
+body dialog.choiceList button[aria-pressed=true],body #game #panel .bannerPick button[aria-pressed=true],
+body #modal #box button[aria-pressed=true]:not(.sound,.screenToggle){
+  background:#dbc9a7!important;box-shadow:inset 0 0 0 1px var(--brush)!important
+}
+body #game #panel{box-shadow:0 0 10px #1c191649}
+body #game #panel :is(.bannerCard,.cityCard,.advisory,.report,.noWay,.edict,.missionRow,.battleReport,.troopControl,
+  .routes,.force,.objective,.limits,.march,.orders,.duelChoice,.onRoad,.cost,.goal,.commander,.gen,.orderInfo,.selectedTown,.odds,.diplomacy){
+  background:transparent;border-color:var(--rule);box-shadow:none;border-radius:2px
+}
+body #game #panel :is(.advisory,.bannerCard,.noWay,div.report){background:#e7d7b687}
+body #game #panel .cityStrength .ready{--troop:#29594e}
+body #game #panel .cityStrength .guard{--troop:#855a1f}
+body #game #panel .cityStrength .unsure{--troop:#766858}
+body #game #panel .armyKey span{color:var(--troop)!important}
+body #game #panel :is(.bannerCard li em,.cityOwner,.meta,.hint,small,.report p){color:var(--faint-ink)!important}
+body #game #panel :is(.bannerCard li.risk em,.noWay b){color:#7e341e!important}
+body #game #panel .goalBadge{
+  background:var(--seal);color:var(--rice)!important;border-radius:2px
+}
+body #game #panel .cityPlan{border-bottom-color:var(--rule)}
+body #game #panel .cityPlan p{padding-left:0;line-height:1.55}
+body #game #panel .cityPlan summary{padding-left:0}
+body #game #panel .cityPlan summary::marker{color:var(--seal)}
+body #game #panel .troopControl input{accent-color:var(--brush)}
+body #game #panel .bannerPick button[aria-pressed=true] small{color:var(--brush)!important}
+body #game #panel .meter{background:#c5b794}
+body #game :is(#legend,#tools,#zoom,#mapView) button:not(.me,.townKey){color:var(--brush)}
+body #game #top #menuBtn svg{color:var(--brush)}
+body #game #top #tSide{background:transparent}
+
+:is(#setup,#game #top,#modal #box,#home.launch>header,dialog.choiceList){--nav-ink:var(--brush)}
+body dialog.choiceList[open] main button:not(.screenToggle):not([aria-pressed=true]),
+body dialog.choiceList[open] main button.screenToggle{
+  background:var(--sheet)!important;color:var(--brush)!important;border-color:var(--rule)!important
+}
+body #modal #box :is(.advisory,.openingPlans,.planRow,.helpIntro,.menuPreferences,.choiceRow,.rules,.roll header,.historyRow,.order,.choice,.offerList){
+  color:var(--brush);background:transparent;border-color:var(--rule)
+}
+body #modal #box :is(.advisory,.openingPlans,.planRow,.offerList,.helpIntro,.choiceRow,.rules,.roll,.historyRow) :is(span,strong,small,div,em){
+  color:var(--brush)!important;text-shadow:none
+}
+body #modal #box .planRow button[aria-pressed=true]{background:#dfcdac!important}
+body #game #panel .cityStrength .other{--troop:#443d34}
+body #game #panel .cityStrength .rest{--troop:#796c66}
+body #game #panel :is(.oddsbar,.track,.meter){background-color:#beaf93}

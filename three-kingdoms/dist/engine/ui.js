@@ -261,7 +261,7 @@
     if(!canResume(scn,sv))return;
     start(sv.player,sv);
     const last=store.get('city');
-    if(game.s.prov[last]?.owner===sv.player)locate(last);
+    if(game.s.prov[last]?.owner===sv.player)locate(last,null,false);
     else if(!sv.turn&&sv.player==='shu'&&sv.start==='228')locate('hanzhong');
     else if(!game.plans().length)locate(sv.fac[sv.player].capital||game.owned(sv.player)[0]);
   }
@@ -296,6 +296,15 @@
     }).join('');
     show('home');
   }
+  function yearCards(starts){
+    const art={'208':'river','219':'guanyu','228':'gorge'};
+    return '<div class="yearCards" role="group" aria-label="'+lang('Starting year','시작 연도')+'">'+starts.map(x=>{
+      const active=x.id===startId;
+      const image=art[x.year]?'<img alt="" src="art/'+art[x.year]+'.webp">':'';
+      return '<button type="button" data-act="year" data-v="'+esc(x.id)+'" aria-pressed="'+active+'">'+image+
+        '<b>'+x.year+'<small>'+lang(' CE','년')+'</small></b><span>'+esc(W.tx(x.name))+'</span></button>';
+    }).join('')+'</div>';
+  }
   function setup(id) {
     scn = W.scenarios[id]; game = null; if (m3) m3.stop();
     const lang = boardScript(id);
@@ -304,14 +313,14 @@
     if(campaign)campaignOptions(scn,startId);
     $('suTitle').textContent = W.nm(scn);
     // A newcomer gets one clear way in: the largest kingdom at the earliest start. Everything below stays open.
-    const easy=campaign&&!store.get('save:'+id)&&scn.starts?.find(x=>String(x.year)==='208')&&scn.factions.find(f=>f.id==='wei');
+    const easy=campaign&&scn.starts?.find(x=>String(x.year)==='208')&&scn.factions.find(f=>f.id==='wei');
     $('suPrimer').innerHTML=primerButton()+(easy?'<button class="btn gold firstGame" data-act="firstGame">'+
-      W.local('Recommended first game · Wei, 208 CE','처음이라면 추천 · 위, 208년')+' ›</button><p class="hint firstNote">'+
+      W.local('Recommended first game · Wei, 208 CE','처음이라면 추천 · 위, 208년')+'</button><p class="hint firstNote">'+
       W.local('The largest kingdom at the earliest start. Or choose your own below.','가장 큰 나라로 가장 이른 시기에 시작합니다. 아래에서 직접 골라도 됩니다.')+'</p>':'');
     $('suBlurb').innerHTML = fill(st.blurb || scn.blurb, scn);
     $('suLang').innerHTML = boardPickers() + soundBtn();
     $('years').innerHTML = scn.starts && scn.starts.length > 1 ?
-      seg('year', scn.starts.map(x => [x.id, '<b>' + x.year + (W.ui==='en'?' CE':'') + '</b> <span>' + esc(W.tx(x.name)) + '</span>']), startId) : '';
+      yearCards(scn.starts) : '';
     $('suSave').replaceChildren();
     $('suFactions').innerHTML = scn.factions.filter(f => !f.neutral).map(f => {
       const n = scn.provinces.filter(p => W.ownerAt(scn, st, p) === f.id).length, ru = W.rulerAt(scn, st, f.id); if (!n) return '';
@@ -442,7 +451,7 @@
   const world={west:-755,east:1455,north:-225,south:1065};
   const fitScale=()=>Math.min(cw/(world.east-world.west),Math.max(60,ch-84)/(world.south-world.north));
   function resize(paint=true) {
-    const r = $('wrap').getBoundingClientRect(); if (!r.width) return;
+    const r = $('wrap').getBoundingClientRect(); if (!r.width || !r.height) return;
     dpr = Math.min(window.devicePixelRatio || 1, 2.5); cw = r.width; ch = r.height;
     $('map').style.display = is3d() ? 'none' : 'block'; $('map3').style.display = $('labels').style.display = is3d() ? 'block' : 'none';
     if (is3d()) { m3.resize(cw, ch, dpr); return; }
@@ -463,9 +472,14 @@
     minK = fitScale();
     if(!first)return flatGlide(scn.map.w/2,scn.map.h/2+5,Math.min(cw/(1.056*scn.map.w),ch/(1.15*scn.map.h)));
     cancelFlat();
-    view.k = first && minK < 0.6 ? Math.max(minK, Math.min(0.85, Math.max(cw / scn.map.w, ch / scn.map.h))) : minK;
+    const whole=Math.min(cw/(1.056*scn.map.w),ch/(1.15*scn.map.h));
+    view.k = Math.max(minK,whole);
     const c = game && game.P[game.s.fac[game.s.player].capital] || { x: scn.map.w / 2, y: scn.map.h / 2 };
-    view.x = cw / 2 - c.x * view.k; view.y = ch / 2 - c.y * view.k; clamp();
+    const local=whole<.52;
+    if(local)view.k=Math.max(view.k,.73);
+    view.x=cw/2-(local?c.x:scn.map.w/2)*view.k;
+    view.y=ch/2-(local?c.y:scn.map.h/2+5)*view.k;
+    clamp();
   }
   let flatFrame=0,flatTrip=null,region=null;
   function cancelFlat(){
@@ -1201,13 +1215,13 @@
     }
     return h;
   }
-  function locate(id, from) {
+  function locate(id, from, animate=true) {
     tried=null;
     survey(false);
     if(from && (game.pact(game.s.player,game.s.prov[id].owner)||(game.secured()&&!game.owns(game.s.player,id))))from=null;
     sel = from || id; target = from ? id : null;
     sendN = game.maxSend(sel, target);
-    focusRoute();
+    focusRoute(animate);
     refresh();
   }
   function focusRoute(paint=true) {
@@ -1638,8 +1652,8 @@
       page='<div class="helpIntro"><h4>'+lang('City symbols','도시 기호')+'</h4><div>'+factions+'</div><p>'+
         lang('Pick a city with your symbol, then a connected city. March to an ally or attack a rival. End turn when you’re ready.',
           '내 세력 기호가 붙은 성을 고르고 길로 연결된 성을 누르세요. 아군에게 이동하거나 적을 공격하고 준비가 되면 턴을 끝내세요.')+'</p></div>'+
-        rule(lang('Troops.','병력.'),lang('City numbers show troops in thousands, and gold numbers are yours. A “?” is an estimate and a red number is a city that could be attacked. At least 1,000 must stay to guard a city.',
-          '성의 숫자는 천 명 단위이고 금색 숫자가 아군입니다. “?”는 추정치이고, 빨간 숫자는 공격당할 수 있는 성입니다. 성마다 최소 천 명은 남아 지켜야 합니다.'))+
+        rule(lang('Troops.','병력.'),lang('Numbers show thousands of troops. Your cities have underlined numbers. A “?” marks an estimate. Red warns of a possible attack. At least 1,000 must stay to guard a city.',
+          '숫자는 천 명 단위의 병력입니다. 아군의 성에는 숫자 밑에 줄이 있습니다. “?”는 추정치이고, 빨간 숫자는 공격당할 수 있는 성입니다. 성마다 최소 천 명은 남아 지켜야 합니다.'))+
         rule(lang('Seasons.','계절.'),seasonRule()+' '+seasonEnd())+
         rule(lang('Deception.','속임수.'),lang('Up to three border cities can fly false banners. Many banners make a thin garrison look strong. Few banners bait a rival into an ambush. Cautious generals fear strength, bold ones charge at weakness and cunning ones are the hardest to fool. Each time you are caught, that kingdom grows warier.',
           '접경지의 성 세 곳까지 거짓 깃발을 세울 수 있습니다. 깃발이 많으면 약한 수비도 강해 보이고, 적으면 적을 매복으로 끌어들입니다. 신중한 장수는 강한 성을 두려워하고, 맹장은 약한 성에 달려들며, 지략가는 가장 속이기 어렵습니다. 들킬 때마다 그 나라는 더 조심스러워집니다.'))+
@@ -2143,7 +2157,12 @@
     }
     else if (a === 'focus') {survey(false);focusRoute();refresh();}
     else if(a==='pace'){store.set('pace',v);campaignOptions(scn,startId);}
-    else if (a === 'year') { startId = v; store.set('start:' + scn.id, v); setup(scn.id); }
+    else if (a === 'year') {
+      startId = v; store.set('start:' + scn.id, v);
+      // Keep the other cards and the reading position stable on small screens.
+      const y=window.scrollY;setup(scn.id);
+      $('years').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});window.scrollTo(0,y);
+    }
     else if (a === 'start' || a === 'replace') {
       const sv = store.get('save:' + scn.id);
       if (a === 'start' && canResume(scn,sv)) return visit(()=>confirmCampaign(v, sv,b.dataset.city));
@@ -2155,7 +2174,10 @@
     }
     else if(a==='firstGame'){
       const first=scn.starts.find(x=>String(x.year)==='208');
-      store.set('start:'+scn.id,first.id);setup(scn.id);if(campaign)store.del('city');start('wei',null);save();
+      const sv=store.get('save:'+scn.id);
+      store.set('start:'+scn.id,first.id);setup(scn.id);
+      if(canResume(scn,sv))return visit(()=>confirmCampaign('wei',sv));
+      if(campaign)store.del('city');start('wei',null);save();
     }
     else if(a==='continue'&&campaign)resumeCampaign();
     else if (a === 'continue') { const sv = store.get('save:' + scn.id); start(sv.player, sv); }
@@ -2341,7 +2363,7 @@
     if(canResume(scn,sv)){
       start(sv.player,sv);
       const last=store.get('city');
-      if(campaign&&game.s.prov[last]?.owner===sv.player)locate(last);
+      if(campaign&&game.s.prov[last]?.owner===sv.player)locate(last,null,false);
       else if(campaign&&!sv.turn&&sv.player==='shu'&&sv.start==='228')locate('hanzhong');
     }
     else{

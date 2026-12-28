@@ -11,8 +11,26 @@ W.ui='en';
 assert.notEqual(W.boardFlight,W.mapFlight,'story must not replace the campaign camera');
 for(const file of ['index','board']){
   const html=fs.readFileSync(__dirname+'/dist/'+file+'.html','utf8');
+  assert.match(html,/engine\/navigation\.css.*engine\/paper\.css/s);
+  assert.match(html,/name="theme-color" content="#f3e8d0"/);
   assert.match(html,/engine\/landscape\.js.*engine\/towns\.js.*engine\/map3d\.js.*engine\/ui\.js/s);
 }
+// The campaign header overrides the light-on-dark defaults used for films.
+const paper=fs.readFileSync(__dirname+'/dist/engine/paper.css','utf8');
+const ui=fs.readFileSync(__dirname+'/dist/engine/ui.js','utf8');
+const manifest=require('./manifest.json');
+assert.match(paper,/--rice:\s*#f3e8d0/);
+assert.match(paper,/--brush:\s*#1c1916/);
+assert.match(paper,/--seal:\s*#a32a1c/);
+assert.match(paper,/--nav-ink:\s*var\(--brush\)/);
+assert.match(paper,/art\/pass\.webp/);
+assert(manifest['art/pass.webp']);
+for(const [year,art] of [[208,'river'],[219,'guanyu'],[228,'gorge']]){
+  assert(ui.includes("'"+year+"':'"+art+"'"));
+  assert(manifest['art/'+art+'.webp']);
+}
+assert.match(ui,/data-act="firstGame".*Recommended first game/s);
+assert.match(ui,/a==='firstGame'.*?canResume\(scn,sv\).*?confirmCampaign\('wei',sv\)/s);
 const near=(a,b)=>assert(Math.abs(a-b)<1e-7,a+' vs '+b);
 for(const hz of [30,60,120]){
   for(const [a,b] of [[1150,64],[64,1150]]){
@@ -35,6 +53,8 @@ assert(flat.step(.5).d<1/.85,'Canvas must scale travel distances to the viewport
 const cam=Object.assign(Object.create(W.Map3D.prototype),{
   tx:300,tz:430,w:390,h:355,d:1070,minD:22,worldD:3500,draw(){}
 });
+cam.resize(390,0,1);
+assert.equal(cam.h,355,'ignore a collapsed viewport during rotation');
 function anchor(x,y){
   const [a,b]=cam.offset(x,y,cam.d);
   return [cam.tx+a,cam.tz+b];

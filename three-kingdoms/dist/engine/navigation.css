@@ -774,7 +774,7 @@ body :is(#home.launch,#game #top,#setup,#bookReader[open],#novel,#modal #box,#le
  box-sizing:border-box!important;display:inline-flex;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;
  width:auto!important;min-width:48px!important;height:44px!important;min-height:44px!important;max-height:44px!important;
  font:600 14px/1.15 var(--body)!important;letter-spacing:0!important;white-space:nowrap!important;
- color:#ffe6b9!important;background:transparent!important;border:0!important;box-shadow:none!important;
+ color:var(--nav-ink,#ffe6b9)!important;background:transparent!important;border:0!important;box-shadow:none!important;
  margin-block:0!important;padding:0 5px!important;align-self:flex-start!important
 }
 body :is(#home.launch,#game #top,#setup,#bookReader[open],#novel,#modal #box,#lesson,#folio,dialog,.collectionNav) :is(.navBack,#mapBack,[data-lesson=exit],.bookbar .toFight){
