@@ -22,7 +22,9 @@
     this.T = T; this.scn = scn; this.cv = canvas; this.lb = labels; this.lc = labels.getContext('2d'); this.ok = true;
     const gl = this.r.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
     this.software=info && /swiftshader|llvmpipe|software/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
-    if(this.software)this.small=true;
+    // Avoid stalling on a large terrain upload in emulated WebGL. Canvas
+    // has the same political map, zoom, city drawings and touch targets.
+    if(this.software){this.r.dispose();this.ok=false;return;}
     this.reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.r.shadowMap.enabled = !this.small; this.r.shadowMap.type = T.PCFSoftShadowMap; this.r.shadowMap.autoUpdate = false;
     const sc = this.scene = new T.Scene(), m = scn.map; sc.background = new T.Color(0x90acac);
@@ -31,7 +33,7 @@
     const sun = this.sun = new T.DirectionalLight(0xfffaf1, .45); sun.position.set(m.w / 2 - 580, 660, m.h / 2 - 300); sun.target.position.set(m.w / 2, 0, m.h / 2); sc.add(sun.target);
     sun.castShadow = !this.small; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 4; sun.shadow.bias = -0.0008;
     const s = sun.shadow.camera; s.left = -640; s.right = 640; s.top = 640; s.bottom = -640; s.near = 100; s.far = 2200; sc.add(sun);
-    this.tx = m.w / 2; this.tz = m.h / 2; this.d = 700; this.maxD = 2000; this.w = 1; this.h = 1; this.dpr = 1;
+    this.tx = m.w / 2; this.tz = m.h / 2; this.d = 700; this.minD = 22; this.maxD = 2000; this.worldD = 3800; this.w = 1; this.h = 1; this.dpr = 1;
     this.table(); this.chart(); this.glow(); this.army(); this.fx();
     this.key = ''; this.anim = null; this.game = null; this.ownOv = null; this.goal = null; this.floats = []; this.parts = []; this.shake = 0; this.now = 0; this.reach = [];
     if (document.fonts) document.fonts.ready.then(() => { if (this.game && !this.disposed) this.draw(); });
@@ -86,7 +88,7 @@
   // the footprint of each town stay level so walls and routes meet the ground.
   M.relief = function () {
     const T=this.T, {w,h}=this.scn.map, ps=this.scn.provinces, coast=this.scn.decor?.land;
-    const step=this.software?9:this.small?4.1:2.95;
+    const step=this.small?4.1:2.95;
     const geo=this.ground=new T.PlaneGeometry(w,h,Math.ceil(w/step),Math.ceil(h/step));
     const pos=geo.attributes.position, colours=[];
     const rivers=W.riverLines(this.scn);
@@ -172,6 +174,7 @@
 
   /* ---- camera ---- */
   M.resize = function (w, h, dpr) {
+    if (!(w>0 && h>0)) return;
     this.w = w; this.h = h; this.dpr = Math.min(dpr, this.small ? 1.5 : 2); this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
     this.lb.width = Math.round(w * this.dpr); this.lb.height = Math.round(h * this.dpr);
     const t = Math.tan(FOV * Math.PI / 360);

@@ -447,6 +447,27 @@
     if (to && this.s.prov[to].owner !== p.owner) free = Math.min(free, this.command(id));
     return free>=1?free:0;
   };
+  // Offer distinct orders at the actual command threshold. The last
+  // slider stop can represent a partial thousand after battle losses.
+  G.marchChoices = function (from,to) {
+    const max=this.maxSend(from,to), choices=[];
+    if(max<=1)return choices;
+    const add=(kind,n)=>{
+      const amount=Math.min(max,n);
+      if(amount>=1 && !choices.some(q=>q.amount===amount))choices.push({kind,amount});
+    };
+    if(this.gensAt(from,this.s.player).length && this.rides(from,max)){
+      let lo=1,hi=Math.ceil(max);
+      while(lo<hi){
+        const mid=Math.floor((lo+hi)/2);
+        if(this.rides(from,mid))hi=mid;else lo=mid+1;
+      }
+      add('stay',lo-1);
+      if(lo<max)add('lead',lo);
+    }else add('half',Math.floor(max/2));
+    add('all',max);
+    return choices.length>1?choices:[];
+  };
   // Reinforcements travel by friendly roads. Keep officers in their posts and
   // draw from interior cities first, then the nearest exposed garrisons.
   G.gatherPlan = function (to, requested = Infinity, exclude = null) {

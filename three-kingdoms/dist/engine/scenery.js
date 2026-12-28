@@ -404,14 +404,14 @@ W.chartNames=(c,k,w,h,project,blocked)=>{
  const broad=document.querySelector('#game.charted');
  const limit=broad?(w<600?6:10):(w<600?2:5);
  const avoid=blocked.concat([{x:0,y:h-189,w:56,h:189},{x:w-316,y:h-54,w:316,h:54}]);
- const size=w<500?14:Math.min(23,16+3*k);
+ const size=w<500?12:Math.min(17,12+2*k);
  c.save();c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
  for(const feature of W.landmarksList().sort((a,b)=>Number(b.id===W.guideFeature)-Number(a.id===W.guideFeature))){
    if(W.geoHits.length>=limit)break;
    const {x,y,kind,title}=feature,[u,v,z]=project(x,y);
    if(z>1||u<0||u>w||v<47||v>h-18)continue;
    const water=kind==='water';
-   c.font=(water?'italic ':'')+'600 '+(water?size*.83:size)+'px Georgia,serif';
+   c.font='italic 500 '+size+'px Georgia,serif';
    const width=c.measureText(title).width+14;
    const choices=water?[-19,21]:[0,-16,17];
    const r=choices.map(d=>({x:u-width/2,y:v+d-14,w:width,h:28})).find(r=>
