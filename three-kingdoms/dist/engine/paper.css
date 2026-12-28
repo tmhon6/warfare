@@ -8,7 +8,7 @@
   --faint-ink:#564836;
   --sheet:var(--grain),linear-gradient(107deg,#fff7de4a,transparent 52%,#9c6e2a0d),var(--rice);
 }
-:is(#setup,#game #panel,#game #top,#modal #box,dialog.choiceList){
+:is(#setup,#game #panel,#game #top,#modal #box:not(.combat),dialog.choiceList){
   color-scheme:light;--metal:var(--sheet);--deep:var(--rice);--ink:var(--brush);
   --panel:var(--rice);--panel2:#e8dbc0;--line:var(--rule);--lamp:#674727;
   --dim:var(--faint-ink);--jade:#235749;--flare:#82291b;
@@ -16,20 +16,20 @@
   color:var(--brush);background:var(--sheet);text-shadow:none;
 }
 body #game #top,body #setup>header,body #home.launch>header,
-body #modal #box .sheetHead,body #modal #box .decisionNav,
+body #modal #box:not(.combat) .sheetHead,body #modal #box:not(.combat) .decisionNav,
 body dialog.choiceList>header{
   background:var(--sheet)!important;color:var(--brush);border-bottom:1px solid var(--rule);
   box-shadow:none;text-shadow:none;
 }
-body :is(#home.launch,#game #top,#setup,#modal #box,dialog.choiceList)
+body :is(#home.launch,#game #top,#setup,#modal #box:not(.combat),dialog.choiceList)
  :is(header,.sheetHead,.decisionNav) :is(button,a):not(.gold),
 body #game #top :is(#menuBtn,.navKey,#mapBack,#tSide,.chip,.screenToggle),
 body #setup #suLang :is(.navKey,.sound,button),body #setup header button.navBack,
-body #modal #box .sheetHead :is(.navKey,button),
+body #modal #box:not(.combat) .sheetHead :is(.navKey,button),
 body #home.launch header :is(button,.wordmark,small){
   color:var(--brush)!important;text-shadow:none!important;opacity:1;
 }
-body :is(#home.launch,#setup,#game #top,#modal #box,dialog.choiceList) :is(button,a,summary):focus-visible{
+body :is(#home.launch,#setup,#game #top,#modal #box:not(.combat),dialog.choiceList) :is(button,a,summary):focus-visible{
   outline:2px solid var(--brush);outline-offset:2px
 }
 body #game #top :is(small,#elapsed,#tDate,#tMe,.res b,.chip span,.chip i),
@@ -38,7 +38,7 @@ body :is(#setup,#home.launch) header :is(.navKey,.helpKey,.sound,.screenToggle) 
 }
 body #game #top #endBtn,body #setup #suPrimer .firstGame,
 body #home.launch .launchActions button.playOn,body #game #panel .btn:is(.red,.gold),
-body #modal #box .btn:is(.red,.gold),body #game #mapBar #mapView .townKey,
+body #modal #box:not(.combat) .btn:is(.red,.gold),body #game #mapBar #mapView .townKey,
 body #home.launch header .wordmark i{
   background:var(--seal)!important;color:var(--rice)!important;
   border:1px solid var(--seal)!important;text-shadow:none;box-shadow:none;border-radius:3px
@@ -137,56 +137,56 @@ body #setup main{width:min(94%,984px);padding-top:clamp(12px,2vh,24px)}
 /* Keep ink controls on a quiet sheet. Preserve the player's existing
    two-column navigation and the target sizes of Help, Menu and Back. */
 body #modal{background:#1c191676}
-body #modal #box,body dialog.choiceList,body #game #panel{
+body #modal #box:not(.combat),body dialog.choiceList,body #game #panel{
   background:var(--sheet);border-color:var(--rule);color:var(--brush);
   scrollbar-color:#79674966 transparent
 }
-body #modal #box,body dialog.choiceList{box-shadow:0 10px 32px #1c191640;border-radius:5px}
-body #modal #box :is(.menuContents,.menuSheet,.roll,.practiceMenu,.helpIntro,.historyCard,.officerTools,.castTabs),
+body #modal #box:not(.combat),body dialog.choiceList{box-shadow:0 10px 32px #1c191640;border-radius:5px}
+body #modal #box:not(.combat) :is(.menuContents,.menuSheet,.roll,.practiceMenu,.helpIntro,.historyCard,.officerTools,.castTabs),
 body dialog.choiceList :is(header,main,section),body #game #panel .provinceTools{
   background:var(--sheet);border-color:var(--rule);box-shadow:none
 }
-body #modal #box :is(.sheetHead,.menuSheet,.decisionNav,.historyCard,.roll,.practiceMenu,.helpIntro),
+body #modal #box:not(.combat) :is(.sheetHead,.menuSheet,.decisionNav,.historyCard,.roll,.practiceMenu,.helpIntro),
 body dialog.choiceList :is(header,main,section),body #game #panel .cityPlan{
   color:var(--brush)!important
 }
-body #modal #box :is(h2,h3,h4,h5,p,li,summary,small,label,b,strong,.meta,.hint,.name,.version,.build),
-body #modal #box :is(.menuSheet,.sheetHead,.helpIntro,.historyCard) :is(span,em,a,small,div,svg),
+body #modal #box:not(.combat) :is(h2,h3,h4,h5,p,li,summary,small,label,b,strong,.meta,.hint,.name,.version,.build),
+body #modal #box:not(.combat) :is(.menuSheet,.sheetHead,.helpIntro,.historyCard) :is(span,em,a,small,div,svg),
 body dialog.choiceList :is(h2,h3,small,span,p,label,button),
 body #game #panel :is(h2,h3,h4,div:not(.meter),p,summary,li,small,em,span,b,strong,label,summary,button,svg){
   color:var(--brush)!important;text-shadow:none!important
 }
-body #modal #box :is(.menuItems,.menuPreferences,.helpIntro,.historyRow,.officerTools){
+body #modal #box:not(.combat) :is(.menuItems,.menuPreferences,.helpIntro,.historyRow,.officerTools){
   border-color:var(--rule)
 }
-body #modal #box .menuSheet .menuContents .menuItems :is(button,a),
-body #modal #box :is(.btn,.navKey,.primerLink,button:not(.seeMask,.sound,.screenToggle)),
+body #modal #box:not(.combat) .menuSheet .menuContents .menuItems :is(button,a),
+body #modal #box:not(.combat) :is(.btn,.navKey,.primerLink,button:not(.seeMask,.sound,.screenToggle)),
 body dialog.choiceList main button,body #game #panel :is(.btn,.order,.mission,.guide,.pickAmount,.troopStep,.bannerPick button,.gatherKey){
   background:#fffaf050!important;border:1px solid var(--rule)!important;
   border-radius:3px;color:var(--brush)!important;text-shadow:none;box-shadow:none!important
 }
-body #modal #box :is(.sheetHead,.decisionNav) button,body #modal #box .menuScreen button{
+body #modal #box:not(.combat) :is(.sheetHead,.decisionNav) button,body #modal #box:not(.combat) .menuScreen button{
   background:transparent!important;border:none!important;color:var(--brush)!important
 }
-body #modal #box :is(.menuSheet,.helpIntro,.historyCard) h4,
-body #modal #box .sheetHead :is(.build,small),body #game #panel h4{
+body #modal #box:not(.combat) :is(.menuSheet,.helpIntro,.historyCard) h4,
+body #modal #box:not(.combat) .sheetHead :is(.build,small),body #game #panel h4{
   color:var(--faint-ink)!important
 }
-body #modal #box .menuSheet .menuContents .menuItems :is(a,button)::after{
+body #modal #box:not(.combat) .menuSheet .menuContents .menuItems :is(a,button)::after{
   color:var(--brush);border-color:var(--rule)
 }
-body #modal #box :is(.btn.gold,.btn.red,.btn.gold *,.btn.red *),
+body #modal #box:not(.combat) :is(.btn.gold,.btn.red,.btn.gold *,.btn.red *),
 body #game #panel :is(.btn.gold,.btn.red,.btn.gold *,.btn.red *){
   color:var(--rice)!important
 }
-body #modal #box button.btn:is(.gold,.red),body #game #panel button.btn:is(.gold,.red){
+body #modal #box:not(.combat) button.btn:is(.gold,.red),body #game #panel button.btn:is(.gold,.red){
   background:var(--seal)!important;border-color:var(--seal)!important
 }
-body #modal #box :is(button,a):hover,body #game #panel button:hover,body dialog.choiceList button:hover{
+body #modal #box:not(.combat) :is(button,a):hover,body #game #panel button:hover,body dialog.choiceList button:hover{
   box-shadow:inset 0 0 0 1px #493e2e99!important
 }
 body dialog.choiceList button[aria-pressed=true],body #game #panel .bannerPick button[aria-pressed=true],
-body #modal #box button[aria-pressed=true]:not(.sound,.screenToggle){
+body #modal #box:not(.combat) button[aria-pressed=true]:not(.sound,.screenToggle){
   background:#dbc9a7!important;box-shadow:inset 0 0 0 1px var(--brush)!important
 }
 body #game #panel{box-shadow:0 0 10px #1c191649}
@@ -215,18 +215,18 @@ body #game :is(#legend,#tools,#zoom,#mapView) button:not(.me,.townKey){color:var
 body #game #top #menuBtn svg{color:var(--brush)}
 body #game #top #tSide{background:transparent}
 
-:is(#setup,#game #top,#modal #box,#home.launch>header,dialog.choiceList){--nav-ink:var(--brush)}
+:is(#setup,#game #top,#modal #box:not(.combat),#home.launch>header,dialog.choiceList){--nav-ink:var(--brush)}
 body dialog.choiceList[open] main button:not(.screenToggle):not([aria-pressed=true]),
 body dialog.choiceList[open] main button.screenToggle{
   background:var(--sheet)!important;color:var(--brush)!important;border-color:var(--rule)!important
 }
-body #modal #box :is(.advisory,.openingPlans,.planRow,.helpIntro,.menuPreferences,.choiceRow,.rules,.roll header,.historyRow,.order,.choice,.offerList){
+body #modal #box:not(.combat) :is(.advisory,.openingPlans,.planRow,.helpIntro,.menuPreferences,.choiceRow,.rules,.roll header,.historyRow,.order,.choice,.offerList){
   color:var(--brush);background:transparent;border-color:var(--rule)
 }
-body #modal #box :is(.advisory,.openingPlans,.planRow,.offerList,.helpIntro,.choiceRow,.rules,.roll,.historyRow) :is(span,strong,small,div,em){
+body #modal #box:not(.combat) :is(.advisory,.openingPlans,.planRow,.offerList,.helpIntro,.choiceRow,.rules,.roll,.historyRow) :is(span,strong,small,div,em){
   color:var(--brush)!important;text-shadow:none
 }
-body #modal #box .planRow button[aria-pressed=true]{background:#dfcdac!important}
+body #modal #box:not(.combat) .planRow button[aria-pressed=true]{background:#dfcdac!important}
 body #game #panel .cityStrength .other{--troop:#443d34}
 body #game #panel .cityStrength .rest{--troop:#796c66}
 body #game #panel :is(.oddsbar,.track,.meter){background-color:#beaf93}
@@ -460,3 +460,11 @@ body #game #panel.marchOrders .forecast .meter{
 @media(prefers-reduced-motion:reduce){
   body #game #panel.marchOrders .meter #balance{transition:none}
 }
+
+/* Battles and duels stay dark: #box.combat is left out of the paper rules above.
+   Words below kept their old lamp-lit colours on the new paper. */
+body #modal #box:not(.combat) :is(.mapReading,.wits,.versus>i,.seasonDates,.scoutTown,.roadTitle em,th,
+  .openingWho span,.openingKey span,.openingGoal,.openingGoal *){color:var(--faint-ink)!important;text-shadow:none!important}
+body #modal #box:not(.combat) :is(.openingGoal,.openingGoal *,.seasonDates,.scoutTown,.openingKey .mine){color:var(--brush)!important}
+body :is(#game #panel,#modal #box:not(.combat)) .relic{background:#e7d7b6!important;border:1px solid var(--rule)}
+body #modal #box:not(.combat) .roadStop :is(span,small){color:#fff3d6!important;text-shadow:0 1px 2px #000,0 0 3px #000!important}

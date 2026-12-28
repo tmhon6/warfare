@@ -206,6 +206,7 @@ dialog.extraView footer:empty{display:none}
 #box .stage>[data-act=duelBack]{
  position:absolute;right:9px;top:9px;z-index:12;min-height:39px;font-size:14px;pointer-events:auto;
 }
+body #modal#modal #box .stage:not(.bout)>[data-act=duelBack]{padding:0 12px;border-radius:5px;background:#111316e0!important}
 #box .stage:has(>[data-act=duelBack]) .camButtons{right:81px;top:9px}
 #box .stage:has(>[data-act=duelBack]) .camButtons.expanded{right:9px}
 #box .stage:has(.camButtons.expanded)>[data-act=duelBack],

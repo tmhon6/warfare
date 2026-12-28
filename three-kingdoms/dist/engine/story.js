@@ -55,7 +55,7 @@
     decision:['A rider brings news','전령의 소식'],cornered:['Riders behind us!','뒤에 기병이!'],
     caught:['Ma Zun and Liang Qian have turned back. Jiang Wei holds the front. Your friends Zhang Yi and Gao Xiang can help you escape if you signal now.','마준과 양건이 돌아왔고 앞에는 강유가 버티고 있습니다. 지금 신호를 보내면 장익과 고상이 탈출을 도와줄 수 있습니다.'],
     clear:['The pass is clear','열린 퇴로'],outfoxed:['Your soldiers took the side path and stopped the returning force. The way back to camp is clear. Will you use it?','아군이 샛길로 우회해 돌아오는 적군을 막았습니다. 진영으로 돌아가는 길이 열렸습니다. 이제 돌아가겠습니까?'],
-    leadOut:['Lead everyone out','병사들과 함께 탈출'],stay:['Stand and fight','계속 맞선다'],
+    leadOut:['Lead everyone out','병사들과 함께 탈출'],standFast:['Stand and fight','계속 맞선다'],
     together:['Keep the ranks together!','대열을 지켜라!'],keepGate:['We have the pass. What now?','산길을 지켰다. 이제 어떻게 할까?'],
     returnTitle:['The road home','귀환길'],fieldTitle:['The field is yours','전장을 차지하다'],foeTitle:['Jiang Wei holds','강유의 수비'],
     own:['Your ending','나의 결말'],book:['In the novel','소설 속 결말'],
@@ -205,7 +205,7 @@
       show(4,panel(4,caught?'together':'keepGate','cueGate',2),'decision',caught?'cornered':'clear',
         p(caught?'caught':'outfoxed')+W.wordNote(['Reinforcements','원군','援軍','援軍','援军'],['Withdrawal','철수','撤收']),
         btn('withdraw','leadOut',caught?'followTip':'',true,'goals')+
-        btn('fightOn','stay','',false,'attack'));
+        btn('fightOn','standFast','',false,'attack'));
       W.play('march');
     }
     function closeFight(){
