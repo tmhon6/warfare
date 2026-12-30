@@ -60,14 +60,16 @@
 <script src="engine/core.js?v58"></script>
 <script src="engine/brand.js?v58"></script>
 <script>
-/* The five picture files (about 17 MB) are not needed to show the title, the menus or the novel.
-   On a plain visit they load in the background once the game is up, and anything that draws the map waits for them.
-   A link that opens a scene directly, and the board page, load them first as before. */
+/* The title, the menus and the novel need none of the picture files. On a plain visit they load once the
+   title is up: first the two sheets the campaign map is painted with, together, and then the ones for old
+   city icons and battles, which fill in by themselves. Only opening the map waits, and only for its own two.
+   A link that opens a scene directly, and the board page, load them all first. */
 (function(W){
-  var art=["art/surfaces.js?v45","art/landmarks.js?v45","art/cities.js?v45","art/regions.js?v45","art/horizons.js?v45"];
+  var map=["art/landmarks.js?v45","art/biomes.js?v58-fast"];
+  var later=["art/regions.js?v58-fast","art/cities.js?v45","art/surfaces.js?v45","art/horizons.js?v45"];
   var plain=!location.search&&!location.hash&&!/board\.html$/.test(location.pathname)&&window.top===window;
   if(!plain){
-    for(var i=0;i<art.length;i++)document.write('<script src="'+art[i]+'"><\/script>');
+    map.concat(later).forEach(function(src){document.write('<script src="'+src+'"><\/script>');});
     W.artReady=true;W.whenArt=function(run){run();};W.artProgress=function(){return 1;};W.loadArt=function(){};
     return;
   }
@@ -75,21 +77,23 @@
   W.landmarks=new Image();W.citySheets=[new Image(),new Image()];W.cityIcons=new Image();W.biomes=new Image();
   var waiting=[],done=0,started=false;
   W.artReady=false;
-  W.artProgress=function(){return done/(art.length+1);};
+  W.artProgress=function(){return done/(map.length+1);};
   W.whenArt=function(run){if(W.artReady)run();else{waiting.push(run);W.loadArt();}};
   function finish(){W.artReady=true;window.dispatchEvent(new Event("artprogress"));waiting.splice(0).forEach(function(run){try{run();}catch(e){console.error(e);}});}
+  function get(src,then,tries){
+    var s=document.createElement("script");s.src=src;s.async=true;
+    s.onload=then;
+    s.onerror=function(){s.remove();if((tries||0)<3)setTimeout(function(){get(src,then,(tries||0)+1);},1500);else then();};
+    document.head.appendChild(s);
+  }
   W.loadArt=function(){
     if(started)return;started=true;
-    (function next(i,tries){
-      if(i>=art.length){
-        var all=Object.keys(W.surfaces).map(function(k){return W.surfaces[k];}).concat([W.landmarks,W.cityIcons,W.biomes],W.citySheets.slice(0,2));
-        Promise.all(all.map(function(im){return im.decode?im.decode().catch(function(){}):0;})).then(finish,finish);return;
-      }
-      var s=document.createElement("script");s.src=art[i];s.async=false;
-      s.onload=function(){done++;window.dispatchEvent(new Event("artprogress"));next(i+1,0);};
-      s.onerror=function(){s.remove();if(tries<3)setTimeout(function(){next(i,tries+1);},1500);else{done++;next(i+1,0);}};
-      document.head.appendChild(s);
-    })(0,0);
+    map.forEach(function(src){get(src,function(){
+      done++;window.dispatchEvent(new Event("artprogress"));
+      if(done<map.length)return;
+      Promise.all([W.landmarks,W.biomes].map(function(im){return im.decode?im.decode().catch(function(){}):0;})).then(finish,finish);
+      (function next(i){if(i<later.length)get(later[i],function(){next(i+1);});})(0);
+    });});
   };
   window.addEventListener("load",function(){setTimeout(W.loadArt,60);});
 })(window.WARFARE);
@@ -147,6 +151,6 @@
 <script src="engine/opening.js?v58"></script>
 <script src="engine/tutorial.js?v33"></script>
 <script src="engine/navy.js?v45"></script>
-<script src="engine/ui.js?v58"></script>
+<script src="engine/ui.js?v58-fast"></script>
 </body>
 </html>

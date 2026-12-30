@@ -2075,7 +2075,7 @@
   /* ---------- buttons ---------- */
   // Until the map pictures have arrived, only what needs no map opens at once. Anything else shows the
   // progress and goes ahead by itself as soon as they are in.
-  const noMapNeeded=new Set(['close','settings','explore','help','sound','readBook','officers','primer','home','again']);
+  const noMapNeeded=new Set(['close','settings','explore','help','sound','readBook','officers','primer','home','again','scn','year']);
   function waitForArt(b){
     let bar=$('artWait');
     if(!bar){bar=document.createElement('div');bar.id='artWait';bar.setAttribute('role','status');document.body.append(bar);}
