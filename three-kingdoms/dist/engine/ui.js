@@ -1739,8 +1739,8 @@
           '적은 약해 보이는 성을 습격합니다. 성을 잃으면 금의 5분의 1(수도는 절반)을 빼앗기고, 병력이 크게 밀린 성의 장수는 사로잡힐 수 있습니다. 몸값을 내면 돌아옵니다.'))+
         rule(lang('Officers.','장수.'),lang('An attack can be only as large as its officers can lead: 15,000 without one, plus 5,000 for each officer and 4,000 for each of their attack stars.',
           '공격 병력은 장수가 이끌 수 있는 만큼입니다. 장수가 없으면 15,000명, 장수마다 5,000명, 공격 별 하나마다 4,000명이 늘어납니다.'))+
-        rule(lang('Battles.','전투.'),lang('Resolve on map rolls the odds shown. Lead on field lets you command three wings yourself, sometimes after a duel, and that battle decides the city. When a rival attacks, you can lead the defence too.',
-          '지도에서 해결을 고르면 표시된 확률로 결정됩니다. 직접 출전하면 때로 일기토를 벌인 뒤 좌익, 중군, 우익을 지휘하며, 그 전투로 성의 주인이 정해집니다. 적이 쳐들어오면 수비도 직접 지휘할 수 있습니다.'))+
+        rule(lang('Battles.','전투.'),lang('Resolve on map rolls the odds shown. Lead on field puts you in command of your companies, sometimes after a duel. Zoom out to give orders, or zoom all the way in to fight as your general. That battle decides the city. When a rival attacks, you can lead the defence too.',
+          '지도에서 해결을 고르면 표시된 확률로 결정됩니다. 직접 출전하면 때로 일기토를 벌인 뒤 부대를 지휘합니다. 멀리서 보며 명령하고, 가까이 확대하면 장수로 직접 싸웁니다. 그 전투로 성의 주인이 정해집니다. 적이 쳐들어오면 수비도 직접 지휘할 수 있습니다.'))+
         group(lang('Learn more','더 알아보기'),gameBtn('help',lang('Campaign rules','캠페인 규칙'),'btn','data-v="'+zhWar+'"'));
     }else{
       page=group(lang('Language & names','언어와 이름'),W.nav.language()+W.nav.names(true))+
@@ -1836,11 +1836,15 @@
     if (m3) m3.stop();
     fight = new W.Combat(campaign, b, then, theatre, soundBtn);
   }
-  // A battle you lead yourself: perhaps a duel, then the three wings.
+  // A battle you lead yourself: perhaps a duel, then the open field.
   function openField(b, then) {
     W.play('battle'); busy = false; if (m3) m3.stop();
     document.body.classList.add('episode','onField');
-    const lines = () => { fight = new W.WingView(game, b, then, theatre, soundBtn); };
+    // One field from any height. A device that cannot draw it in three dimensions gets the older view of three wings.
+    const lines = () => {
+      try { fight = new W.FrayView(game, b, then, theatre, soundBtn); }
+      catch (err) { console.warn('The open field needs 3D', err); fight = new W.WingView(game, b, then, theatre, soundBtn); }
+    };
     let mine = b.duel.A; const his = b.duel.D;
     // Single combat needs a champion on each side, and a general may refuse it.
     if (b.defence || mine === null || his === null) return lines();
@@ -1873,7 +1877,7 @@
     modal('<div class="challengeCard"><h2>' + lang(nm(game.P[b.to]) + ' is under attack', nm(game.P[b.to]) + ' 피습') + '</h2><div class="versus"><div>' + (face || W.insignia(game.F[b.att])) + '<b>' + (who ? annotated(who) : t('captain')) + '</b><small>' + num(b.n) + '</small></div><i>→</i><div>' +
       (campaign.face(campaign.leader(game, b.to)) || W.insignia(game.F[b.def])) + '<b>' + annotated(game.P[b.to]) + '</b><small>' + num(b.D) + (b.help >= .5 ? ' + ' + num(Math.round(b.help)) + lang(' help', ' 지원') : '') + '</small></div></div>' +
       (b.duped ? '<p>' + lang('He expects a weak garrison. Your men are waiting in ambush: +35%.', '적은 수비가 약하다고 믿고 있습니다. 매복한 아군이 35% 더 강하게 싸웁니다.') + '</p>' : '') +
-      '<div class="pair"><button class="btn gold" data-act="defYes">' + lang('Lead the defence', '직접 수비를 지휘한다') + '<small>' + lang('Command your three wings yourself.', '좌익, 중군, 우익을 직접 지휘합니다.') + '</small></button>' +
+      '<div class="pair"><button class="btn gold" data-act="defYes">' + lang('Lead the defence', '직접 수비를 지휘한다') + '<small>' + lang('Give the orders, or fight in person.', '명령을 내리거나 직접 싸웁니다.') + '</small></button>' +
       '<button class="btn" data-act="defNo">' + lang('Leave it to the garrison', '수비대에 맡긴다') + '<small>' + lang('About ' + hold + ' to hold.', '사수 확률 약 ' + hold) + '</small></button></div></div>');
     $('box').querySelector('.decisionNav')?.remove();
     fight = { b, game, then, close() { $('modal').classList.remove('on'); $('modal').dataset.lock = ''; }, act(a) {
