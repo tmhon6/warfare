@@ -244,13 +244,13 @@
     labels(person) {
       const f = this.fray, top = this.topPx ||= this.box.querySelector('.frayTop').offsetHeight + 30, foot = this.h - (person ? 0 : this.foot) - 6, list = [], taken = this.solid ||= this.obstacles(), used = [...taken];
       for (const u of f.units) {
-        const e = this.tagOf[u.id]; if (u.state === 'gone' || u.state === 'rout' || this.stage.veiled(u) || this.phase === 'done' || person && (!u.side || hypot(u.x - this.p.x, u.z - this.p.z) > 30)) { if (!e.hidden) e.hidden = true; continue; }
+        const e = this.tagOf[u.id]; if (u.state === 'gone' || u.state === 'rout' || this.stage.veiled(u) || this.phase === 'done' || person && (!this.muster && !u.side || hypot(u.x - this.p.x, u.z - this.p.z) > 30)) { if (!e.hidden) e.hidden = true; continue; }
         const q = this.spot(u.x, f.height(u.x, u.z) + (person ? 4.7 : 3.2), u.z), far = !q.on || q.x < -30 || q.x > this.w + 30 || q.y < top - 30 || q.y > foot + 20; if (far) { if (!e.hidden) e.hidden = true; continue; } const on = this.picked === u || this.picked === 'all' && !u.side;
         list.push({ e, x: q.x, y: max(top, q.y), w: 70, h: 34, near: q.y + (on ? 400 : 0) }); const key = num(u.men) + Math.round(u.heart / 5) + on + !!u.pressed; if (e.key !== key) { e.key = key; e.querySelector('b').textContent = num(u.men); const i = e.querySelector('i>i'); i.style.width = u.heart + '%'; i.dataset.low = u.heart < 38; e.classList.toggle('picked', on); e.classList.toggle('alarm', !!u.pressed); }
       }
       [f.me, f.foe].forEach((h, i) => {
-        const e = this.faceOf[i]; if (!e) return; if (h.out || this.phase === 'done' || person && !i) { if (!e.hidden) e.hidden = true; return; } const a = this.actors[i], q = this.spot(a.x, 2.5 + f.height(a.x, a.z), a.z); let { x, y } = q;
-        if (person) { const back = !q.on; if (back) x = this.w - x; const out = back || x < 26 || x > this.w - 26; x = clamp(x, 26, this.w - 26); y = clamp(back ? this.h * .4 : y, top + 34, this.h * .62); e.classList.toggle('edge', out); } else if (!q.on || x < 0 || x > this.w || y < top || y > foot) { if (!e.hidden) e.hidden = true; return; } list.push({ e, x, y, w: 44, h: 44, near: y + 200, face: true });
+        const e = this.faceOf[i]; if (!e) return; if (h.out && !this.muster || this.phase === 'done' || person && !i) { if (!e.hidden) e.hidden = true; return; } const a = this.actors[i], q = this.spot(a.x, 2.5 + f.height(a.x, a.z), a.z); let { x, y } = q;
+        if (person) { const back = !q.on; if (back) x = this.w - x; const out = back || x < 26 || x > this.w - 26; x = clamp(x, 26, this.w - 26); y = clamp(back ? this.h * .4 : y, top + 34, this.h * .62); e.classList.toggle('edge', out); if (out && this.muster) { e.hidden = true; return; } } else if (!q.on || x < 0 || x > this.w || y < top || y > foot) { if (!e.hidden) e.hidden = true; return; } list.push({ e, x, y, w: 44, h: 44, near: y + 200, face: true });
       });
       for (const q of list.sort((a, b) => b.near - a.near)) {
         let clear = false; const x0 = q.x, y0 = q.y; for (const [dx, dy] of SHIFTS) { const x = clamp(x0 + dx * q.w, q.w / 2 + 3, this.w - q.w / 2 - 3), y = max(top, y0 + dy * q.h); if (!used.some(r => x - q.w / 2 < r.x1 && x + q.w / 2 > r.x0 && y - q.h < r.y1 && y > r.y0)) { q.x = x; q.y = y; clear = true; break; } }
@@ -273,7 +273,7 @@
     // If the device takes its 3D away in mid-battle, the tags and the arrows between them still make a battle plan.
     frame(dt) { this.lastDt = dt; this.tick(dt); if (!this.field.r) { if (!this.flat) { this.flat = true; this.lens(1); this.box.classList.add('flat'); } this.film(this.field.cam, this.field, dt); this.field.cam.updateMatrixWorld(); return this.hud(dt); } this.field.update({ open: this.stageOpen ||= { draw: (f, d) => this.stage.draw(this, d) } }, dt); this.hud(dt); }
     close() {
-      if (this.closed) return; this.closed = true; cancelAnimationFrame(this.raf); this.events.abort(); this.observer.disconnect(); this.card?.remove(); this.field.roam = null; this.field.dispose(); $('game').inert = $('home').inert = false; $('modal').classList.remove('theatre', 'on'); $('modal').dataset.lock = ''; this.box.classList.remove('combat', 'frayBox', 'resting', 'flat'); delete this.box.dataset.view; this.box.replaceChildren();
+      if (this.closed) return; this.closed = true; cancelAnimationFrame(this.raf); this.events.abort(); this.observer.disconnect(); this.card?.remove(); this.field.roam = null; this.field.dispose(); $('game').inert = $('home').inert = false; $('modal').classList.remove('theatre', 'on'); $('modal').dataset.lock = ''; this.box.classList.remove('combat', 'frayBox', 'resting', 'flat', 'muster'); delete this.box.dataset.view; this.box.replaceChildren();
     }
   }
   const R = W.frayRules; W.FrayView = FrayView;
