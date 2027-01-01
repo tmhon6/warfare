@@ -1007,9 +1007,6 @@ dialog#bookReader[open]>header .tongueKey[lang=zh-Hant]{font:700 18px/1 "Noto Se
 #box .menuScreen{position:absolute;left:12px;top:max(10px,env(safe-area-inset-top));z-index:40}
 
 /* waiting for the map pictures */
-#artWait{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9999;min-width:230px;padding:11px 16px 13px;border:1px solid #b89960;border-radius:10px;background:#1b1815ee;color:#f5e3bd;font:600 15px/1.2 var(--body);text-align:center;overflow:hidden}
-#artWait[hidden]{display:none}
-#artWait i{position:absolute;left:0;bottom:0;height:4px;background:#e9b95a;transition:width .3s}
 
 /* an arrow between two place names sits on the middle of the letters, whatever the heading font */
 .routeArrow{display:inline-block;position:relative;top:-.11em;font-family:var(--body);font-weight:400}
@@ -1177,3 +1174,13 @@ dialog#bookReader[open]>header .tongueKey[lang=zh-Hant]{font:700 18px/1 "Noto Se
 #game .cityPlan{font-size:.9em;border-bottom:1px solid #bfa36945}
 #game .cityPlan summary{color:#e1c18a;cursor:pointer;padding:.66em 1em}
 #game .cityPlan p{line-height:1.5;margin:0;padding:0 1em .84em;color:#e8ddca}
+/* One bar from the first tap to the finished map. */
+#mapLoad{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100lvh;z-index:99990;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 50% 42%,#f8efdb,#eadcbe 78%);color:#2a211a;transition:opacity .34s}
+#mapLoad[hidden]{display:none}
+#mapLoad.gone{opacity:0;pointer-events:none}
+#mapLoad>div{width:min(320px,82vw);display:grid;grid-template-columns:1fr auto;gap:12px 10px;align-items:baseline}
+#mapLoad b{font:600 19px/1.3 var(--body)}
+#mapLoad span{font:600 17px/1.3 var(--body);font-variant-numeric:tabular-nums;color:#8c2a1c}
+#mapLoad i{grid-column:1/-1;height:10px;border:1px solid #9b7b45;border-radius:6px;background:#fff8e6;overflow:hidden}
+#mapLoad u{display:block;height:100%;background:linear-gradient(90deg,#8c2a1c,#c4532f);transform-origin:0 50%;transform:scaleX(0);transition:transform .2s linear}
+@media(prefers-reduced-motion:reduce){#mapLoad,#mapLoad u{transition:none}}

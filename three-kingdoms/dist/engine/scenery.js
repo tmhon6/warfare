@@ -346,13 +346,15 @@ for(let j=-21;j<44;j++)for(let i=-26;i<47;i++){
  waves.moveTo(x+7,y+5);waves.lineTo(x+17,y+5);
 }
 
-W.outlands=(c,k)=>{
+W.outlands=(c,k)=>{for(const _ of W.outlandSteps(c,k));};
+W.outlandSteps=function*(c,k){
  const islands=shores[+(k>.59)],s=Math.min(2,1/k);
- c.save();c.strokeStyle='#fff4da46';c.lineWidth=Math.min(3,1.35/k);c.stroke(waves);
+ c.save();c.strokeStyle='#fff4da46';c.lineWidth=Math.min(3,1.35/k);c.stroke(waves);yield;
  for(const [width,color] of [[5*s,'#74c1cd45'],[2.4*s,'#abdbe68c'],[1.1*s,'#0f354b']]){
-  c.lineWidth=width;c.strokeStyle=color;c.stroke(islands);
+  c.lineWidth=width;c.strokeStyle=color;c.stroke(islands);yield;
  }
- c.fillStyle='#beab83';c.fill(islands);c.strokeStyle='#fff0be';c.lineWidth=.65*s;c.stroke(islands);
+ c.fillStyle='#beab83';c.fill(islands);yield;c.strokeStyle='#fff0be';c.lineWidth=.65*s;c.stroke(islands);
+ yield* W.reliefSteps?.()||[];
  c.save();c.clip(islands);
  W.drawRelief(c);
  c.restore();

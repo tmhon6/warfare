@@ -29,13 +29,13 @@ W.routeStroke=function(c,a,b,project){
 };
 // Separate the shape of the frontier from political ownership. Warp the
 // shared coordinates at three scales, then record the two closest garrisons.
-function frontier(scn){
+function* frontier(scn){
   const {w,h}=scn.map,n=w*h,ps=scn.provinces;
   const first=new Uint8Array(n),second=new Uint8Array(n),distance=new Uint8Array(n);
   const depth=new Float32Array(n),tone=new Float32Array(n);
   const c=sheet(w,h),image=c.createImageData(w,h),rgba=image.data;
   const r=random(823);
-  for(let y=0,k=0;y<h;y++)for(let x=0;x<w;x++,k++){
+  for(let y=0,k=0;y<h;y++){if(y%8===7)yield;for(let x=0;x<w;x++,k++){
     const a=grain(x/52,y/52),b=grain(y/43,x/43+12),u=grain(x/13,y/12),v=grain(y/9,x/9);
     const m=grain(x*.49,y*.49),p=x+27*a+9*u+3*m,q=y+25*b+8*v+3*grain(y*.56,x*.51);
     let s=Infinity,t=Infinity,i=0,j=0;
@@ -48,7 +48,7 @@ function frontier(scn){
     const fleck=r()-.5;
     depth[k]=.68+(.13*a+.14*b+.095*v+.085*m+.055*fleck);
     tone[k]=18*u+10*v+14*m+11*fleck+19*grain(x*.03+7,y*.04);
-  }
+  }}
   return function(ids){
     const palette=ids.map(id=>dyes[id]||dyes.free);
     for(let i=0,k=0;i<n;i++,k+=4){
@@ -139,7 +139,7 @@ function crag(c,x,y,width,h,r,fog){
   }
   c.restore();
 }
-function ridges(c,ps,r){
+function* ridges(c,ps,r){
   const ranges=[
     // Western ramparts, the Hexi corridor, Qinling and Daba passes
     [48,354,126,244,12,57],[74,440,186,353,10,41],[76,547,170,395,10,49],
@@ -166,10 +166,10 @@ function ridges(c,ps,r){
   hills.sort((a,b)=>a[1]-b[1]);
   for(const [x,y,w,h] of hills){
     tint(c,x,y-.38*h,w*.89,h*.83,'#fff0cd',.66);
-    crag(c,x-9,y-h*.28,w*1.38,h*.8,r,.42);
+    crag(c,x-9,y-h*.28,w*1.38,h*.8,r,.42);yield;
   }
   for(const [x,y,w,h] of hills){
-    crag(c,x,y,w,h,r,.86+.1*Math.sin(x+y));
+    yield;crag(c,x,y,w,h,r,.86+.1*Math.sin(x+y));
     tint(c,x+3,y-2,w*.83,h*.17,'#fff1d4',.56);
     for(let i=0;i<7;i++)grove(c,x+w*(r()-.5),y-7*r(),.62+r()*.76,r);
     // Thin seams of mist along the valley floor.
@@ -179,7 +179,7 @@ function ridges(c,ps,r){
     }
   }
 }
-function lowlands(c,ps,r){
+function* lowlands(c,ps,r){
   // Carry the same fields seen outside each gate into the valley.
   for(const p of ps){
     const dry=p.x<301&&p.y<315;
@@ -193,9 +193,10 @@ function lowlands(c,ps,r){
       fill(c,patch,r()<.31||dry?'#f1d993':r()<.48?'#bbcc82':'#8fb395');
       stroke(c,patch,'#5547228a',.36);
     }
-    c.restore();
+    c.restore();yield;
   }
   for(let i=0;i<610;i++){
+    if(i%5===4)yield;
     const x=50+r()*878,y=18+r()*780;
     if((x<340&&y<260&&r()>.27)||ps.some(p=>(p.x-x)**2+(p.y-y)**2<940))continue;
     const n=6+Math.floor(r()*(y>600?25:17));
@@ -207,10 +208,10 @@ function lowlands(c,ps,r){
     }
   }
 }
-function waters(c,scn,r){
+function* waters(c,scn,r){
   // Lines follow the same river centreline as bridges and marching units.
   for(const line of W.riverLines(scn)){
-    const bed=path(line);
+    yield;const bed=path(line);
     for(const [width,shade] of [[12,'#f4ebc447'],[10.2,'#fcf3d295'],[9,'#2b4142'],[6.76,'#84acb6'],[4.5,'#abcbca']])
       stroke(c,bed,shade,width*line.wide+(line.wide<1&&width>8?.8:0));
     for(let i=1;i<line.length;i++){
@@ -233,26 +234,29 @@ function waters(c,scn,r){
     }
   }
 }
-function ink(scn,coast,scale){
+function* ink(scn,coast,scale){
   const {w,h}=scn.map,ps=scn.provinces,r=random(2209);
   const c=sheet(Math.round(w*scale),Math.round(h*scale));
   c.scale(scale,scale);c.lineJoin=c.lineCap='round';c.clip(coast);
-  lowlands(c,ps,r);
-  ridges(c,ps,r);
+  yield;yield* lowlands(c,ps,r);
+  yield* ridges(c,ps,r);
   const towns=Object.fromEntries(ps.map(p=>[p.id,p]));
-  for(const [a,b] of scn.links)W.road(c,towns[a],towns[b]);
-  waters(c,scn,r);W.crossings(c,scn);
+  let n=0;for(const [a,b] of scn.links){W.road(c,towns[a],towns[b]);if(++n%6===0)yield}
+  yield* waters(c,scn,r);yield;W.crossings(c,scn);yield;
   return c.canvas;
 }
 // Cache the translucent landscape separately from the colour of the ground.
 // The same brushwork sits on either side of a change of owner.
-W.campaignPaper=function(scn,scale){
+W.campaignPaper=(scn,scale)=>W.drain(W.campaignPaperSteps(scn,scale));
+// The same land serves every campaign year, so it is painted once per visit.
+W.campaignPaperSteps=function*(scn,scale){
   const {w,h}=scn.map;
-  const prior=atlas.get(scn);
+  const prior=atlas.get(scn.provinces);
   if(prior&&prior.scale>=scale)return prior;
   const outline=scn.decor?.land||[[0,0],[w,0],[w,h],[0,h]],coast=new Path2D();
   for(let i=0;i<outline.length;i++){
     const [x,y]=outline[i],[u,v]=outline[(i+1)%outline.length],n=Math.ceil(Math.hypot(u-x,v-y)/1.5);
+    if(i%12===11)yield;
     for(let j=0;j<n;j++){
       const a=x+(u-x)*j/n,b=y+(v-y)*j/n;
       coast.lineTo(a+12*grain(a/23,b/24)+6*grain(a/5,b/6)+2*grain(a,b),
@@ -260,7 +264,7 @@ W.campaignPaper=function(scn,scale){
     }
   }
   coast.closePath();
-  const brush=ink(scn,coast,scale),dye=frontier(scn);
+  const brush=yield* ink(scn,coast,scale),dye=yield* frontier(scn);
   const plate=sheet(brush.width,brush.height);
   let key='';
   const paper={scale,render(owners){
@@ -281,7 +285,7 @@ W.campaignPaper=function(scn,scale){
     }
     return plate.canvas;
   }};
-  atlas.set(scn,paper);
+  atlas.set(scn.provinces,paper);
   return paper;
 };
 })(window.WARFARE);

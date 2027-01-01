@@ -4,7 +4,7 @@
 // stays smooth may try one step more. 0 is light, 1 is good, 2 is full.
 (function(W){
 'use strict';
-const KEY='warfare:strategy:detail',DAY=864e5,SLOW=24,SMOOTH=18;
+const KEY='warfare:strategy:detail:2',DAY=864e5,SLOW=24,SMOOTH=18;
 const memory=navigator.deviceMemory,cores=navigator.hardwareConcurrency||8;
 const touch=matchMedia('(pointer: coarse)').matches;
 function guess(kind){

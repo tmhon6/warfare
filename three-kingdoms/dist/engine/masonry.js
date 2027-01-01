@@ -168,21 +168,27 @@ class Kit{
       this.cast(0,0,w+.9,d+.9,y+rise*.5,base*terraces);
     });
   }
-  // A wall with an arched way through it, centred on x=0, facing +z.
+  // A block of wall with real passages through it, facing +z.
   arch(w,h,d,{mat='brick',col='#b9bab0',ways=[[0,.72,.78]],lean=.09,top='#cfc9b8'}={}){
-    const s=SPAN[mat];
-    this.box(0,0,0,w,h,d,{mat,topMat:'plain',col,top,lean,low:.74});
+    const s=SPAN[mat],n=10,a=w/2,A=a-lean,E=d/2-lean,edge=(x,y)=>abs(x)>a-.001?Math.sign(x)*(a-lean*y/h):x;
+    const line=(X,aw,ah)=>{const r=aw/2,y0=ah-r;return [[X-r,0],...Array.from({length:n+1},(_,i)=>{const q=PI*i/n;return [X-r*cos(q),y0+r*sin(q)]}),[X+r,0]]};
+    this.piece(mat,b=>{
+      for(const g of [1,-1])this.put(0,0,0,g>0?0:PI,()=>{
+        const P=(x,y)=>[edge(x,y),y,d/2-lean*y/h],uv=(x,y)=>[(x+a)/s,y/s],quad=(x0,y0,x1,y1)=>this.face(b,[P(x0,y0),P(x1,y1),P(x1,h),P(x0,h)],[uv(x0,y0),uv(x1,y1),uv(x1,h),uv(x0,h)],col,[mix(.74,1,y0/h),mix(.74,1,y1/h),1,1]);
+        let from=-a;for(const [x,aw,ah] of ways.map(q=>[q[0]*g,q[1],q[2]]).sort((p,q)=>p[0]-q[0])){quad(from,0,x-aw/2,0);const p=line(x,aw,ah);for(let i=1;i<p.length-2;i++)quad(p[i][0],p[i][1],p[i+1][0],p[i+1][1]);from=x+aw/2}quad(from,0,a,0);
+      });
+      for(const g of [1,-1])this.face(b,[[g*a,0,g*d/2],[g*a,0,-g*d/2],[g*A,h,-g*E],[g*A,h,g*E]],[[0,0],[d/s,0],[d/s,h/s],[0,h/s]],col,[.74,.74,1,1]);
+      // The vault: dim inside, brighter toward either mouth.
+      for(const [x,aw,ah] of ways){const p=line(x,aw,ah);let run=0;for(let i=0;i<p.length-1;i++){const q=p[i],r=p[i+1],l=hypot(r[0]-q[0],r[1]-q[1]),z=y=>d/2-lean*y/h;
+        for(const g of [1,-1]){const f=[[q[0],q[1],g*z(q[1])],[q[0],q[1],0],[r[0],r[1],0],[r[0],r[1],g*z(r[1])]],k=[.78,.44,.44,.78],t=[[run/s,0],[run/s,d/2/s],[(run+l)/s,d/2/s],[(run+l)/s,0]];if(g<0){f.reverse();k.reverse();t.reverse()}this.face(b,f,t,col,k)}run+=l}}
+    });
+    this.piece('plain',b=>this.face(b,[[-A,h,E],[A,h,E],[A,h,-E],[-A,h,-E]],[[0,0],[w/3,0],[w/3,d/3],[0,d/3]],top));
     for(const [x,aw,ah] of ways)for(const g of [1,-1])this.put(0,0,0,g>0?0:PI,()=>{
-      const X=g*x,n=9,out=u=>{const a=PI*u,half=aw/2,spring=ah-half;return u<0?0:[X-half*cos(a),spring+half*sin(a)]};
-      const y0=ah-aw/2,pts=[[X-aw/2,0],...Array.from({length:n+1},(_,i)=>out(i/n)),[X+aw/2,0]],zz=y=>d/2-lean*y/h+.012;
-      // The dark of the passage, then a rim of cut stone around it.
-      this.piece('plain',b=>{for(let i=0;i<pts.length-1;i++)this.face(b,[[X,0,zz(0)-.004],[pts[i+1][0],pts[i+1][1],zz(pts[i+1][1])-.004],[pts[i][0],pts[i][1],zz(pts[i][1])-.004]],[[0,0],[.1,0],[.1,.1]],'#2a211a',[.9,.55,.55])});
-      this.piece('plain',b=>{const s=.5,low=.0;for(let i=0;i<pts.length-1;i++){const P=p=>[X+(p[0]-X)*s,p[1]*s*1.15+low,zz(p[1]*s)-.001];this.face(b,[[X,low,zz(0)-.001],P(pts[i+1]),P(pts[i])],[[0,0],[.1,0],[.1,.1]],'#e6d3a4',[.95,.72,.72])}});
-      this.bar(pts.map(([px,py])=>[px,py,zz(py)]),.001,.001,{col});
-      this.piece('brick',b=>{for(let i=0;i<pts.length-1;i++){const k=1.17,o=p=>[X+(p[0]-X)*k,p[1]>y0?y0+(p[1]-y0)*k:p[1]],A=pts[i],B=pts[i+1],C=o(B),D=o(A),q=.02;
-        this.face(b,[[A[0],A[1],zz(A[1])+q],[B[0],B[1],zz(B[1])+q],[C[0],C[1],zz(C[1])+q],[D[0],D[1],zz(D[1])+q]].reverse(),[[0,0],[.2,0],[.2,.2],[0,.2]],'#ddd7c6')}});
-      // Leaves of the gate, standing open.
-      for(const k of [-1,1])this.put(X+k*aw*.5,0,d/2-.16,k*1.25,()=>this.box(-k*aw*.22,0,0,aw*.44,ah*.72,.03,{mat:'door',col:'#a5563c',nx:1,nz:1}));
+      // A rim of cut stone, and the leaves of the gate standing open.
+      const X=g*x,y0=ah-aw/2,pts=line(X,aw,ah),zz=y=>d/2-lean*y/h+.02;
+      this.piece('brick',b=>{for(let i=0;i<pts.length-1;i++){const k=1.17,o=p=>[X+(p[0]-X)*k,p[1]>y0?y0+(p[1]-y0)*k:p[1]],A=pts[i],B=pts[i+1],C=o(B),D=o(A);
+        this.face(b,[[A[0],A[1],zz(A[1])],[B[0],B[1],zz(B[1])],[C[0],C[1],zz(C[1])],[D[0],D[1],zz(D[1])]].reverse(),[[0,0],[.2,0],[.2,.2],[0,.2]],'#ddd7c6')}});
+      if(g>0)for(const k of [-1,1])this.put(X+k*aw*.5,0,d/2-.2,k*1.42,()=>this.box(-k*aw*.22,0,0,aw*.44,ah*.72,.03,{mat:'door',col:'#a5563c',nx:1,nz:1}));
     });
     return this;
   }

@@ -46,6 +46,8 @@ One continuous path depends only on how large the city appears on screen. It doe
 - The view widens from 36° to 56° on an upright screen, or 43° on a wide one.
 - In the last stretch the camera leans toward the nearest gate and turns to face it.
 - On a phone, the order panel slides away during the descent and returns on the way up.
+- Continuing to zoom at the main gate goes through the passage and up the avenue (`arrive.path`, `arrive.see`). Dragging looks around. Zooming out returns the same way.
+- `dist/index.html?try=luoyang` and `?try=xiangyang` fly from the whole map to the gate. Use them to check color and light.
 
 ## 5. Roofs and buildings
 
@@ -101,12 +103,13 @@ Astra, tell me which of these to change.
 | --- | --- | --- |
 | Draw calls | 55–70 near a city | under 120 |
 | Triangles drawn, all of the scene | 350,000–400,000 near a city | under 500,000 |
-| Triangles in one city's buildings | 36,956 and 61,806 | under 90,000 (checked by `test-map.cjs`) |
+| Triangles in one city's buildings | 36,416 and 60,294 | under 90,000 (checked by `test-map.cjs`) |
 | Land texture | 2048² per city | 2048² |
+| Loading | built in steps of about 26 ms behind a progress bar (`engine/stages.js`) | any new work joins these steps |
 | Extra download | 34 KB compressed | under 3 MB per city once models are added |
 | Frame rate on the OnePlus 13 | not measured yet | 60 exploring, never under 30 in battle |
 
-Detail follows measured frame time (`engine/detail.js`). It currently has three steps. I will replace them with smaller ones so changes are harder to see. Phones with 4 GB of memory or less keep the earlier city views.
+Detail follows measured frame time (`engine/detail.js`). It currently has three steps. I will replace them with smaller ones so changes are harder to see. The steps change sharpness and effects only. Both cities are built at every step, so the flight never falls back to a separate picture. Only a browser without WebGL keeps the earlier views.
 
 ## 9. Interaction
 

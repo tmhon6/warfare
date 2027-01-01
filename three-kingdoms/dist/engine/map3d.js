@@ -15,7 +15,8 @@
     const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy || 1)));
     return Math.hypot(px - a[0] - t * dx, py - a[1] - t * dy);
   }
-  function Map3D(canvas, labels, scn) {
+  // With later set, the heavy painting waits for steps() and can be shared out.
+  function Map3D(canvas, labels, scn, later=false) {
     const T = window.THREE; this.ok = false; if (!T) return;
     // The map is built once at the level this device has shown it can draw.
     const level = W.detail.level('map'); this.small = level < 2; this.pace = W.detail.watch('map');
@@ -26,7 +27,7 @@
     // Avoid stalling on a large terrain upload in emulated WebGL. Canvas
     // has the same political map, zoom, city drawings and touch targets.
     if(this.software){this.r.dispose();this.ok=false;return;}
-    this.reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.reduce = W.calm();
     this.r.shadowMap.enabled = !this.small; this.r.shadowMap.type = T.PCFSoftShadowMap; this.r.shadowMap.autoUpdate = false;
     const sc = this.scene = new T.Scene(), m = scn.map; sc.background = new T.Color(0x90acac); sc.fog = new T.Fog(0xd8dccb, 1e5, 2e5);
     this.cam = new T.PerspectiveCamera(FOV, 1, 10, 9000);
@@ -35,15 +36,60 @@
     sun.castShadow = !this.small; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 4; sun.shadow.bias = -0.0008;
     const s = sun.shadow.camera; s.left = -640; s.right = 640; s.top = 640; s.bottom = -640; s.near = 100; s.far = 2200; sc.add(sun);
     this.tx = m.w / 2; this.tz = m.h / 2; this.d = 700; this.minD = 22; this.maxD = 2000; this.worldD = 3800; this.w = 1; this.h = 1; this.dpr = 1;
-    this.table(); this.chart(); this.glow(); this.army(); this.fx();
     this.key = ''; this.anim = null; this.game = null; this.ownOv = null; this.goal = null; this.floats = []; this.parts = []; this.shake = 0; this.now = 0; this.reach = [];
-    this.close = 0; this.face = this.turn = 0; this.lift = 0; this.above = this.over = 0; this.sx = this.sy = 0;
-    if (level > 0 && W.Cities3D) { this.cities = new W.Cities3D(this); this.refresh = () => this.cities.dress(this.game); }
+    this.close = 0; this.face = this.turn = 0; this.lift = 0; this.above = this.over = 0; this.sx = this.sy = 0; this.walk = this.walkTo = this.gaze = 0;
+    if (!later) for (const _ of this.steps());
     if (document.fonts) document.fonts.ready.then(() => { if (this.game && !this.disposed) this.draw(); });
     this.onVisibility = () => { if (document.hidden) this.stop(); else if (this.game && this.cv.offsetWidth) this.draw(); };
     document.addEventListener('visibilitychange', this.onVisibility);
   }
+  // A phone that asks for less motion gets it, unless its owner chose to fly.
+  W.calm=()=>{let fly=null;try{fly=JSON.parse(localStorage.getItem('warfare:strategy:fly'))}catch(e){}return matchMedia('(prefers-reduced-motion: reduce)').matches&&fly!==true};
   const M = Map3D.prototype;
+  const SAY={map:['Painting the land','산천을 그리는 중'],sea:['Filling the sea','바다를 채우는 중'],rise:['Raising the mountains','산맥을 세우는 중'],xiangyang:['Building Xiangyang','양양성을 짓는 중'],luoyang:['Building Luoyang','낙양성을 짓는 중'],mark:['Drawing the borders','국경을 긋는 중'],light:['Lighting the lanterns','등불을 밝히는 중']};
+  M.steps = function* () {
+    if (this.built) return;
+    yield* W.part(this.table(), 0, .1, 9, SAY.sea);
+    yield* W.part(this.chart(), .1, .52, 420, SAY.map);
+    yield* W.part(this.shore(), .52, .57, 9, SAY.sea);
+    yield* W.part(this.relief(), .57, .64, 60, SAY.rise);
+    this.glow(); this.army(); this.fx(); yield;
+    if (W.Cities3D && this.r.capabilities.isWebGL2) {
+      const c = this.cities = new W.Cities3D(this); let i = 0;
+      for (const s of c.sites) yield* W.part(c.raise(s), .64 + .14 * i, .64 + .14 * ++i, 46, SAY[s.id]);
+      this.refresh = () => c.dress(this.game);
+    }
+    this.built = true;
+  };
+  // With a campaign chosen: its colors, its towns, and one look at everything
+  // so the graphics chip has prepared it before the camera first moves.
+  M.settle = function* (game) {
+    this.game = game;
+    const key = game.ids.map(id => this.own(id)).join(',');
+    if (key !== this.key) { this.key = key; this.paint(); } yield { at: .3, say: SAY.mark };
+    this.cities?.dress(game); yield { at: .36 };
+    yield* W.part(W.townSteps(game, this.cities), .36, .7, 30, SAY.light);
+    if (this.warm !== true) yield* W.part(this.prepare(), .7, 1, 60, SAY.light);
+  };
+  M.prepare = function* () {
+    const T = this.T, list = [], eye = this.cam.clone(), pic = new T.WebGLRenderTarget(48, 48), old = this.r.getRenderTarget(), auto = this.r.shadowMap.needsUpdate;
+    this.cities?.sites.forEach(s => { s.dome ??= this.cities.horizon(s); });
+    yield;
+    this.scene.traverse(o => { if (o.isMesh || o.isSprite || o.isLine || o.isPoints) list.push([o, o.visible, o.frustumCulled]); });
+    const groups = []; this.scene.traverse(o => { if (o.isGroup && !o.visible) { groups.push(o); o.visible = true; } });
+    for (const q of list) q[0].visible = false;
+    eye.position.set(480, 30, 530); eye.lookAt(480, TOP, 490); eye.near = .1; eye.far = 9000; eye.updateProjectionMatrix(); eye.updateMatrixWorld();
+    // Nothing else is drawn meanwhile: the loading screen covers the map.
+    for (const q of list) {
+      const o = q[0]; o.visible = true; o.frustumCulled = false;
+      this.r.setRenderTarget(pic); this.r.render(this.scene, eye); this.r.setRenderTarget(old);
+      o.visible = false; o.frustumCulled = q[2]; yield;
+    }
+    for (const q of list) q[0].visible = q[1]; for (const g of groups) g.visible = false;
+    pic.dispose(); this.r.shadowMap.needsUpdate = auto; this.warm = true;
+  };
+  // A new campaign on the same land keeps the finished map.
+  M.adopt = function (scn) { if (scn.provinces !== this.scn.provinces) return false; this.scn = scn; return true; };
   M.P = function (id) { return this.scn.provinces.find(p => p.id === id); };
   // Bilinear elevation sampling keeps marching units on the relief.
   M.at = function (x,z) {
@@ -58,7 +104,7 @@
   M.own = function (id) { return this.ownOv ? this.ownOv[id] : this.game.s.prov[id].owner; };
 
   /* ---- the table and the map lying on it ---- */
-  M.table = function () {
+  M.table = function* () {
     // Continue the campaign relief past the frontier. With a high camera the
     // same map includes the neighboring coastlines. Only the playable area
     // pays for a dense height mesh and a high-resolution dynamic texture.
@@ -67,7 +113,7 @@
     area.width=Math.round(w*k);area.height=Math.round(h*k);
     g.scale(k,k);g.translate(1120,690);
     g.fillStyle=g.createPattern(W.ocean(),'repeat');g.fillRect(-1120,-690,w,h);
-    W.outlands(g,.6);
+    yield* W.outlandSteps(g,.6);
     // Ease the outer edge of the relief into the horizon at wide zoom.
     const horizon=g.createLinearGradient(0,-600,0,-235);
     horizon.addColorStop(0,'#769ba0');horizon.addColorStop(.28,'#91b3b3db');
@@ -78,18 +124,17 @@
     ground.rotation.x=-Math.PI/2;ground.position.set(w/2-1120,TOP-.35,h/2-690);
     this.scene.add(ground);
   };
-  M.chart = function () {
+  M.chart = function* () {
     const T = this.T, m = this.scn.map, big = Math.min(this.r.capabilities.maxTextureSize, this.small || !this.r.capabilities.isWebGL2 ? 2048 : 3072);
-    this.scroll=W.campaignPaper(this.scn,big/m.w);
+    this.scroll=yield* W.campaignPaperSteps(this.scn,big/m.w);
     const pic=this.pic=document.createElement('canvas');
     pic.width=big;pic.height=Math.round(m.h*big/m.w);
     this.tex=new T.CanvasTexture(pic);
     this.tex.anisotropy=Math.min(this.small?2:4,this.r.capabilities.getMaxAnisotropy());
-    this.relief();
   };
   // The chart sits on one continuous elevation mesh. Rivers, coastline and
   // the footprint of each town stay level so walls and routes meet the ground.
-  M.relief = function () {
+  M.relief = function* () {
     const T=this.T, {w,h}=this.scn.map, ps=this.scn.provinces, coast=this.scn.decor?.land;
     const step=this.small?4.1:2.95;
     const geo=this.ground=new T.PlaneGeometry(w,h,Math.ceil(w/step),Math.ceil(h/step));
@@ -98,6 +143,7 @@
     const ramp=d=>Math.max(0,Math.min(1,d));
 
     for(let i=0;i<pos.count;i++){
+      if(i%700===699)yield;
       const x=pos.getX(i)+w/2,z=h/2-pos.getY(i);
       let high=0;
       if(!coast||inside([x,z],coast)){
@@ -129,7 +175,7 @@
       const snow=ramp((high-25)/10);
       colours.push(1+snow*.11,1+snow*.15,1+snow*.20);
     }
-    geo.setAttribute('color',new T.Float32BufferAttribute(colours,3));geo.computeVertexNormals();
+    geo.setAttribute('color',new T.Float32BufferAttribute(colours,3));yield;geo.computeVertexNormals();yield;
     const mat=new T.MeshBasicMaterial({map:this.tex,vertexColors:true});
     // Near one of the built cities the kingdom's wash lifts off the land.
     this.wild={value:0};mat.onBeforeCompile=sh=>{sh.uniforms.uWild=this.wild;
@@ -141,11 +187,16 @@
     mesh.rotation.x=-Math.PI/2;mesh.position.set(w/2,TOP,h/2);mesh.receiveShadow=true;
     this.scene.add(mesh);
   };
+  // The sea and the far shores never change, so a captured city repaints only the land.
+  M.shore = function* () {
+    const sea=document.createElement('canvas'),c=sea.getContext('2d'),{w,h}=this.scn.map;sea.width=this.pic.width;sea.height=this.pic.height;
+    c.scale(sea.width/w,sea.height/h);c.fillStyle=c.createPattern(W.ocean(),'repeat');c.fillRect(0,0,w,h);yield* W.outlandSteps(c,1);this.sea=sea;
+  };
   M.paint = function () {
+    if(!this.sea)for(const _ of this.shore());
     const c=this.pic.getContext('2d'),{w,h}=this.scn.map;
+    c.drawImage(this.sea,0,0);
     c.save();c.scale(this.pic.width/w,this.pic.height/h);
-    c.fillStyle=c.createPattern(W.ocean(),'repeat');c.fillRect(0,0,w,h);
-    W.outlands(c,1);
     c.drawImage(this.scroll.render(this.scn.provinces.map(p=>this.own(p.id))),0,0,w,h);
     c.restore();this.tex.needsUpdate=true;
   };
@@ -177,6 +228,7 @@
   /* show the game as it stands */
   M.setState = function (game, sel, reach, target) {
     this.game=game;this.sel=sel;this.reach=reach;this.target=target;
+    if(this.hold)return;                       // still behind the loading screen
     const key=game.ids.map(id=>this.own(id)).join(',');
     if(key!==this.key){this.key=key;this.paint();}
     this.cities?.dress(game);
@@ -210,19 +262,22 @@
     const flat=this.d*Math.cos(v.pitch),x=this.tx+sh+flat*Math.sin(v.yaw),z=this.tz+flat*Math.cos(v.yaw);let y=this.d*Math.sin(v.pitch);
     if(this.cities){
       // Clear the roofs on the way in, and settle again behind them.
-      const need=this.close>.3?Math.max(0,this.cities.roof(x,z)+.55-y):0;this.lift+=(need-this.lift)*(need>this.lift?.4:.12);if(this.lift<.002)this.lift=0;y+=this.lift;
-      const near=this.d<300?Math.max(.06,this.d*.05):10,far=this.d<300?2600:9000;
+      const need=this.close>.3&&!this.walk?Math.max(0,this.cities.roof(x,z)+.55-y):0;this.lift+=(need-this.lift)*(need>this.lift?.4:.12);if(this.lift<.002)this.lift=0;y+=this.lift;
+      const near=this.walk?.05:this.d<300?Math.max(.06,this.d*.05):10,far=this.d<300?2600:9000;
+      if(this.walk)v.fov+=5*ease(this.walk/.2);
       if(this.cam.fov!==v.fov||this.cam.near!==near||this.cam.far!==far){this.cam.fov=v.fov;this.cam.near=near;this.cam.far=far;this.cam.updateProjectionMatrix();}
       if(this.sx||this.sy)this.cam.setViewOffset(this.w,this.h,-this.sx,-this.sy,this.w,this.h);else if(this.cam.view?.enabled)this.cam.clearViewOffset();
     }
-    this.cam.position.set(x,TOP+y,z); this.cam.lookAt(this.tx + sh, TOP+v.look, this.tz); this.cam.updateMatrixWorld();
+    const eye=[x,TOP+y,z],look=[this.tx+sh,TOP+v.look,this.tz];
+    if(this.walk&&this.cities.who){const q=this.cities.stroll(this.cities.who,this.walk,this.gaze),k=ease(this.walk/.16);for(let i=0;i<3;i++){const g=i===1?TOP:0;eye[i]=mix(eye[i],q.eye[i]+g,k);look[i]=mix(look[i],q.look[i]+g,k);}}
+    this.cam.position.set(...eye); this.cam.lookAt(...look); this.cam.updateMatrixWorld();
     if(this.cities){this.cities.update({...v,d:this.high(),px:this.pixels(),near:this.close,pitch:v.pitch},this.now,this.w,this.h,this.dpr);this.wild.value=this.cities.wild;}
   };
   M.focus = function (x, y, d) { this.goal = null; this.tx = x; this.tz = y; if (d) this.d = d; this.draw(); };
   M.glide = function (x, y, d=this.d,quick=false) {
     d=Math.max(this.lowest(this.cities?this.cities.near(x,y):0),Math.min(this.worldD,d));
+    if(!quick)this.over=this.face=this.walkTo=0;
     if (this.reduce) return this.focus(x,y,d);
-    if(!quick)this.over=this.face=0;
     this.goal=W.boardFlight(this.tx,this.tz,this.d,x,y,d,quick);
     this.draw();
   };   // ease the camera over
@@ -277,7 +332,7 @@
     this.face=0;this.over=1;this.fly(s.p.x+(s.id==='xiangyang'?2:0),s.p.y,s.size*(s.id==='luoyang'?1.06:1.3)/(Math.tan(20*Math.PI/180)*a),this.reduce?.01:1.5);
   };
   M.fly=function(x,z,d,time,city=null){
-    const a={x:this.tx,z:this.tz,d:this.d},rise=Math.max(0,Math.hypot(x-a.x,z-a.z)*1.5-Math.max(a.d,d));let clock=0;const A=this.high(a.d);
+    const a={x:this.tx,z:this.tz,d:this.d},rise=Math.max(0,Math.hypot(x-a.x,z-a.z)*1.5-Math.max(a.d,d));let clock=0;const A=this.high(a.d);this.walkTo=0;
     this.goal={x,z,d,city,step(dt){clock+=dt;const u=Math.min(1,clock/time),t=u*u*u*(u*(6*u-15)+10);if(u===1)return {x,z,d,done:true};
       const q=a.d*Math.pow(d/a.d,t);
       // Hold the whole city in view first, then slide down to its gate.
@@ -300,10 +355,17 @@
   };
   M.pan=function(dx,dy,cx=this.w/2,cy=this.h/2){
     this.goal=null;
+    // Inside the city a finger looks around, or walks along the avenue.
+    if(this.walkTo>0){this.gaze=Math.max(-1.5,Math.min(1.5,this.gaze-dx*.0045));this.walkTo=Math.max(.01,Math.min(1,this.walkTo+dy*.0011));return this.draw();}
     const a=this.offset(cx-dx,cy-dy,this.d),b=this.offset(cx,cy,this.d);
     this.tx+=a[0]-b[0];this.tz+=a[1]-b[1];this.draw();
   };
   M.zoom=function(f,cx=this.w/2,cy=this.h/2,direct=false,dx=0,dy=0){
+    // At the foot of the gate the way leads on through it.
+    if(this.cities&&f!==1){
+      const s=this.close>.6&&this.cities.who,at=s&&this.d<=this.minD*1.04&&Math.abs(this.face)<.05&&Math.hypot(this.tx-s.p.x-s.arrive.x,this.tz-s.p.y-s.arrive.z)<4;
+      if(this.walkTo>0||at&&f>1){this.goal=null;this.walkTo=Math.max(0,Math.min(1,this.walkTo+Math.log(f)*.4));return this.draw();}
+    }
     const base=!direct&&this.goal?.quick?this.goal:null;this.over=0;
     const old=base?.d??this.d,d=Math.max(this.minD,Math.min(this.worldD,old/f));
     const a=this.offset(cx-dx,cy-dy,old),b=this.offset(cx,cy,d);
@@ -350,6 +412,7 @@
       if(point.done)this.goal=null;
     }
     if(this.sx||this.sy){const q=Math.exp(-dt*4.5);this.sx*=q;this.sy*=q;if(Math.hypot(this.sx,this.sy)<.6)this.sx=this.sy=0;}
+    if(this.walk||this.walkTo){const far=Math.abs(this.walkTo-this.walk);this.walk+=(this.walkTo-this.walk)*Math.min(1,dt*2.6);if(far<.0008)this.walk=this.walkTo;if(far>.02)this.gaze*=Math.exp(-dt*1.6);if(!this.walk)this.gaze=0;}
     this.turn+=(this.face-this.turn)*Math.min(1,dt*5);this.above+=((this.over||0)-this.above)*Math.min(1,dt*4);if(Math.abs(this.above-(this.over||0))<.002)this.above=this.over||0;
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt);
     this.sun.intensity = .45 + Math.sin(t * 2.1) * 0.006;                    // the lamp breathes
@@ -415,13 +478,13 @@
       c.lineWidth = 4.5 * k; c.strokeStyle = 'rgba(12,9,20,.95)'; c.strokeText(f.text, a[0], y); c.fillStyle = f.col; c.fillText(f.text, a[0], y); c.globalAlpha = 1;
     });
   };
-  M.draw = function () { if (this.disposed) return; this.need = true; if (!this.running) this.start(); };
+  M.draw = function () { if (this.disposed || this.hold) return; this.need = true; if (!this.running) this.start(); };
   M.start = function () {
     if (this.running) return; this.running = true; let last = performance.now(), moving = false;
     const step = now => {
       if (!this.running) return; this.raf = requestAnimationFrame(step);
       const living = this.cities && !this.reduce && this.close > .4 && this.high() < 130;
-      const busy = this.need || this.anim || Math.abs(this.turn - this.face) > .003 || this.sx || this.sy || this.above !== (this.over || 0) || this.parts.length || this.floats.length || this.goal || this.shake > 0 || this.shock.visible;
+      const busy = this.need || this.anim || Math.abs(this.turn - this.face) > .003 || this.sx || this.sy || this.above !== (this.over || 0) || this.walk !== this.walkTo || this.parts.length || this.floats.length || this.goal || this.shake > 0 || this.shock.visible;
       if(!busy){
         // People, flags and boats keep a city alive at half speed while nobody touches it.
         if(living&&!this.finer){if(now-last<31)return;moving=false;}

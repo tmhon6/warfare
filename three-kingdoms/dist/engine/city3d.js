@@ -209,7 +209,7 @@ function xiangyang(s){
   s.people(main,26,{wide:.38});s.people([...main.slice(0,1),[0,24],[-3.6,33]],14,{wide:.3});s.people(east,20,{wide:.28});s.people(west,14,{wide:.28});s.people(north,10,{wide:.24});s.people([[1.55,-13.8],[1.75,-20.2],[1.9,-22]],7,{wide:.12});s.people([[-6.9,5.45],[-3,5.45]],16,{wide:.22,speed:.05});s.people([[16.9,-5.6],[16.2,-1],[16.8,3]],10,{wide:.2,speed:.1});
   s.anchors.guardCity=[-2.9,2.1,9.5];s.anchors.cityWalk=[2.1,.75,15.3];
   camp(s,1.35,15.1);
-  s.arrive={x:0,z:9.6,wide:1};
+  s.arrive={x:0,z:9.6,wide:1,path:[[.3,17.4],[0,15.4],[0,13.1],[0,9.5],[0,5],[0,3],[-.35,1.6]],see:[H[0],1.5,H[1]-.6]};
 }
 
 /* ---- Luoyang: an imperial capital on one axis ---- */
@@ -262,7 +262,7 @@ function luoyang(s){
   s.wood('leaf',-20,14,6,4,26,.7);s.wood('leaf',22,-3,5,8,34,.7);hillTrees(s,'pine',150,'leaf');
   s.people(main,54,{wide:.95});s.people([[0,23],[0,34],[2,45]],22,{wide:.4});s.people(cross(7),30,{wide:.36});for(const g of [-1,1]){s.people([[g*7.6,Z],[g*7.6,-16]],16,{wide:.3});s.people([[g*8.5,2.7],[g*12,2.7]],12,{wide:.3,speed:.05})}s.people([[-3,-7.1],[3,-7.1]],10,{wide:.5,speed:.05});
   s.anchors.guardCity=[-4.1,3,Z+1.5];s.anchors.cityWalk=[2.6,.75,Z+2.9];camp(s,1.85,Z+2.7);
-  s.arrive={x:0,z:Z+.2,wide:1.3};
+  s.arrive={x:0,z:Z+.2,wide:1.3,path:[[0,Z+10],[0,Z+4],[0,Z],[0,9],[0,3.6]],see:[0,1.9,pf]};
 }
 
 /* ---- shared features ---- */
@@ -277,7 +277,7 @@ function hillTrees(s,kind,n,other){for(let i=0;i<9000&&n>0;i++){const a=s.r()*2*
   for(let i=0;i<90;i++){const x=(s.r()-.5)*84,z=(s.r()-.5)*84;if(s.wall&&inside(x*.86,z*.86,s.wall)||s.wet(x,z,.4)||s.near(x,z)||s.rise(x,z)>.2)continue;s.wood(s.r()>.4?'leaf':other,x,z,1.3,.8,3,.68)}}
 
 /* ---- the land, painted once ---- */
-function paintLand(s,size){
+function* paintLand(s,size){
   const L=s.look,c=A.canvas(size),g=c.getContext('2d'),m=A.canvas(size/2),w=m.getContext('2d'),r=rand(s.id.charCodeAt(0)*131+5),k=size/(2*R);
   for(const [q,n] of [[g,size],[w,size/2]])q.setTransform(n/(2*R),0,0,n/(2*R),n/2,n/2);
   const fill=(pts,col)=>{g.beginPath();pts.forEach(p=>g.lineTo(p[0],p[1]));g.closePath();g.fillStyle=col;g.fill()};
@@ -290,7 +290,7 @@ function paintLand(s,size){
   /* fields: a loose grid that leans with the land */
   const du=2.5,dv=1.55,N=Math.ceil(R*1.5/dv),at=(i,j)=>{const u=i*du+.5*s.noise(i*.9,j*.9,1),v=j*dv+.35*s.noise(i*.9+40,j*.9,1)+(i%2)*.2,a=.16+.26*s.noise(u*.045+3,v*.045,2);return [u*cos(a)-v*sin(a),u*sin(a)+v*cos(a)]};
   const city=s.wall;
-  for(let j=-N;j<N;j++)for(let i=-N;i<N;i++){
+  yield;for(let j=-N;j<N;j++){yield;for(let i=-N;i<N;i++){
     const q=[at(i,j),at(i+1,j),at(i+1,j+1),at(i,j+1)],x=(q[0][0]+q[2][0])/2,z=(q[0][1]+q[2][1])/2;
     if(hypot(x,z)>R*1.1||inside(x,z,city)||inside(x*.93,z*.93,city)||q.some(([a,b])=>s.wet(a,b,.25))||s.rise(x,z)>.12)continue;
     const grow=s.noise(x*.05+20,z*.05,3);if(grow<-.2&&r()>.35)continue;
@@ -299,15 +299,16 @@ function paintLand(s,size){
     const along=r()>.5,[a,b,d,e]=q,rows=paddy?7:9;g.strokeStyle=paddy?'#3f6f5a':L.bund;g.globalAlpha=paddy?.3:.34;g.lineWidth=paddy?.045:.06;
     for(let t=.5;t<rows;t++){const u=t/rows;g.beginPath();if(along){g.moveTo(mix(a[0],e[0],u),mix(a[1],e[1],u));g.lineTo(mix(b[0],d[0],u),mix(b[1],d[1],u))}else{g.moveTo(mix(a[0],b[0],u),mix(a[1],b[1],u));g.lineTo(mix(e[0],d[0],u),mix(e[1],d[1],u))}if(paddy)g.setLineDash([.1,.1]);g.stroke()}
     g.restore();g.globalAlpha=.55;g.beginPath();q.forEach(p=>g.lineTo(...p));g.closePath();g.strokeStyle='#eee7c6';g.lineWidth=.16;g.stroke();g.strokeStyle=L.bund;g.globalAlpha=.62;g.lineWidth=.05;g.stroke();g.globalAlpha=1;
-  }
+  }}
   /* hills: light from the west, then dry brush strokes that fall with the slope */
   if(s.hills.length){
     const n=round(size/5),im=new ImageData(n,n),q=2*R/n,lit=paint(L.rockLit),dark=paint(L.rock),H=new Float32Array((n+2)*(n+2));
-    for(let j=0;j<n+2;j++)for(let i=0;i<n+2;i++)H[j*(n+2)+i]=s.rise((i-.5)*q-R,(j-.5)*q-R);
+    for(let j=0;j<n+2;j++){if(j%16===15)yield;for(let i=0;i<n+2;i++)H[j*(n+2)+i]=s.rise((i-.5)*q-R,(j-.5)*q-R)}
     for(let j=0;j<n;j++)for(let i=0;i<n;i++){const o=(j+1)*(n+2)+i+1,h=H[o],dx=(H[o+1]-H[o-1])/(2*q),dz=(H[o+n+2]-H[o-n-2])/(2*q),l=clamp(.5+(-dx*SUN[0]-dz*SUN[2])*.62+.1),t=4*(j*n+i),e=ease(h/.5);for(let b=0;b<3;b++)im.data[t+b]=255*clamp(mix(dark[b]*mix(.8,1,l),lit[b],ease(l*1.12)));im.data[t+3]=255*e}
     const t=A.canvas(n);t.getContext('2d').putImageData(im,0,0);g.imageSmoothingQuality='high';g.drawImage(t,-R,-R,2*R,2*R);
-    g.strokeStyle='#26332f';for(let i=0;i<9000;i++){const x=(r()-.5)*2*R,z=(r()-.5)*2*R,h=s.rise(x,z);if(h<.35)continue;const e=.18,dx=(s.rise(x+e,z)-s.rise(x-e,z))/(2*e),dz=(s.rise(x,z+e)-s.rise(x,z-e))/(2*e),l=hypot(dx,dz);if(l<.3)continue;const len=(.25+.5*r())*min(1.5,l),sh=clamp(.5+(dx*SUN[0]+dz*SUN[2])*.8);g.globalAlpha=(.08+.26*sh)*min(1,l);g.lineWidth=.03+.07*r();g.beginPath();g.moveTo(x,z);g.quadraticCurveTo(x-dx/l*len*.5+(r()-.5)*.16,z-dz/l*len*.5+(r()-.5)*.16,x-dx/l*len,z-dz/l*len);g.stroke()}g.globalAlpha=1;
+    g.strokeStyle='#26332f';for(let i=0;i<9000;i++){if(i%500===499)yield;const x=(r()-.5)*2*R,z=(r()-.5)*2*R,h=s.rise(x,z);if(h<.35)continue;const e=.18,dx=(s.rise(x+e,z)-s.rise(x-e,z))/(2*e),dz=(s.rise(x,z+e)-s.rise(x,z-e))/(2*e),l=hypot(dx,dz);if(l<.3)continue;const len=(.25+.5*r())*min(1.5,l),sh=clamp(.5+(dx*SUN[0]+dz*SUN[2])*.8);g.globalAlpha=(.08+.26*sh)*min(1,l);g.lineWidth=.03+.07*r();g.beginPath();g.moveTo(x,z);g.quadraticCurveTo(x-dx/l*len*.5+(r()-.5)*.16,z-dz/l*len*.5+(r()-.5)*.16,x-dx/l*len,z-dz/l*len);g.stroke()}g.globalAlpha=1;
   }
+  yield;
   /* roads, then water, so a bank always closes over a track */
   for(const q of s.roads){const l=jitter(bend(q.line),.12);trail(g,l,'#5e4c38',q.w+.18);trail(g,l,L.road,q.w);trail(g,l,'#fff6dc66',q.w*.4);g.globalAlpha=.25;for(const o of [-.2,.2])trail(g,l.map(([x,z])=>[x+o*q.w,z]),'#7d6646',.05);g.globalAlpha=1}
   const runs=s.waters.map(q=>[q.river?q.line:jitter(q.line,.14),q.w*(q.river?.93:1)]);
@@ -316,15 +317,18 @@ function paintLand(s,size){
     trail(w,l,'#f00',W0*.96);
     for(let i=1;i<l.length;i++)for(let j=0;j<3;j++){const t=r(),x=mix(l[i-1][0],l[i][0],t)+(r()-.5)*W0*.75,z=mix(l[i-1][1],l[i][1],t)+(r()-.5)*W0*.75;g.strokeStyle=r()>.5?'#f2f4e260':'#3b707450';g.lineWidth=.05;g.beginPath();g.moveTo(x-.5,z);g.quadraticCurveTo(x,z-.1,x+.5*r()+.2,z);g.stroke()}
   }
+  yield;
   /* city floor */
   for(const f of s.floors){fill(f.poly,f.col);w.fillStyle='#0f0';w.beginPath();f.poly.forEach(p=>w.lineTo(p[0],p[1]));w.fill();g.save();g.beginPath();f.poly.forEach(p=>g.lineTo(...p));g.clip();const xs=f.poly.map(p=>p[0]),zs=f.poly.map(p=>p[1]),x0=min(...xs),x1=max(...xs),z0=min(...zs),z1=max(...zs);for(let i=0;i<(x1-x0)*(z1-z0)*.35;i++)blot(mix(x0,x1,r()),mix(z0,z1,r()),.4+r()*1.6,r()>.5?'#fff8e2':'#8d7a5c',.06+.16*r());g.restore()}
   for(const q of s.streets){trail(g,q.line,'#7a664b88',q.w+.12);trail(g,q.line,L.street,q.w);w.lineCap='butt';if(q.grand)trail(w,q.line,'#0ff',q.w*.96);w.lineCap='round';g.globalAlpha=.3;if(q.grand)for(const o of [-.38,.38])trail(g,q.line.map(([x,z])=>[x+o*q.w*.5,z]),'#a98e66',.05);g.globalAlpha=1}
   for(let i=0;i<s.streets.length*60;i++){const q=s.streets[i%s.streets.length],j=1+floor(r()*(q.line.length-1)),t=r(),x=mix(q.line[j-1][0],q.line[j][0],t)+(r()-.5)*q.w*.8,z=mix(q.line[j-1][1],q.line[j][1],t)+(r()-.5)*q.w*.8;g.strokeStyle='rgba(120,98,70,'+(.1+.25*r())+')';g.lineWidth=.03;g.beginPath();g.moveTo(x,z);g.lineTo(x+(r()-.5)*.5,z+(r()-.5)*.25);g.stroke()}
+  yield;
   /* shadows of everything that stands */
   const sx=-SUN[0]/SUN[1]*.82,sz=-SUN[2]/SUN[1]*.82,sh=A.canvas(size),q=sh.getContext('2d');q.setTransform(k,0,0,k,size/2,size/2);q.fillStyle=q.strokeStyle='#39425c';q.lineJoin='round';q.lineWidth=.05;
   for(const b of s.kit.shadows){const P=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>{const x=u*b.w/2,z=v*b.d/2;return [b.x+x*b.c+z*b.s,b.z+z*b.c-x*b.s]}),T=P.map(([x,z])=>[x+sx*b.h,z+sz*b.h]);for(let i=0;i<4;i++){const j=(i+1)%4;q.beginPath();for(const p of [P[i],P[j],T[j],T[i]])q.lineTo(...p);q.closePath();q.fill();q.stroke()}q.beginPath();T.forEach(p=>q.lineTo(...p));q.closePath();q.fill()}
-  for(const t of s.trees){q.beginPath();q.ellipse(t.x+.3*t.s,t.z-.02,.5*t.s,.34*t.s,0,0,7);q.fill()}
+  yield;for(const t of s.trees){q.beginPath();q.ellipse(t.x+.3*t.s,t.z-.02,.5*t.s,.34*t.s,0,0,7);q.fill()}
   g.globalAlpha=.34;g.globalCompositeOperation='multiply';g.setTransform(1,0,0,1,0,0);g.drawImage(sh,0,0);g.globalAlpha=.22;g.drawImage(sh,-1,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;
+  yield;
   /* a torn watercolor edge, so the land runs into the map around it */
   const f=A.canvas(256),e=f.getContext('2d'),im=e.createImageData(256,256);for(let j=0;j<256;j++)for(let i=0;i<256;i++){const x=(i/255-.5)*2*R,z=(j/255-.5)*2*R,d=hypot(x,z)+4.5*s.noise(x*.14,z*.14,4);im.data[4*(j*256+i)+3]=255*(1-ease((d-R*.74)/(R*.19)))}e.putImageData(im,0,0);
   g.globalCompositeOperation='destination-in';g.drawImage(f,0,0,size,size);g.globalCompositeOperation='source-over';
@@ -415,33 +419,35 @@ class Cities{
     this.shared={uTime:{value:0},uHaze:{value:new T.Color('#d8dccb')},uFar:{value:new T.Vector2(1e5,2e5)},uEye:{value:map.cam.position},uSun:{value:new T.Vector3(...SUN).normalize()},uPaper:{value:tex(A.paper())},uRes:{value:new T.Vector2(1,1)},uW:{value:1},uSnow:{value:0}};
     this.models={};this.sky=null;this.owners='';
     for(const id of Object.keys(LOOKS)){const p=map.scn.provinces.find(p=>p.id===id);if(p)this.sites.push(new Site(id,p,map))}
-    const jobs=this.sites.flatMap(s=>[()=>{s.id==='luoyang'?luoyang(s):xiangyang(s);s.clear()},()=>this.solid(s),()=>this.land(s),()=>this.living(s),()=>{s.ready=true;map.refresh?.();map.draw()}]);
-    const next=()=>{if(this.gone||!jobs.length)return;const t0=performance.now();try{jobs.shift()();(this.took??=[]).push(Math.round(performance.now()-t0))}catch(e){console.error('city',e);jobs.length=0}this.timer=setTimeout(next,16)};
-    this.timer=setTimeout(next,60);this.rush=()=>{clearTimeout(this.timer);while(jobs.length)jobs.shift()()};
+  }
+  *raise(s){
+    s.id==='luoyang'?luoyang(s):xiangyang(s);s.clear();yield;
+    yield* this.solid(s);yield;yield* this.land(s);yield;yield* this.living(s);yield;
+    s.ready=true;
   }
   site(id){return this.sites.find(s=>s.id===id&&s.ready)}
   // How much this spot belongs to one of these cities, 0 to 1.
   near(x,z){let n=0,who=null;for(const s of this.sites){if(!s.ready)continue;const d=hypot(x-s.p.x,z-s.p.y),v=1-ease((d-30)/34);if(v>n){n=v;who=s}}this.who=who;return n}
   wash(map,o={}){const T=this.T,L=o.look||LOOKS.xiangyang;return new T.ShaderMaterial({uniforms:{...this.shared,map:{value:map},uLight:{value:new T.Vector3(...L.light)},uShade:{value:new T.Vector3(...L.shade)},uCut:{value:o.cut||0},uSway:{value:o.sway||0}},vertexShader:VERT,fragmentShader:WASH,vertexColors:true,side:o.both?T.DoubleSide:T.FrontSide})}
   ink(){const T=this.T;return this.inked??=new T.ShaderMaterial({uniforms:{...this.shared,uInk:{value:new T.Color('#2a2622')}},vertexShader:INKV,fragmentShader:INKF,side:T.BackSide})}
-  solid(s){
+  *solid(s){
     const T=this.T,g=s.group=new T.Group();g.position.set(s.p.x,LAND,s.p.y);g.visible=false;this.map.scene.add(g);s.mats={};s.town=new T.Group();g.add(s.town);
     for(const mat of Object.keys(s.kit.parts)){
       const geo=s.kit.geometry(mat);geo.computeBoundingSphere();const key=mat==='bay'?mat+s.id:mat,map=this.models[key]??=this.tex(A.surface(mat,s.look.bay)),m=new T.Mesh(geo,s.mats[mat]=this.wash(map,{look:s.look}));s.town.add(m);
-      if(mat!=='door'){const o=new T.Mesh(geo,this.ink());o.renderOrder=-1;s.town.add(o);(s.lines??=[]).push(o)}
+      yield;if(mat!=='door'){const o=new T.Mesh(geo,this.ink());o.renderOrder=-1;s.town.add(o);(s.lines??=[]).push(o)}
     }
     // Roofs the camera must clear.
     const n=s.grid=new Float32Array(96*96);for(const b of s.kit.blocks){const q=hypot(b.w,b.d)/2;for(let j=floor((b.z-q+48));j<=b.z+q+48;j++)for(let i=floor(b.x-q+48);i<=b.x+q+48;i++){if(i<0||j<0||i>95||j>95)continue;const x=i-47.5-b.x,z=j-47.5-b.z,u=x*b.c-z*b.s,v=x*b.s+z*b.c;if(abs(u)<b.w/2+.5&&abs(v)<b.d/2+.5)n[j*96+i]=max(n[j*96+i],b.h)}}
     s.triangles=s.kit.triangles;s.kit.parts={};
   }
-  land(s){
-    const T=this.T,[c,m]=paintLand(s,this.map.small?1024:2048),n=this.map.small?64:96,geo=new T.PlaneGeometry(2*R,2*R,n,n);geo.rotateX(-PI/2);const p=geo.attributes.position;
+  *land(s){
+    const T=this.T,[c,m]=yield* paintLand(s,this.map.small?1024:2048),n=this.map.small?64:96,geo=new T.PlaneGeometry(2*R,2*R,n,n);geo.rotateX(-PI/2);const p=geo.attributes.position;
     for(let i=0;i<p.count;i++)p.setY(i,s.y(p.getX(i),p.getZ(i))+.05);geo.computeBoundingSphere();
     const map=new T.CanvasTexture(c);map.premultiplyAlpha=true;map.anisotropy=min(this.map.small?2:8,this.map.r.capabilities.getMaxAnisotropy());
     s.earth=new T.ShaderMaterial({uniforms:{...this.shared,map:{value:map},uWet:{value:new T.CanvasTexture(m)},uTurf:{value:this.models.turf??=this.tex(turf())},uDye:{value:this.map.tex},uWorld:{value:new T.Vector2(this.map.scn.map.w,this.map.scn.map.h)},uHigh:{value:1},uSeason:{value:new T.Vector3(1,1,1)}},vertexShader:LANDV,fragmentShader:LANDF,transparent:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
     const mesh=new T.Mesh(geo,s.earth);mesh.renderOrder=-3;s.group.add(mesh);
   }
-  living(s){
+  *living(s){
     const T=this.T,g=s.town,o=new T.Object3D(),plain=this.models.plain??=this.tex(A.surface('plain')),col=new T.Color();
     /* trees */
     s.leaves=[];const kinds=[...new Set(s.trees.map(t=>t.kind))];
@@ -449,7 +455,7 @@ class Cities{
       const list=s.trees.filter(t=>t.kind===kind),m=this.models['tree'+kind]??=treeModel(T,kind),style=kind==='pine'?'needle':kind==='willow'||kind==='bamboo'?'hang':'round',dab=this.models['dab'+style]??=(()=>{const c=A.dabs(5,style),q=c.getContext('2d').getImageData(0,0,c.width,c.height),d=q.data;for(let i=0;i<d.length;i+=4)if(d[i+3]<8)d[i]=d[i+1]=d[i+2]=196;const t=new T.DataTexture(new Uint8Array(d.buffer),c.width,c.height,T.RGBAFormat);t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.generateMipmaps=true;t.flipY=true;t.needsUpdate=true;return t})();
       const wood=new T.InstancedMesh(m.wood,this.trunk??=this.wash(plain),list.length),leaf=new T.InstancedMesh(m.leaf,this['leaf'+style+s.id]??=this.wash(dab,{look:s.look,cut:.4,sway:.02,both:true}),list.length);
       list.forEach((t,i)=>{o.position.set(t.x,s.y(t.x,t.z),t.z);o.rotation.set(0,t.t,0);o.scale.setScalar(t.s);o.updateMatrix();wood.setMatrixAt(i,o.matrix);leaf.setMatrixAt(i,o.matrix);leaf.setColorAt(i,col.set('#fff'))});
-      for(const q of [wood,leaf]){q.frustumCulled=false;g.add(q)}s.leaves.push({kind,list,leaf,wood});
+      for(const q of [wood,leaf]){q.frustumCulled=false;g.add(q)}s.leaves.push({kind,list,leaf,wood});yield;
     }
     /* grass and reeds along the last stretch of the road */
     const tufts=[],gate=s.gates.find(g=>g.main);for(let i=0;i<5200&&tufts.length<(this.map.small?260:760);i++){const x=(s.r()-.5)*22,z=gate.z+1+s.r()*15;if(s.wet(x,z,-.05)||[...s.roads,...s.streets].some(q=>toLine(x,z,q.line)<q.w/2+.06)||!s.free(x,z,.1,.1)&&inside(x,z,s.wall))continue;const bank=s.wet(x,z,.5);const edge=s.roads.some(q=>toLine(x,z,q.line)<q.w/2+.5);if(!bank&&s.r()>(edge?.9:.02))continue;tufts.push([x,z,bank?.17+.2*s.r():.05+.08*s.r(),bank])}
@@ -457,6 +463,7 @@ class Cities{
       const blade=this.models.blade??=(()=>{const c=A.canvas(64),q=c.getContext('2d'),r=rand(9);q.lineCap='round';for(let i=0;i<26;i++){const x=8+r()*48,l=26+r()*36,b=(r()-.5)*26,v=150+round(r()*105);q.strokeStyle='rgb('+v+','+v+','+v+')';q.lineWidth=1.6+r()*1.6;q.beginPath();q.moveTo(x,0);q.quadraticCurveTo(x+b*.2,l*.6,x+b,l);q.stroke()}return this.tex(c,false)})();
       const k=s.grass=new T.InstancedMesh(m,this.wash(blade,{look:s.look,cut:.35,sway:.05,both:true}),tufts.length),tone=s.id==='luoyang'?['#b4a658','#9fa257','#c5b06a']:['#7f9f5b','#8fae6a','#6f9460'];
       tufts.forEach(([x,z,h,bank],i)=>{o.position.set(x,.03,z);o.rotation.set(0,s.r()*6,0);o.scale.set(h*.8,h,h*.8);o.updateMatrix();k.setMatrixAt(i,o.matrix);k.setColorAt(i,col.set(tone[i%3]).multiplyScalar(bank?1.05:1.2))});k.frustumCulled=false;g.add(k)}
+    yield;
     /* people, guards */
     const body=(key,n,mat)=>{const m=new T.InstancedMesh(this.models[key],mat,n);m.frustumCulled=false;g.add(m);return m};
     this.models.folk??=person(false);this.models.guard??=person(true);this.cloth??=this.wash(plain);
@@ -466,6 +473,7 @@ class Cities{
     s.troop=body('guard',s.guards.length,this.cloth);s.guards.forEach((q,i)=>{o.position.set(q.x,.02,q.z);o.rotation.set(0,q.t,0);o.scale.setScalar(1.05);o.updateMatrix();s.troop.setMatrixAt(i,o.matrix);s.troop.setColorAt(i,col.set('#8a8f8c'))});
     /* boats */
     s.fleet=[];for(const big of [false,true]){const list=s.boats.filter(b=>b.big===big);if(!list.length)continue;this.models['boat'+big]??=boat(big);const m=body('boat'+big,list.length,this.cloth);list.forEach((b,i)=>m.setColorAt(i,col.set('#fff')));const ink=body('boat'+big,list.length,this.ink());s.fleet.push({list,meshes:[m,ink]})}
+    yield;
     /* flags: the cloth carries the kingdom, nothing else does */
     const pole=new W.Kit();pole.cyl(0,0,0,.022,.014,1,5,{col:'#4b382b'});const cloth=new T.PlaneGeometry(1,1,7,3);cloth.translate(.5,-.5,0);
     s.poles=new T.InstancedMesh(pole.geometry('plain'),this.cloth,s.flags.length);s.banner=new T.ShaderMaterial({uniforms:{...this.shared,map:{value:null}},vertexShader:FLAGV,fragmentShader:FLAGF,side:T.DoubleSide});s.cloths=new T.InstancedMesh(cloth,s.banner,s.flags.length);
@@ -477,12 +485,22 @@ class Cities{
     this.crowd(s,0);
   }
   crowd(s,t){
-    const o=this.o??=new this.T.Object3D(),low=this.low,eye=this.map.cam.position;
+    const o=this.o??=new this.T.Object3D(),low=this.low,eye=this.map.cam.position,strolling=this.map.walk>.05;
     s.paths.forEach((p,i)=>{let u=(p.u+p.v*t)%p.l;if(u<0)u+=p.l;let j=1;while(j<p.at.length-1&&p.at[j]<u)j++;const a=p.line[j-1],b=p.line[j],l=p.at[j]-p.at[j-1]||1,f=(u-p.at[j-1])/l,dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,x=mix(a[0],b[0],f)-dz*p.o,z=mix(a[1],b[1],f)+dx*p.o,deck=this.deck(s,x,z);
-      o.position.set(x,.02+deck+.006*abs(sin(t*6+i)),z);o.rotation.set(0,atan2(dx,dz)+(p.v<0?PI:0),.05*sin(t*6+i));o.scale.setScalar((.95+.15*p.c)*(low>.5?clamp((hypot(x+s.p.x-eye.x,z+s.p.y-eye.z)-3.4)*1.2):1)+1e-4);o.updateMatrix();s.folk.setMatrixAt(i,o.matrix)});s.folk.instanceMatrix.needsUpdate=true;
+      /* walkers step round you; only someone right underfoot is left out */
+      let X=x;const ex=x+s.p.x-eye.x,ez=z+s.p.y-eye.z;if(strolling&&abs(ez)<1.5){const side=sqrt(2.25-ez*ez)*.8;if(abs(ex)<side)X=x+(ex<0?-side:side)-ex}
+      o.position.set(X,.02+deck+.006*abs(sin(t*6+i)),z);o.rotation.set(0,atan2(dx,dz)+(p.v<0?PI:0),.05*sin(t*6+i));o.scale.setScalar((.95+.15*p.c)*(low>.5?clamp((hypot(X+s.p.x-eye.x,ez)-(strolling?1:3.4))*7):1)+1e-4);o.updateMatrix();s.folk.setMatrixAt(i,o.matrix)});s.folk.instanceMatrix.needsUpdate=true;
     for(const {list,meshes} of s.fleet){list.forEach((b,i)=>{o.position.set(b.x,.02+.02*sin(t*1.1+b.p),b.z+.05*sin(t*.3+b.p));o.rotation.set(.015*sin(t*.9+b.p),b.t,.03*sin(t*.8+b.p));o.scale.setScalar(1);o.updateMatrix();for(const m of meshes)m.setMatrixAt(i,o.matrix)});for(const m of meshes)m.instanceMatrix.needsUpdate=true}
     for(const p of s.puffs){const k=(t*.12+p.i/4+p.at[0])%1;p.m.position.set(p.at[0]+k*.7,p.at[1]+k*1.9,p.at[2]);p.m.scale.setScalar(.16+k*.75);p.m.material.opacity=.3*sin(PI*k)}
     for(const q of s.mists)q.m.position.x=q.x+1.2*sin(t*.05+q.x);
+  }
+  // On through the gate and up the avenue, at the height of a rider's eyes.
+  stroll(s,u,gaze=0){
+    const q=s.arrive,path=q.path,len=[0];for(let i=1;i<path.length;i++)len.push(len[i-1]+hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));
+    const at=d=>{d=clamp(d,0,len.at(-1));let i=1;while(i<len.length-1&&len[i]<d)i++;const t=(d-len[i-1])/(len[i]-len[i-1]);return [mix(path[i-1][0],path[i][0],t),mix(path[i-1][1],path[i][1],t)]};
+    const d=u*len.at(-1),[x,z]=at(d),[a,b]=at(d+2.6),y=.44+max(this.deck(s,x,z),0),k=ease((u-.55)/.45);
+    const lx=mix(a,q.see[0],k)-x,ly=mix(.58,q.see[1],k)-y,lz=mix(min(b,z-1.2),q.see[2],k)-z,c=cos(gaze),n=sin(gaze);
+    return {eye:[s.p.x+x,y,s.p.y+z],look:[s.p.x+x+lx*c-lz*n,y+ly,s.p.y+z+lz*c+lx*n]};
   }
   deck(s,x,z){for(const q of s.decks){const dx=q.b[0]-q.a[0],dz=q.b[1]-q.a[1],l=dx*dx+dz*dz,u=((x-q.a[0])*dx+(z-q.a[1])*dz)/l;if(u>-.03&&u<1.03&&abs((x-q.a[0])*dz-(z-q.a[1])*dx)/sqrt(l)<q.w)return q.y(clamp(u))}return 0}
   // Colours that follow the campaign: the owner's flags and the season's leaves.
@@ -500,7 +518,7 @@ class Cities{
   // third of the circle is painted and repeated, so the ridges stay fine.
   horizon(s){
     const T=this.T,L=s.look,X=2048,Y=640,foot=Y-70,c=A.canvas(X,Y),g=c.getContext('2d'),n=noise(31),h=g.createLinearGradient(0,0,0,foot);h.addColorStop(0,L.sky[0]);h.addColorStop(.6,L.sky[1]);h.addColorStop(1,L.sky[2]);g.fillStyle=h;g.fillRect(0,0,X,Y);
-    for(let i=0;i<54;i++){const x=(n(i*3.1,2,1)*.9+.5)*X,y=40+(n(i*1.7,8,1)*.6+.5)*(foot-190),w=90+260*abs(n(i*2.3,4,1));for(const d of [-X,0,X]){const q=g.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,'rgba(255,252,240,.34)');q.addColorStop(.6,'rgba(255,252,240,.14)');q.addColorStop(1,'rgba(255,252,240,0)');g.save();g.translate(x+d,y);g.scale(w,w*(.1+.22*abs(n(i*1.3,6,1))));g.fillStyle=q;g.fillRect(-1,-1,2,2);g.restore()}}
+    for(let i=0;i<54;i++){const x=(n(i*3.1,2,1)*.9+.5)*X,y=96+(n(i*1.7,8,1)*.6+.5)*(foot-246),w=90+260*abs(n(i*2.3,4,1));for(const d of [-X,0,X]){const q=g.createRadialGradient(0,0,0,0,0,1);q.addColorStop(0,'rgba(255,252,240,.34)');q.addColorStop(.6,'rgba(255,252,240,.14)');q.addColorStop(1,'rgba(255,252,240,0)');g.save();g.translate(x+d,y);g.scale(w,w*(.1+.22*abs(n(i*1.3,6,1))));g.fillStyle=q;g.fillRect(-1,-1,2,2);g.restore()}}
     const base=paint(L.hills),haze=paint(L.haze),ring=(x,k,o)=>{const u=x/X*2*PI;return n(cos(u)*k+o,sin(u)*k+o,5)};
     for(let layer=0;layer<4;layer++){const t=layer/3,col=base.map((v,i)=>round(255*mix(haze[i],v,.22+.4*t))),tall=(s.id==='xiangyang'?[196,168,112,56]:[74,58,38,20])[layer],y=x=>foot-tall*(.12+1.5*max(0,ring(x,1.6+layer*1.1,layer*9+4)+.3)+.34*abs(ring(x,7+layer*3,layer)));
       g.beginPath();g.moveTo(0,foot+4);for(let x=0;x<=X;x+=2)g.lineTo(x,y(x));g.lineTo(X,foot+4);g.closePath();const q=g.createLinearGradient(0,foot-tall,0,foot);q.addColorStop(0,'rgb('+col+')');q.addColorStop(1,L.haze);g.fillStyle=q;g.fill();
@@ -509,6 +527,8 @@ class Cities{
     g.fillStyle=L.haze;g.fillRect(0,foot-1,X,Y-foot+1);
     const map=new T.CanvasTexture(c);map.wrapS=T.RepeatWrapping;map.repeat.x=3;const q=1500*2*PI/3/X,m=new T.Mesh(new T.CylinderGeometry(1500,1500,Y*q,60,1,true),new T.MeshBasicMaterial({map,side:T.BackSide,depthWrite:false,depthTest:false,fog:false}));m.geometry.translate(0,Y*q/2-(Y-foot)*q,0);
     m.renderOrder=-20;m.frustumCulled=false;m.visible=false;this.map.scene.add(m);
+    /* and the sky goes on overhead */
+    const cap=new T.Mesh(new T.ConeGeometry(1502,900,60,1,true),new T.MeshBasicMaterial({color:L.sky[0],side:T.BackSide,depthWrite:false,depthTest:false,fog:false}));cap.position.y=Y*q-(Y-foot)*q+448;cap.renderOrder=-21;cap.frustumCulled=false;m.add(cap);
     const e=A.canvas(512,256),b=e.getContext('2d'),r=b.createRadialGradient(150,110,0,150,110,62);r.addColorStop(0,'rgba(214,92,58,.9)');r.addColorStop(.93,'rgba(208,84,52,.82)');r.addColorStop(1,'rgba(208,84,52,0)');b.fillStyle=r;b.fillRect(80,40,140,140);b.strokeStyle='#3b4547';b.lineCap='round';for(const [x,y,q] of [[330,92,9],[356,80,7],[372,98,8],[398,88,6],[412,108,7],[344,120,6],[438,96,5]]){b.lineWidth=q*.28;b.beginPath();b.moveTo(x-q,y-q*.3);b.quadraticCurveTo(x-q*.4,y-q*.55,x,y);b.quadraticCurveTo(x+q*.4,y-q*.55,x+q,y-q*.3);b.stroke()}
     const sun=new T.Mesh(new T.PlaneGeometry(620,310),new T.MeshBasicMaterial({map:new T.CanvasTexture(e),transparent:false,alphaTest:0,depthWrite:false,depthTest:false,fog:false,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor}));sun.position.set(s.id==='luoyang'?-40:-330,s.id==='luoyang'?560:470,-1380);sun.lookAt(0,0,0);sun.renderOrder=-19;sun.frustumCulled=false;m.add(sun);return m;
   }
@@ -523,7 +543,7 @@ class Cities{
     this.wild=k;this.map.scene.fog.color.copy(u.uHaze.value);this.map.scene.fog.near=u.uFar.value.x;this.map.scene.fog.far=u.uFar.value.y;
     if(s&&view.d<120)this.crowd(s,t);
   }
-  dispose(){this.gone=true;clearTimeout(this.timer);for(const m of Object.values(this.models)){m.dispose?.();m.wood?.dispose();m.leaf?.dispose()}this.shared.uPaper.value.dispose()}
+  dispose(){this.gone=true;for(const m of Object.values(this.models)){m.dispose?.();m.wood?.dispose();m.leaf?.dispose()}this.shared.uPaper.value.dispose()}
 }
 // The plan of one city as plain data, for tests and for the art side.
 W.layCity=(id,p,map)=>{const s=new Site(id,p,map);id==='luoyang'?luoyang(s):xiangyang(s);s.clear();return s};

@@ -31,6 +31,12 @@ function pigment(c,opacity){
   c.fillRect(0,0,c.canvas.width,c.canvas.height);c.restore();
 }
 W.paperGrain=pigment;
+W.townSteps=function*(game,built){
+  for(const p of game.scn.provinces){
+    if(built?.site(p.id))continue;const owner=game.s.prov[p.id].owner,f=game.F[owner];
+    town(p,game.s.fac[owner]?.capital===p.id,W.sealInk(f),false,game.year?.());yield;
+  }
+};
 // Archaeological cues, deliberately compressed to the same playable footprint.
 // See CITY-PLANS.md for references and the limits of the date changes.
 const forms={
