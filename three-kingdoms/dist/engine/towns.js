@@ -83,7 +83,7 @@ const rims={
 function town(p,capital,colour,large,year){
   const {kind,stage}=W.cityForm(p,year);
   const cache=plans[+large];
-  const key=p.id+capital+colour+stage;
+  const key=p.id+capital+colour+stage+(W.placeOf?.(p.id,year)?.early||'');
   if(cache.has(key)){
     const tile=cache.get(key);cache.delete(key);cache.set(key,tile);return tile;
   }
@@ -119,9 +119,10 @@ function town(p,capital,colour,large,year){
   c.lineCap=c.lineJoin='round';
   // Patchwork fields and small copses. The gaps between the paddies are dikes.
   c.save();c.rotate(tilt);
-  const fields=wet?['#c2bba9','#e7dcc5','#c2bba9','#e7dcc5','#e7dcc5']:
+  const soil=W.placeSoil?.(p.id);
+  const fields=soil?[...soil,soil[0]]:wet?['#c2bba9','#e7dcc5','#c2bba9','#e7dcc5','#e7dcc5']:
     sand?['#d9cfb9','#e7dcc5','#f3e8d0','#d9cfb9']:['#e7dcc5','#d9cfb9','#e7dcc5','#e7dcc5','#e7dcc5','#c2bba9'];
-  wash(0,0,39,40,wet?'#e7dcc5':'#f3e8d0');
+  wash(0,0,39,40,soil?soil[1]:wet?'#e7dcc5':'#f3e8d0');
   const fieldNode=(x,y)=>[x+.64*Math.sin(y*.51+x*.2)+.3*Math.sin(y*.18),y+1.21*Math.sin(x*.26+y*.07)];
   for(let j=-35;j<35;j+=2.8){
     for(let i=-39;i<36;){
@@ -236,14 +237,14 @@ function town(p,capital,colour,large,year){
     if(Math.abs(x)<19&&Math.abs(y)<15)continue;
     for(let j=0;j<5;j++)tree(x+r()*3,y+j*.34,.38+r()*.49,high);
   }
-  const rim=rims[kind],X=Math.max(...rim.map(q=>q[0])),Y=11;
+  const rim=W.placeRim?.(p.id)||rims[kind],X=Math.max(...rim.map(q=>q[0])),Y=11;
   const north=Math.min(...rim.map(q=>q[1])),west=Math.min(...rim.map(q=>q[0]));
   const southWater=['hanzhong','port','jianye'].includes(kind);
   function circuit(s){return rim.map(([x,y])=>[x*(1+s/15),y*(1+s/11)])}
   function channel(points,width){
     line(points,'#454139',width+.8);line(points,'#d9cfb9',width+.53);
-    line(points,'#615c53',width);line(points,'#c2bba9',width-.52);
-    line(points.map(([x,y])=>[x,y-.36]),'#e7dcc58f',width*.56);
+    line(points,'#4f7274',width);line(points,'#93b5b2',width-.52);
+    line(points.map(([x,y])=>[x,y-.36]),'#c9dcd67a',width*.56);
     for(let i=1;i<points.length;i++){
       const [x,y]=points[i-1],[u,v]=points[i];
       for(let j=0;j<Math.hypot(u-x,v-y)*width*1.3;j++){
@@ -282,9 +283,11 @@ function town(p,capital,colour,large,year){
       flag(-16,-.7,4);flag(-11.8,-1);
     }
   }
+  // The one thing the city is known for stands outside the walls: see places.js.
+  W.placePlan?.({c,line,poly,box,oval,tree,hall,flag,channel,skiff,wash,large},p.id,year);
   const moat=wet?2.72:high?1.14:2;
   poly(circuit(moat+.94),'#d9cfb9','#615c53',.19);
-  poly(circuit(moat+.7),high?'#aaa392':wet?'#8f8a7c':'#8f8a7c','#454139',.21);
+  poly(circuit(moat+.7),W.placeWater?.(p.id)?'#86a9a6':high?'#aaa392':'#a39c86','#454139',.21);
   line([...circuit(moat+.54),circuit(moat+.54)[0]],'#fff7e498',.1);
   for(let n=0;n<450;n++){
     const x=(r()-.5)*2*(X+moat),y=(r()-.5)*2*(Y+moat);
@@ -295,6 +298,7 @@ function town(p,capital,colour,large,year){
     const y=[Y,-west,-north,X][j],len=j===0&&southWater?8.12:moat+1.36;
     if(j!==1||kind!=='jianye'){
       const road=[[0,y],[0,y+len],[lean*7,y+len+5],[lean*11,y+len+9]];
+      if(j%2&&W.placeSide?.(p.id)===(j===1?-1:1))road.length=2;
       line(road,'#8f8a7c',1.35);line(road,'#f3e8d0',1.05);
     }
     bridge(0,y,len);c.restore();
@@ -574,7 +578,7 @@ function town(p,capital,colour,large,year){
     if(kind==='jianye'&&side<0)continue;
     for(let j=0;j<(southWater?31:36);j++){
       const u=side*(X+moat+1.68+r()*2.72),v=-13+j*.79;
-      if(Math.abs(v)>2.12&&r()<.72)tree(u,v,.55+r()*.92,high);
+      if(Math.abs(v)>2.12&&r()<.72&&!(side===W.placeSide?.(p.id)&&v<10))tree(u,v,.55+r()*.92,high);
     }
     if(wet&&kind!=='jianye')for(let i=0;i<3;i++){
       const x=side*(X+1.91),y=-8.5+i*2.4;
@@ -606,6 +610,7 @@ function town(p,capital,colour,large,year){
 }
 
 // Story maps use a miniature of the same plan inside their route markers.
+W.townPlan=town;
 W.townStamp=function(c,game,id,x,y,r){
   const owner=game.s.prov[id].owner;
   const capital=game.s.fac[owner]?.capital===id;

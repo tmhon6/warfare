@@ -1,8 +1,10 @@
 # Reading the campaign map
 
-Tap a city to follow its miniature down to its streets. Open **City plan** below the objective for a short guide in English or Korean. **Region** leaves that city selected for orders. Tapping the selected city again clears the selection.
+Tap a city to travel from the regional map to its south gate. Tap the main hall for officers and local history, or the gate to plan a march or attack. Use the watchtower to arrange supplies and reinforcements in a friendly city or inspect a rival’s defenses. The waterfront in a friendly river town opens the campaign fleet. Arriving and looking around cost nothing.
 
-The same drawing supplies the distant and close views. The ground wash, seal and banners show the current owner. Borders are drawn from nearby garrisons for the game. The brushwork, buildings and plans are original game illustrations. No historical plan or painting was traced.
+In your own city, keep zooming in at the gate, or tap **Troops**, to walk among the garrison. **Plan** shows the overhead layout. **Street** returns to the gate. **Region** pulls back and keeps the city selected for orders. Tap open ground or use Back to clear the selection. The note below the objective, named for the city's landmark, gives a short guide in English or Korean.
+
+The aerial miniature and plan share a drawing. The street view interprets the same city type and period from the south. It is an imagined scene, with distances compressed to show the court, streets and gate together. The banners change with ownership. Friendly patrols reflect garrison size, while rival patrols have a fixed size so they cannot reveal concealed troop counts. The terrain art comes from this game. No historical plan or painting was traced.
 
 ## Eight places with documented features
 
@@ -19,8 +21,12 @@ The source links below describe the features that guided the drawings. The game 
 | Wu 吳 | A navigable canal and road cross inside the walls. A pair of water gates represents the local tradition of separate land and water entrances. | [Suzhou local history office on the city gates](https://dfzb.suzhou.gov.cn/dfzb/szdq/202502/632a1c32582e48b3b70bc99f55b904df.shtml) |
 | Chang’an 長安 | An irregular circuit and two southern precincts recall the sites of Weiyang and Changle. The drawing makes no claim that both Han palaces survived intact. | [China Culture on the Han city](https://en.chinaculture.org/library/2008-02/15/content_36839.htm) and [Xi’an gazetteer](https://dfz.shaanxi.gov.cn/zslm/fzzlk/xbsxsxz/xbsxz/xas_16198/201405/P020240923626369225675.pdf#page=84) |
 
-## The other 27 cities
+## One landmark for each city
 
-Each uses one of three imagined layouts. Hills and mountain passes get a stepped stronghold. River and coastal towns get a market and boat landings. Plain towns get residential wards and a parade yard. Fields, trees, tilt and roofs vary by city. Geography and the era set the layout, so a capture changes allegiance without moving the streets.
+`dist/engine/places.js` holds one entry per city: the light, the wall and roof materials, the horizon, what grows there, what lies before the south gate, the outline of the walls and a landmark. The aerial plan and the street read the same entry, so the Yellow Crane Tower stands on the same side in both. Landmarks tied to a date change with the campaign year: the Bronze Bird Terrace appears from 210 and the Yellow Crane Tower from 223.
+
+The short note under each city's objective says what the landmark rests on. Some are events of the period, such as the flooding of Xiapi in 198, the broken bridge at Xiaoyao Ford in 215 and Liu Bei's last days at White Emperor City in 223. Some are long-attested local trades or works, such as Chengdu's brocade, Nanyang's ironworks, the Quebei reservoir and Mirror Lake. The Peach Blossom Spring at Wuling is a story written two centuries later, and the caves at Maiji Mountain also came later; the notes say so. The covered bridge at Jian'an is invented. Positions, sizes and building details are imagined everywhere.
+
+Layouts inside the walls still follow the eight documented designs above or one of three imagined ones for hills, rivers and plains.
 
 These choices affect the illustration only. Troop movement, supply, defensive strength and ownership still follow the campaign rules.

@@ -1259,7 +1259,7 @@
         }
       }
     });
-    sc.add(new T.Mesh(verge,field.lit));
+    sc.add(field.verge=new T.Mesh(verge,field.lit));
   }
   function batch(sc,geo,mat,count) {
     const mesh=new T.InstancedMesh(geo,mat,count);
@@ -1288,8 +1288,8 @@
     const coat=hero?mesh.torso:archer?(u.tunic<.6?mesh.linen:mesh.padded):u.tunic<.17?mesh.linen:u.tunic<.43?mesh.padded:mesh.torso;
     const cape=hero?1.36:archer?0:u.cape>.61?.71+u.cape*.39:0;
     const sword=!hero&&!archer&&u.sword;
-    root.position.set(u.x,.012,u.z);
-    root.rotation.set(0,u.yaw,0,'YXZ');root.scale.set(height*frame,height,height*(1+(frame-1)*.62));root.updateMatrix();
+    root.position.set(u.x,.012+(u.y||0),u.z);
+    root.rotation.set(-1.5*(u.fall||0),u.yaw,0,'YXZ');root.scale.set(height*frame,height,height*(1+(frame-1)*.62));root.updateMatrix();
     const base=root.matrix, bob=-.052*abs(cycle)*run-.123*brace-.063*thrust+.011*sin(t*3+u.phase);
     const lean=.046-.29*flinch+.12*run+.103*thrust+.06*brace+.11*stance;
     chest.position.set(.019*cycle*run,bob,-.88*lean);
@@ -1339,7 +1339,7 @@
         put(mesh.sign,insigniaMatrix,0,long?-.17:0,long?.072:.125,0,PI,0,.84,.84,.84);
       }
     }
-    put(shade,null,u.x+.63,.026,u.z+.83,-PI/2,0,.66,1.08,3.64,1);
+    if(shade)put(shade,null,u.x+.63,.026+(u.y||0),u.z+.83,-PI/2,0,.66,1.08,3.64,1);
   }
   function banner(sc,army,idx) {
     const group=new T.Group(), side=army.side, height=idx?3.65:3.98;
@@ -1352,8 +1352,8 @@
     const flag=new T.Mesh(fabric,new T.MeshBasicMaterial({map:army.flag,alphaTest:.2,side:T.DoubleSide,fog:false}));
     flag.position.set(0,height-.96,.064);
     group.add(pole,flag);sc.add(group);
-    return (t,x,z,depth=false)=>{
-      group.position.set(x,0,z);group.rotation.y=(depth?-1.57:0)-side*.36+.13*sin(t+idx);group.rotation.z=side*.085+.039*sin(t*3+idx);
+    return (t,x,z,depth=false,y=0)=>{
+      group.position.set(x,y,z);group.rotation.y=(depth?-1.57:0)-side*.36+.13*sin(t+idx);group.rotation.z=side*.085+.039*sin(t*3+idx);
       const pos=fabric.attributes.position;
       for(let i=0;i<pos.count;i++){
         const u=pos.getX(i),v=.82-pos.getY(i),phase=3.6*u-3.7*t+idx-v*2;
@@ -1385,7 +1385,7 @@
     const frame=new T.Matrix3(),lens=new T.Vector2();
     const mat=new T.ShaderMaterial({
       depthTest:false,depthWrite:false,
-      uniforms:{region:{value:regional?field.region:-1},river:{value:0},action:{value:new T.Vector4()},strike:{value:new T.Vector2(.5,.56)},sky:{value:sky},ridge:{value:ridge},sunrise:{value:0},frame:{value:frame},lens:{value:lens},ink:{value:paper.texture},distanceMap:{value:paper.depthTexture},delta:{value:delta}},
+      uniforms:{region:{value:regional?field.region:-1},veil:{value:1},stock:{value:vec(1,1,1)},river:{value:0},action:{value:new T.Vector4()},strike:{value:new T.Vector2(.5,.56)},sky:{value:sky},ridge:{value:ridge},sunrise:{value:0},frame:{value:frame},lens:{value:lens},ink:{value:paper.texture},distanceMap:{value:paper.depthTexture},delta:{value:delta}},
       vertexShader:'varying vec2 p;void main(){p=uv;gl_Position=vec4(position.xy,0.,1.);}',
       fragmentShader:`
       varying vec2 p;
@@ -1393,7 +1393,8 @@
       uniform vec2 delta,lens;
       uniform mat3 frame;
       uniform sampler2D sky,ridge;
-      uniform float sunrise,river,region;
+      uniform float sunrise,river,region,veil;
+      uniform vec3 stock;
       uniform vec4 action;
       uniform vec2 strike;
       const vec3 K=vec3(.038,.041,.053);
@@ -1474,7 +1475,7 @@
             paint=mix(vec3(bg),paint,coverage);
           }
           float haze=smoothstep(7.,24.,.3/max(d,.001))*depth;
-          paint=mix(paint,vec3(.97),haze*.32);
+          paint=mix(paint,vec3(.97),haze*.32*veil);
         }
         // Tapered speed lines converge at the real projected strike, with
         // open negative space around the opponent and the timing band.
@@ -1495,6 +1496,8 @@
           paint=mix(paint,seed<.53?K:paperWhite,opacity);
           paint=mix(paint,vec3(1.),min(1.,1.42*arc+flash*(1.-smoothstep(.004,.065,radius))));
         }
+        // Scenes may be printed on warmer stock.
+        paint*=stock;
         float alpha=sunrise>.5?1.:coverage;
         gl_FragColor=vec4(clamp(paint,0.,1.)*alpha,alpha);
       }`
@@ -1506,6 +1509,7 @@
         mat.uniforms.sunrise.value=sky.image?.naturalWidth&&ridge.image?.naturalWidth&&!field.high?1:0;
         const u=mat.uniforms,ar=field.roam;
         u.river.value=field.riverPlate?1:0;
+        u.veil.value=field.veil??1;if(field.stock)u.stock.value.copy(field.stock);
         u.action.value.set(0,0,0,0);
         u.strike.value.set(.5,.56);
         if(!field.reduced&&ar?.p){
@@ -1534,7 +1538,7 @@
     sc.fog=new T.FogExp2(0xe2d6c7,.009);
     sc.add(new T.HemisphereLight(0xf1f4ff,0xa6a6ad,.60));
     const key=new T.DirectionalLight(0xffecd2,2.52);
-    key.position.set(14,8.4,5.8);sc.add(key);
+    key.position.set(14,8.4,5.8);sc.add(key);field.key=key;
     const small=field.soft||innerWidth<800||navigator.deviceMemory<=4;
     // Compact devices use a smaller map and skip the distant formations.
     field.compact=small;renderer.shadowMap.enabled=!field.soft;
@@ -2093,6 +2097,7 @@
     }
     update(state,dt){
       this.t+=dt;const t=this.t;
+      if(state.open)return state.open.draw(this,dt);
       const focus=this.high||state.duel?1:state.live?1.14:1;
       this.magnification=mix(this.magnification||1,focus,1-Math.exp(-dt*2.5));
       const aspect=this.cam.aspect;
@@ -2548,4 +2553,6 @@
     }
   }
   W.BattleField=Field;
+  // What the open field (fraystage.js) borrows from this renderer.
+  W.fieldKit={equipment,batch,put,bone,pose,rider,texture,rand,ease,mix,sat,vec,banner,pigment,PLATE,METAL,CLOTH,trim,iron,black,wood};
 })(window.WARFARE,window.THREE);
