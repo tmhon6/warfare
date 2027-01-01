@@ -96,16 +96,16 @@ function dress(m,{seated=false}={}){
 }
 
 /* ---- animals ---- */
-function beast(m,ox=false){
+function beast(m,ox=false,coat='#ffffff'){
   const c=ox?'#7c5a3e':'#8a5a38',dark=ox?'#4a3526':'#2a1f1a',y=ox?.98:1.12,o={dye:ox?0:3};
-  m.add(k=>{k.piece('plain',b=>k.sheet(b,(u,v)=>{const a=u*2*PI,z=mix(-.72,.66,v),q=(ox?.33:.27)*Math.pow(max(0,1-abs(2*v-1)**3.4),.5)*(1-.1*cos(v*6.3));return [q*sin(a),y+q*1.12*cos(a)+(ox&&v>.7?.08*sin((v-.7)*10):0),z]},11,9,1,1,ox?c:'#ffffff',(u)=>.8+.2*cos(u*2*PI)))},o);
-  m.add(k=>{limb(k,[[0,y+.06,.5,.19],[0,y+(ox?.1:.34),.78,.125],[0,y+(ox?.1:.56),.95,.1]],ox?c:'#ffffff',8);limb(k,[[0,y+(ox?.16:.66),.9,.1],[0,y+(ox?.0:.52),1.14,.082],[0,y+(ox?-.1:.42),1.28,.06]],ox?c:'#ffffff',8)},o);
+  m.add(k=>{k.piece('plain',b=>k.sheet(b,(u,v)=>{const a=u*2*PI,z=mix(-.72,.66,v),q=(ox?.33:.27)*Math.pow(max(0,1-abs(2*v-1)**3.4),.5)*(1-.1*cos(v*6.3));return [q*sin(a),y+q*1.12*cos(a)+(ox&&v>.7?.08*sin((v-.7)*10):0),z]},11,9,1,1,ox?c:coat,(u)=>.8+.2*cos(u*2*PI)))},o);
+  m.add(k=>{limb(k,[[0,y+.06,.5,.19],[0,y+(ox?.1:.34),.78,.125],[0,y+(ox?.1:.56),.95,.1]],ox?c:coat,8);limb(k,[[0,y+(ox?.16:.66),.9,.1],[0,y+(ox?.0:.52),1.14,.082],[0,y+(ox?-.1:.42),1.28,.06]],ox?c:coat,8)},o);
   m.add(k=>{for(const g of [-1,1]){k.cyl(g*.06,y+(ox?.22:.72),.9,.028,.004,.1,4,{col:dark});k.box(g*.085,y+(ox?.06:.56),1.07,.016,.03,.03,{col:'#14100e'})}k.box(0,y+(ox?-.1:.4),1.31,.085,.05,.03,{col:dark});
     if(ox)for(const g of [-1,1])k.bar([[g*.08,y+.2,.92],[g*.22,y+.26,.95],[g*.27,y+.42,1.0]],.04,.035,{col:'#e5dcc4'});
     else{k.bar([[0,y+.18,.5],[0,y+.5,.72],[0,y+.76,.88]],.05,.12,{col:dark});limb(k,[[0,y+.16,-.7,.05],[0,y-.1,-.86,.085],[0,y-.52,-.86,.03]],dark,6)}});
   if(ox)m.add(k=>limb(k,[[0,y+.15,-.7,.03],[0,y-.3,-.8,.02],[0,y-.46,-.8,.045]],dark,5));
   for(const [x,z,j] of [[-.15,.46,J.legL],[.15,.46,J.legR],[-.15,-.52,J.legR],[.15,-.52,J.legL]]){
-    m.add(k=>limb(k,[[x,y-.04,z,.13],[x,y*.52,z+(z<0?-.05:.02),.07],[x,.16,z,.045],[x,.07,z,.055]],ox?c:'#ffffff',6),{...o,joint:j,pivot:y});
+    m.add(k=>limb(k,[[x,y-.04,z,.13],[x,y*.52,z+(z<0?-.05:.02),.07],[x,.16,z,.045],[x,.07,z,.055]],ox?c:coat,6),{...o,joint:j,pivot:y});
     m.add(k=>k.cyl(x,0,z+.01,.07,.055,.09,6,{col:dark}),{joint:j,pivot:y});
   }
 }
@@ -159,6 +159,11 @@ void walk(inout vec3 p,inout vec3 n){float j=limb.x,w=sin(gait.x),a=0.,z=0.;
 // A walker's clothes come from one number, so nobody changes dress between visits.
 function outfit(p,i){
   const a=(p.c*977.7+i*.618)%1,b=(a*13.31)%1,c=(a*71.7)%1;
+  if(p.role==='magistrate')return {wear:[P.long,P.guan,0,P.beard],hold:1,dye:'#3d4f6b',sash:'#c9a04a'};
+  if(p.role==='partyA'||p.role==='partyB')return {wear:[P.short,p.role==='partyA'?P.straw:P.knot,0,P.beard],hold:0,dye:p.role==='partyA'?'#9a8468':'#7d5a48',sash:'#5d4634'};
+  if(p.role==='traveler')return {wear:[P.short,P.straw,P.basket,P.beard],hold:0,dye:'#7b6a58',sash:'#a4432f'};
+  if(p.role==='attendant')return {wear:[P.long,P.buns,0,P.shawl],hold:.7,dye:'#d8c48f',sash:'#8e2b24'};
+  if(p.role==='officer')return {wear:[P.armour,p.c>.5?P.knot:P.scarf,0,P.beard],hold:p.c>.6?.9:0,dye:'#3d5a60',sash:'#2f4b56'};
   if(p.kind==='soldier')return {wear:[P.armour,P.helmet,c>.35?P.spear:0,b>.6?P.beard:0],hold:c>.35?.35:0,sash:'#7b2c24',dye:'#8c3a30'};
   if(p.kind==='ruler')return {wear:[P.long,P.guan,0,P.beard],hold:.95,dye:p.dye||'#8d2c22',sash:'#d8a945'};
   if(p.kind==='court')return {wear:[P.long,c>.4?P.guan:P.cap,0,b>.35?P.beard:0],hold:1,dye:['#2c4a5c','#5a2f35','#33513f','#6a4a28'][floor(c*4)],sash:'#c9a04a'};
@@ -169,5 +174,7 @@ function outfit(p,i){
 const SASH=['#a4432f','#2f4b56','#e0cfa4','#5d6f4e','#b98a3c','#5a3a4b','#7fa39a','#3a3532'];
 const COATS=['#9a6a42','#5e4130','#c9a177','#2f2622','#b7a88e'];
 
-W.figures={TALL,WALK,outfit,SASH,COATS,P,folk:()=>{const m=new Model();dress(m);return m.geometry()},rider,cart,kneel};
+W.figures={TALL,WALK,outfit,SASH,COATS,P,folk:()=>{const m=new Model();dress(m);return m.geometry()},rider,cart,kneel,
+  // A horse or an ox standing still, built straight into a city.
+  stand:(k,ox,coat)=>beast({add(fn){k.put(0,0,0,0,()=>fn(k),TALL);return this}},ox,coat)};
 })(window.WARFARE);

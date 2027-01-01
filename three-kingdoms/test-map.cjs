@@ -269,7 +269,7 @@ for(const name of ['masonry','figures','city3d'])require('./dist/engine/'+name+'
   assert(x.waters.some(q=>q.river),'the Han must pass Xiangyang');assert(l.waters.some(q=>q.river),'the Luo must pass Luoyang');
   // On foot: hold the stick and go from the road to the throne, and out again.
   W.Map3D??=class{};require('./dist/engine/footsteps.js');const M=W.Map3D.prototype,deck=W.Cities3D.prototype.deck;
-  for(const [s,way] of [[x,[[0,9.5],[0,3],[-.7,-.9],[-.7,-4],[-.7,-6.1],[-.7,-4],[-.7,-.9],[0,15.5]]],[l,[[0,18],[0,-1.8],[0,-5.2],[0,-7.2],[0,-10],[0,-7.2],[0,-5.2],[0,7],[7.6,7],[12.5,7]]]]){
+  for(const [s,way] of [[x,[[0,9.5],[0,3],[-.7,-.9],[-.7,-4],[-.7,-5.58],[-1.42,-5.6],[-1.4,-6.3],[-1.42,-5.6],[-.7,-5.58],[-.7,-4],[-.7,-.9],[0,2.6],[6,1.3],[11.1,-.75],[6,1.3],[0,2.6],[-5.5,2.2],[0,2.6],[0,15.5]]],[l,[[0,18],[0,-1.8],[0,-5.2],[0,-7.2],[0,-10],[0,-7.2],[0,-5.2],[0,7],[7.6,7],[12.5,7],[7.6,7],[7.6,13],[0,13],[0,20]]]]){
     W.footing(s);const [a,b]=s.arrive.start,walker={me:{s,x:a,z:b,foot:.05,y:.05,yaw:0,toYaw:0,pitch:0,toPitch:0,vx:0,vz:0,run:0,far:0},stick:{x:0,y:1},held:new Set(),walkTo:1,cities:{deck}},me=walker.me;let top=0;
     for(const [u,v] of way){let n=0;while(Math.hypot(me.x-u,me.z-v)>.15){assert(++n<3600,s.id+': the way to '+u+','+v+' is blocked at '+me.x.toFixed(2)+','+me.z.toFixed(2));me.yaw=me.toYaw=Math.atan2(u-me.x,v-me.z>0?-(v-me.z):me.z-v);M.stride.call(walker,1/60);top=Math.max(top,me.foot)}}
     assert(top>.25,s.id+' has no steps up to its hall');

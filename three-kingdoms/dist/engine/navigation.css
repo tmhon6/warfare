@@ -110,7 +110,6 @@ dialog.extraView footer:empty{display:none}
  #box .menuSheet .menuContents{max-width:700px;margin:0 auto}
 }
 @media (max-width:700px){
- #top .screenToggle{display:none}
  #top #menuBtn,#top #endBtn,#top .navKey{font-size:14px;padding:5px 7px;min-height:40px;height:40px}
  #novel header,#novel nav,dialog.extraView>header{padding-inline:max(8px,var(--cutL));gap:6px}
  #novel header button,dialog.extraView>header button,#novel header .navKey,dialog.extraView>header .navKey{padding:6px 8px;min-width:0;font-size:14px}
@@ -435,9 +434,9 @@ dialog#bookReader[open]>header [data-book=chapter],dialog#bookReader[open]>heade
  #top #tSide #tDate small{font-size:10px}#top .chip{gap:5px}
  #top #menuBtn,#top #endBtn,#top .navKey{padding-inline:8px;font-size:14px}
 }
-@media(max-width:395px){#home.launch #hoLang .screenToggle{display:none}#box .sheetHead .navKey{padding-inline:6px;font-size:13px}}
+@media(max-width:395px){#box .sheetHead .navKey{padding-inline:6px;font-size:13px}}
 @media(max-width:349px){#setup #suLang .sound{display:none}}
-@media(max-height:620px) and (orientation:landscape){.campaign #game.on #top{grid-area:1/1/2/-1}.campaign #game.on:not(.charted) #panel{grid-area:2/2/3/3}#top .screenToggle{display:none}}
+@media(max-height:620px) and (orientation:landscape){.campaign #game.on #top{grid-area:1/1/2/-1}.campaign #game.on:not(.charted) #panel{grid-area:2/2/3/3}}
 
 #home.launch .launchActions button.guideEntry{grid-column:1/-1}
 #top #mapBack{margin-left:0}
@@ -1200,3 +1199,47 @@ dialog#bookReader[open]>header .tongueKey[lang=zh-Hant]{font:700 18px/1 "Noto Se
 #game #mapBar #mapView button.walkKey{background:#a3281c;color:#fff6df;border:1px solid #623321;min-width:60px;font-weight:600}
 #game #mapBar #mapView button.walkKey[hidden]{display:none}
 #game #mapBar #mapView button.walkKey.go{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));top:auto;left:auto;height:48px;min-width:112px;font-size:18px;box-shadow:0 2px 8px #0006;z-index:5}
+
+/* Full screen: a bare icon right beside the menu, the same on the title, the setup and the map. */
+body :is(#home.launch header,#setup header,#game #top) .screenToggle{order:-18!important;display:inline-flex!important;width:40px!important;height:44px!important;min-width:40px;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important;background:transparent!important;color:inherit;align-self:flex-start;flex:none}
+/* On foot the whole screen is the city. One button leads back. */
+#game.onFoot #top,#game.onFoot #panel{display:none!important}
+.campaign #game.on.onFoot{grid-template:minmax(0,1fr)/minmax(0,1fr)!important}
+#game.onFoot #wrap{grid-area:1/1!important}
+#game.onFoot #street .citySign{display:none!important}
+#game.onFoot #mapBar{top:calc(8px + var(--cutT))!important}
+
+/* Talking to people on the street. */
+#meet{position:absolute;inset:0;z-index:5;pointer-events:none;font-family:var(--body);color:#231c16}
+#meet[hidden],#meet [hidden]{display:none!important}
+#meet .hail{position:absolute;left:50%;bottom:calc(150px + var(--cutB));transform:translateX(-50%);min-height:50px;min-width:118px;white-space:nowrap;padding:9px 20px;border-radius:26px;border:1px solid #6b2a1c;background:#a3281c;color:#fff6df;font:600 18px/1.2 var(--body);box-shadow:0 3px 12px #0007;pointer-events:auto;cursor:pointer}
+#meet .hail.shop{background:#2f5a5c;border-color:#1d3a3c}
+#meet .hail:active{filter:brightness(1.15)}
+#meet .errandLine{position:absolute;left:10px;top:calc(8px + var(--cutT));max-width:min(430px,calc(100% - 112px));margin:0;padding:8px 12px;border-radius:5px;background:#f6ecd4ee;border:1px solid #b79a66;border-left:4px solid #a3281c;font-size:15px;line-height:1.35;box-shadow:0 1px 6px #0003}
+#meet .errandLine b{display:block;font-weight:700}
+#meet .mark{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:3px;font:600 14px/1.2 var(--body);color:#fff6df;white-space:nowrap;will-change:transform}
+#meet .mark b{padding:4px 9px;border-radius:12px;background:#a3281cee;border:1px solid #ffe2a8;font-weight:600;box-shadow:0 1px 5px #0006}
+#meet .mark i{width:0;height:0;border:7px solid transparent;border-top:10px solid #ffe2a8;border-bottom:0}
+#meet .mark.edge{flex-direction:column-reverse}
+#meet .mark.edge i{border:8px solid transparent;border-bottom:13px solid #ffe2a8;border-top:0;filter:drop-shadow(0 0 2px #5a1a10)}
+#meet .speech{position:absolute;left:50%;bottom:calc(10px + var(--cutB));transform:translateX(-50%);width:min(560px,calc(100% - 20px));max-height:72%;overflow:auto;box-sizing:border-box;padding:14px 16px 12px;border-radius:8px;background:#f6ecd4;border:1px solid #a98a55;box-shadow:0 6px 26px #0008;pointer-events:auto}
+#meet .speech header{display:flex;align-items:center;gap:10px;margin:0 0 6px;padding:0!important;min-height:0!important;background:none!important;border:0!important;box-shadow:none!important}
+#meet .speech h3{margin:0;flex:1;font:700 19px/1.25 var(--body);color:#231c16}
+#meet .speech .mug{flex:none;width:62px;height:62px;border-radius:6px;overflow:hidden;position:relative;background:#e9dcbc}
+#meet .speech .mug .maskArt{position:absolute;inset:0;width:100%;height:100%}
+#meet .speech .signCloth{flex:none;width:34px;height:46px;display:grid;place-items:center;background:#2f5a5c;color:#fbeecb;font:700 24px/1 "Noto Serif CJK TC","Songti TC",serif;border:1px solid #1d3a3c;border-radius:2px}
+#meet .speech .purse{display:inline-flex;align-items:center;gap:6px;font:700 18px/1 var(--body)}
+#meet .speech p{margin:0 0 10px;font-size:17px;line-height:1.45}
+#meet .speech .ware{display:grid;gap:2px;padding:8px 11px;border-radius:5px;background:#e8dab6}
+#meet .speech .ware b{font-weight:700}
+#meet .speech .ware span{font-size:15.5px}
+#meet .speech .reward{padding:8px 11px;border-radius:5px;background:#dfe8d3;border-left:4px solid #3f7350;font-weight:600}
+#meet .say{display:grid;gap:7px}
+#meet .say button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:8px 14px;text-align:left;border-radius:6px;border:1px solid #8b3022;background:#a3281c;color:#fff6df;font:600 16.5px/1.3 var(--body);cursor:pointer}
+#meet .say button small{flex:none;font-size:15px;font-weight:700;color:#ffe2a0}
+#meet .say button.quiet{background:#fbf4e2;border-color:#a98a55;color:#2b221a;font-weight:500}
+#meet .say button:disabled{background:#d8ccb0;border-color:#b9a97f;color:#5f5442;cursor:default}
+#meet .say button:disabled small{color:#5f5442}
+#meet .say button:focus-visible{outline:3px solid #2f6a66;outline-offset:1px}
+@media(orientation:landscape) and (max-height:620px){#meet .hail{bottom:calc(18px + var(--cutB))}#meet .speech{left:calc(10px + var(--cutL,0px));transform:none;width:min(380px,calc(45% - 20px));max-height:calc(100% - 20px)}}
+@media(max-width:475px){body #game #top{grid-template-columns:44px 40px 1fr auto auto}}

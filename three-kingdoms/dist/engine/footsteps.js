@@ -19,10 +19,11 @@ M.sight=function(){const me=this.me,s=me.s,c=cos(me.pitch),bob=this.reduce?0:.00
 function around(s,x,z,fn){const seen=new Set();for(const a of [-.07,.07])for(const b of [-.07,.07]){const k=floor(x+a)*1000+floor(z+b);if(seen.has(k))continue;seen.add(k);for(const i of s.cells.get(k)||[])fn(s.hard[i]);}}
 // The floor under a spot: earth, a bridge, or anything low enough to step on.
 function ground(c,s,x,z,foot){
-  const deck=c.deck(s,x,z);let y=.05+max(deck,s.rise(x,z)),dry=deck>0;
+  const deck=c.deck(s,x,z);let y=c.floor?c.floor(s,x,z):.05+max(deck,s.rise(x,z)),dry=deck>0;
   around(s,x,z,h=>{if(h[7]>foot+STEP||h[7]<=y)return;const dx=x-h[0],dz=z-h[1];if(abs(dx*h[4]-dz*h[5])<=h[2]+.012&&abs(dx*h[5]+dz*h[4])<=h[3]+.012){y=h[7];dry=true;}});
   ground.dry=dry;return y;
 }
+W.groundAt=ground;
 function settle(s,p,foot){
   for(let n=0;n<4;n++){let hit=false;
     around(s,p.x,p.z,h=>{
@@ -63,7 +64,7 @@ W.thumbs=function(wrap,map,tap){
   const home=()=>{stick.style.left=stick.style.top='';nub.style.transform='';stick.classList.remove('held')};
   const api={
     get on(){const m=map();return !!(m?.me&&m.walkTo)},
-    show(on){if(box.hidden===!on)return;box.hidden=!on;left=right=null;home();if(on){const ko=W.ui==='ko';box.querySelector('.hintMove').textContent=ko?'걷기':'Move';box.querySelector('.hintLook').textContent=ko?'둘러보기':'Look around';box.classList.remove('known','moved','looked')}},
+    show(on){if(box.hidden===!on)return;box.hidden=!on;left=right=null;home();if(!on){const m=map();if(m?.stick)m.stick.x=m.stick.y=0;}if(on){const ko=W.ui==='ko';box.querySelector('.hintMove').textContent=ko?'걷기':'Move';box.querySelector('.hintLook').textContent=ko?'둘러보기':'Look around';if(!api.met){api.met=true;box.classList.remove('moved','looked')}}},
     down(e){
       const r=wrap.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,mouse=e.pointerType==='mouse';
       if(!left&&!mouse&&x<r.width*.48){left={id:e.pointerId,x,y,sx:x,sy:y,t:performance.now(),far:0};stick.style.left=x+'px';stick.style.top=y+'px';stick.classList.add('held')}

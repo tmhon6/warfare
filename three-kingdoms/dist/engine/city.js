@@ -625,9 +625,9 @@ W.cityStreet=function(wrap){
       const me=view.walkTo&&view.me,inHall=me&&site.hallAt&&Math.hypot(me.x-site.hallAt[0],me.z-site.hallAt[2])<3.4;
       const at=me&&b.dataset.at==='cityHall'&&site.hallAt?(inHall?site.throneAt:[site.hallAt[0],site.hallAt[1]+.75,site.hallAt[2]+1.1]):site.anchors[b.dataset.at];let [x,y,z]=view.spot(site,at);
       // On foot only what is near carries a sign.
-      if(me&&Math.hypot(me.x-at[0],me.z-at[2])>(b.dataset.at==='cityHall'?9:5.5))z=2;
+      if(me&&(b.dataset.at!=='cityHall'||inHall||Math.hypot(me.x-at[0],me.z-at[2])>30))z=2;
       if(b.dataset.at==='cityHall'&&!me)y=Math.min(y,y+(view.spot(site,site.anchors.gateTop)[1]-y)*low);const bw=b.offsetWidth||70,bh=b.offsetHeight||28;
-      const out=z>1||x<-bw*.2||x>w+bw*.2||y<-10||y>h+20;b.style.visibility=out?'hidden':'';if(out)continue;if(b.dataset.at==='cityHall'){const name=inHall?text('Council','조정'):id==='luoyang'?text('Palace','궁성'):text('Great hall','정청');if(b.textContent!==name)b.textContent=name;}
+      const out=z>1||x<-bw*.2||x>w+bw*.2||y<-10||y>h+20;b.style.visibility=out?'hidden':'';if(out)continue;if(b.dataset.at==='cityHall'){const name=id==='luoyang'?text('Palace','궁성'):text('Great hall','정청');if(b.textContent!==name)b.textContent=name;}
       x=Math.max(bw/2+6,Math.min(w-bw/2-6,x));y=Math.max(58,Math.min(h-bh/2-10,y-bh*.6));
       for(const q of taken)if(Math.abs(q.x-x)<(q.w+bw)/2+6&&Math.abs(q.y-y)<(q.h+bh)/2+8)y=q.y+((q.h+bh)/2+8)*(y<q.y?-1:1);
       taken.push({x,y,w:bw,h:bh});b.style.left=x+'px';b.style.top=y+'px';

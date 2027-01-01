@@ -96,6 +96,13 @@
     voice(t, front ? 87 : 62, level * .71, .29, 1.12);
     strike(t, front ? 1070 : 690, level * 1.3);
   };
+  // One bronze bell.
+  W.chime = function (hz) {
+    if (!W.sound || !Context || document.hidden) return;
+    if (!ctx) { try { open(); } catch (_) { return; } }
+    const t = ctx.currentTime + .005;
+    voice(t, hz, .12, 1.5, 1); voice(t, hz * 2.76, .035, .7, 1); voice(t, hz * .5, .05, 1.9, 1);
+  };
   W.play = function (cue) {
     if (!W.sound || !Context || document.hidden || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return;
     if (!ctx) { try { open(); } catch (_) { W.silence(); return; } }

@@ -146,7 +146,7 @@
   const uiSeg = () => seg('ui', [['ko', '한국어'], ['en', 'English']], W.ui);
   // Keep the UI and proper names independent, even before a campaign exists.
   function boardPickers(){
-    return '<div class="boardPickers">'+W.nav.menu()+helpKey()+W.nav.language(false)+'</div>';
+    return '<div class="boardPickers">'+W.nav.menu()+W.screenButton()+helpKey()+W.nav.language(false)+'</div>';
   }
   const icon = W.icon;
   W.sound = store.get('sound') !== false;
@@ -224,9 +224,9 @@
     $('home').classList.add('launch');
     $('home').querySelector('.wordmark').innerHTML='<i aria-hidden="true">虎</i><span>'+lang('Main menu','메인 메뉴')+'</span> <small class="build">'+W.version+'</small>';
     const header=$('home').querySelector('header');
-    header.querySelectorAll(':scope > [data-pick], :scope > .helpKey').forEach(b=>b.remove());
-    header.insertAdjacentHTML('afterbegin',W.nav.menu()+helpKey()+W.nav.language(false));
-    $('hoLang').innerHTML=soundBtn()+W.screenButton();
+    header.querySelectorAll(':scope > [data-pick], :scope > .helpKey, :scope > .screenToggle').forEach(b=>b.remove());
+    header.insertAdjacentHTML('afterbegin',W.nav.menu()+W.screenButton()+helpKey()+W.nav.language(false));
+    $('hoLang').innerHTML=soundBtn();
     const newGame=lang(again?'New campaign':'Start campaign',again?'새 캠페인':'캠페인 시작');
     const action=again?'<span>'+lang('Continue campaign','캠페인 계속')+'<small>'+shortSave(data,sv)+'</small></span>':newGame;
     $('scnList').innerHTML='<article>'+W.titleInk()+
@@ -611,7 +611,11 @@
   function showMarch(ev) { if (ev && is3d()) { m3.flash(ev, ev.kind === 'move' ? '#ffffff' : game.F[ev.att].color); return; } if (ev&&!matchMedia('(prefers-reduced-motion: reduce)').matches) { flash = { from: ev.from, to: ev.to, kind:ev.kind, t0: performance.now(), color: ev.kind === 'move' ? '#ffffff' : game.F[ev.att].color }; draw(); } }
 
   /* ---------- touch: drag to move the map, pinch to zoom, tap to choose ---------- */
-  const thumbs=W.thumbs?.($('wrap'),()=>m3,(x,y)=>tap(x,y));
+  // Whatever you do in the street goes through the same orders as the map.
+  const press=a=>{const b=document.createElement('button');b.hidden=true;b.dataset.act=a;$('panel').append(b);b.click();b.remove();};
+  const meet=W.encounters?.($('wrap'),{save,act:a=>{if(a==='leaveWalk'){m3.leaveWalk();$('mapView').querySelector('[data-act=town]')?.click();}else press(a);},leave:()=>{if(game)refresh();}});
+  W.meeting=meet;
+  const thumbs=W.thumbs?.($('wrap'),()=>m3,(x,y)=>{if(!meet?.tap(x,y))tap(x,y);});
   const cv0 = $('wrap'), pts = new Map(), SLOP = 14; let moved = 0, pinch = 0, midX=0, midY=0, sx0 = 0, sy0 = 0;   // SLOP: how far a finger may wobble and still count as a tap
   cv0.addEventListener('pointerdown', e => { if (e.target.tagName !== 'CANVAS') return; cv0.setPointerCapture(e.pointerId); if(thumbs?.on){pts.clear();pinch=0;moved=99;return thumbs.down(e);} pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 1) { moved = 0; sx0 = e.clientX; sy0 = e.clientY; }
     pinch=0;
@@ -776,7 +780,9 @@
     street.setView(game,sel,cw,ch,k,x,y);
     const toggle=$('mapView').querySelector('[data-act=planView]'),feet=$('mapView').querySelector('[data-act=stroll]'),walking=!!(is3d()&&m3.me&&m3.walkTo);
     // On foot the map's own buttons step aside for the two thumbs.
-    if($('game').classList.contains('onFoot')!==walking){$('game').classList.toggle('onFoot',walking);thumbs?.show(walking);}
+    const afoot=!!(is3d()&&m3.me);
+    if($('game').classList.contains('onFoot')!==afoot){$('game').classList.toggle('onFoot',afoot);m3.still=true;resize();m3.still=false;}
+    thumbs?.show(walking&&!meet?.talking);meet?.show(walking);if(walking)meet?.frame(m3,game,m3.me.s,cw,ch);
     if(feet){const no=!walking&&!(is3d()&&street.built&&!street.plan&&m3.enterWalk&&low>.9&&!m3.goal&&m3.high()<60),name=walking?lang('Leave','나가기'):lang('Walk','걷기');if(feet.hidden!==no)feet.hidden=no;if(feet.textContent!==name)feet.textContent=name;feet.classList.toggle('go',!walking);if(!walking&&!no){const r=$('wrap').getBoundingClientRect(),to=Math.round(innerWidth-r.right+10)+'px';if(feet.style.right!==to)feet.style.right=to;}else if(walking&&feet.style.right)feet.style.right='';}
     toggle.hidden=!street.visible&&!street.plan;
     const name=street.plan?lang('Street','거리'):lang('Plan','배치도');
@@ -2532,7 +2538,8 @@
   }
   for(const [kind,down] of [['keydown',true],['keyup',false]])document.addEventListener(kind,e=>{
     if(!thumbs?.on||e.ctrlKey||e.metaKey||e.altKey||$('modal').classList.contains('on')||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
-    if(thumbs.key(e.code,down)){e.preventDefault();e.stopImmediatePropagation();}else if(down&&e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();$('mapView').querySelector('[data-act=stroll]')?.click();}
+    if(down&&meet?.key(e.code)){e.preventDefault();e.stopImmediatePropagation();}
+    else if(thumbs.key(e.code,down)){e.preventDefault();e.stopImmediatePropagation();}else if(down&&e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();$('mapView').querySelector('[data-act=stroll]')?.click();}
   },true);
   window.addEventListener('blur',()=>m3?.held?.clear());
   document.addEventListener('keydown', e => {

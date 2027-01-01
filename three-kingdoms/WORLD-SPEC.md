@@ -117,6 +117,8 @@ Detail follows measured frame time (`engine/detail.js`). It currently has three 
 Each city defines anchor points that carry the existing orders: `cityHall`, `gateRoads`, `guardCity`, `cityWalk`, and `navy`. Gates are a list with position, direction, and name. Footprints are stored with heights so the camera clears the roofs. 
 On foot, everything the kit builds is solid unless it is wrapped in `k.light(...)`. A walker climbs anything up to 0.078 units high, so stairs need low risers. `k.close(...)` marks detail that is drawn only nearby, and `k.indoors(...)` marks surfaces lit by lamps. `hall({open:'room'})` opens the front doors and calls `room` to furnish the inside. `hall({open:'through'})` makes a gate hall. `test-map.cjs` walks from the road to both thrones and back.
 
+Each city also carries who and what you can meet. `s.cast` holds the magistrate, the two parties of a dispute and the traveler. A person made with `s.wait(x,z,turn,{shop:kind})` keeps a stall, and `stall(s,x,z,turn,i)` builds the stall and its keeper together; the trades are in `TRADE`. `s.court` is everyone in the hall, and `s.things` lists objects you can use (`{x,y,z,reach,label:[en,ko],thing(api)}`). Set `p.fixed` or `p.face` to keep someone from stepping aside. Goods, like people, are drawn at true size: 0.1 units is one metre. New cities need at least one of each trade, a magistrate at the main gate and a well for the traveler.
+
 ## 10. Model files, when we add them
 
 - Format: glTF binary (`.glb`), `+Y` up, front facing `+Z`, origin on the ground at the center.

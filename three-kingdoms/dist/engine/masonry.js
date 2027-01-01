@@ -9,7 +9,7 @@ const clamp=(x,a=0,b=1)=>max(a,min(b,x)),mix=(a,b,t)=>a+(b-a)*t;
 const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
 const shades=new Map(),paint=c=>{if(Array.isArray(c))return c;let v=shades.get(c);if(!v)shades.set(c,v=rgb(c));return v};
 // How much of the surface one repeat of a texture covers.
-const SPAN={plain:3,tile:.5,brick:1.5,bay:1,thatch:.8,door:1,earth:2.2,plank:.64,eave:.6,soffit:.4,floor:.9,coffer:.6,leaf:1,screen:1,rug:.6,shop:1};
+const SPAN={plain:3,tile:.5,brick:1.5,bay:1,thatch:.8,door:1,earth:2.2,plank:.64,eave:.6,soffit:.4,floor:.9,chart:1,dragon:1,coffer:.6,leaf:1,screen:1,rug:.6,shop:1};
 
 class Kit{
   // '~' marks detail that is only drawn close by, '^' the inside of a hall.
@@ -179,7 +179,7 @@ class Kit{
     });
   }
   // A timber hall on a stone terrace, facing +z.
-  hall(x,z,w,d,turn,{roof='#566a73',ridge='#3d4b52',stone='#c9c4b4',wall='#ffffff',h=.7,base=.24,levels=1,kind='court',steps=1,post='#8d4332',over=.42,rise=.9,terraces=1,fine=5,bays,upper=.66,open=null,room=null,name}={}){
+  hall(x,z,w,d,turn,{roof='#566a73',ridge='#3d4b52',stone='#c9c4b4',wall='#ffffff',h=.7,base=.24,levels=1,kind='court',steps=1,post='#8d4332',over=.42,rise=.9,terraces=1,fine=5,bays,upper=.66,open=null,room=null,name,ground='floor',tint='#ffffff',inner='#ffffff'}={}){
     return this.put(x,0,z,turn,()=>{
       let y=0;
       for(let i=0;i<terraces;i++){
@@ -209,11 +209,11 @@ class Kit{
           for(const e of [-1,1])this.box(e*(W1-th)/2,y,0,th,H,D1,{mat:'bay',topMat:null,col:wall,nx:.1,nz,low:.7});
           // The inside has its own, warmer light.
           this.indoors(()=>this.light(()=>{const a=W1/2-th-.002,e=D1/2-th-.002;
-            this.piece('floor',b=>this.face(b,[[-a-th,y+.004,e+th],[a+th,y+.004,e+th],[a+th,y+.004,-e-th],[-a-th,y+.004,-e-th]],[[0,0],[W1/.9,0],[W1/.9,D1/.9],[0,D1/.9]],'#ffffff'));
+            this.piece(ground,b=>this.face(b,[[-a-th,y+.004,e+th],[a+th,y+.004,e+th],[a+th,y+.004,-e-th],[-a-th,y+.004,-e-th]],[[0,0],[W1/SPAN[ground],0],[W1/SPAN[ground],D1/SPAN[ground]],[0,D1/SPAN[ground]]],tint));
             this.piece('coffer',b=>this.face(b,[[-a,y+H-.01,-e],[a,y+H-.01,-e],[a,y+H-.01,e],[-a,y+H-.01,e]],[[0,0],[W1/.6,0],[W1/.6,D1/.6],[0,D1/.6]],'#ffffff'));
-            this.piece('bay',b=>{for(const g of [1,-1])this.face(b,[[-g*a,y,g*e],[-g*a,y,-g*e],[-g*a,y+H,-g*e],[-g*a,y+H,g*e]],[[0,0],[nz,0],[nz,1],[0,1]],wall,[.8,.8,1,1]);
-              if(open==='room')this.face(b,[[-a,y,-e],[a,y,-e],[a,y+H,-e],[-a,y+H,-e]],[[0,0],[n,0],[n,1],[0,1]],wall,[.8,.8,1,1]);
-              for(const g of open==='room'?[1]:[1,-1])for(const q of [-1,1]){const x0=q*gw/2,x1=q*a,f=[[x1,y,g*e],[x0,y,g*e],[x0,y+H,g*e],[x1,y+H,g*e]];this.face(b,q*g>0?f:[f[1],f[0],f[3],f[2]],[[0,0],[half,0],[half,1],[0,1]],wall,[.8,.8,1,1])}});
+            this.piece('bay',b=>{for(const g of [1,-1])this.face(b,[[-g*a,y,g*e],[-g*a,y,-g*e],[-g*a,y+H,-g*e],[-g*a,y+H,g*e]],[[0,0],[nz,0],[nz,1],[0,1]],inner,[.8,.8,1,1]);
+              if(open==='room')this.face(b,[[-a,y,-e],[a,y,-e],[a,y+H,-e],[-a,y+H,-e]],[[0,0],[n,0],[n,1],[0,1]],inner,[.8,.8,1,1]);
+              for(const g of open==='room'?[1]:[1,-1])for(const q of [-1,1]){const x0=q*gw/2,x1=q*a,f=[[x1,y,g*e],[x0,y,g*e],[x0,y+H,g*e],[x1,y+H,g*e]];this.face(b,q*g>0?f:[f[1],f[0],f[3],f[2]],[[0,0],[half,0],[half,1],[0,1]],inner,[.8,.8,1,1])}});
           }));
           if(room)this.put(0,y+.004,0,0,()=>room(this,{w:W1-2*th,d:D1-2*th,h:H,gw}));
         }else this.box(0,y,0,W1,H,D1,{mat:'bay',topMat:null,col:wall,nx:n-(l?1:0),nz,low:.7});
@@ -318,8 +318,30 @@ function surface(kind,look){
     g.strokeStyle='rgba(255,246,220,.7)';g.lineWidth=5;for(let i=0;i<5;i++){const y=150+i*17;g.beginPath();g.moveTo(r()*80,y);g.bezierCurveTo(90,y-9,150,y+9,180+r()*70,y);g.stroke()}
     for(let i=1;i<6;i++){ink(.5,2.6);line(i*n/6,0,i*n/6,n)}g.strokeStyle='#6b2a20';g.lineWidth=12;g.strokeRect(4,4,n-8,n-8);g.strokeStyle='#e3bd68';g.lineWidth=2.4;g.strokeRect(13,13,n-26,n-26)
   }
+  if(kind==='dragon'){
+    // Gold leaf, rolling clouds and two dragons turned toward the sun.
+    const h=g.createLinearGradient(0,0,0,n);h.addColorStop(0,'#d9a94a');h.addColorStop(.5,'#f0cf7c');h.addColorStop(1,'#b98430');fill(h);wash(50,.22);for(let i=0;i<16;i++)for(let j=0;j<16;j++){ink(.05+.05*r(),.6);g.strokeRect(i*16,j*16,16,16)}
+    g.fillStyle='#b8322a';g.beginPath();g.arc(128,92,24,0,7);g.fill();g.strokeStyle='#7c2018';g.lineWidth=2;g.stroke();
+    g.lineCap='round';const cloud=(x,y,s,c)=>{g.strokeStyle=c;g.lineWidth=3.4*s;for(const [a,b,q] of [[0,0,11],[15,-5,9],[-14,-3,8]]){g.beginPath();g.arc(x+a*s,y+b*s,q*s,PI*.8,PI*2.6);g.stroke();g.beginPath();g.arc(x+a*s,y+b*s,q*s*.45,PI,PI*2.5);g.stroke()}g.beginPath();g.moveTo(x-28*s,y+9*s);g.lineTo(x+32*s,y+9*s);g.stroke()};
+    for(const [x,y,s] of [[40,226,1],[106,236,1.1],[176,228,1],[232,238,.9],[28,34,.8],[228,30,.8],[128,206,.8]])cloud(x,y,s,'rgba(46,92,92,.72)');
+    for(const m of [1,-1]){g.save();if(m<0){g.translate(n,0);g.scale(-1,1)}const P=[[20,196],[52,214],[72,176],[44,146],[36,108],[66,90],[88,112]],path=w=>{g.beginPath();g.moveTo(...P[0]);for(let i=1;i<P.length-1;i++)g.quadraticCurveTo(...P[i],(P[i][0]+P[i+1][0])/2,(P[i][1]+P[i+1][1])/2);g.lineTo(...P.at(-1));g.lineWidth=w;g.stroke()};
+      g.strokeStyle='#5c1a14';path(19);g.strokeStyle='#a53023';path(14);g.setLineDash([2.5,4]);g.strokeStyle='#f0cf7c';path(8);g.setLineDash([]);g.strokeStyle='#d9a441';path(2.4);
+      g.fillStyle='#a53023';g.strokeStyle='#5c1a14';g.lineWidth=2.4;g.beginPath();g.ellipse(95,110,14,9,.35,0,7);g.fill();g.stroke();g.beginPath();g.ellipse(106,115,8,5,.3,0,7);g.fill();g.stroke();g.fillStyle='#fff3cf';g.beginPath();g.arc(97,107,2.6,0,7);g.fill();g.strokeStyle='#5c1a14';for(const [x,y] of [[78,84],[88,80]]){g.beginPath();g.moveTo(90,102);g.quadraticCurveTo(x+6,92,x,y);g.stroke()}g.beginPath();g.moveTo(108,118);g.quadraticCurveTo(120,126,112,136);g.stroke();
+      g.lineWidth=5;for(const [x,y,u,v] of [[56,190,76,202],[40,128,20,136]]){g.strokeStyle='#a53023';g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.stroke();g.lineWidth=2;g.strokeStyle='#5c1a14';for(const e of [-.6,0,.6]){g.beginPath();g.moveTo(u,v);g.lineTo(u+9*cos(e+(u>x?0:PI)),v+9*sin(e));g.stroke()}g.lineWidth=5}g.restore()}
+    g.strokeStyle='#4b1a14';g.lineWidth=13;g.strokeRect(5,5,n-10,n-10);g.strokeStyle='#f3d68a';g.lineWidth=2.4;g.strokeRect(14,14,n-28,n-28);for(const x of [89,167]){fill('rgba(60,24,16,.55)',x,12,2.4,n-24)}
+  }
+  if(kind==='chart'){
+    // A commander's river chart: water, hills, roads and forts.
+    fill('#e9dcb8');wash(50,.26);g.lineCap=g.lineJoin='round';
+    const run=(pts,w,c)=>{g.beginPath();g.moveTo(...pts[0]);for(let i=1;i<pts.length-1;i++)g.quadraticCurveTo(...pts[i],(pts[i][0]+pts[i+1][0])/2,(pts[i][1]+pts[i+1][1])/2);g.lineTo(...pts.at(-1));g.strokeStyle=c;g.lineWidth=w;g.stroke()};
+    const big=[[-10,176],[40,160],[84,190],[136,170],[184,196],[226,168],[266,180]],han=[[30,-10],[56,40],[110,64],[128,104],[176,126],[190,186]];for(const [l,w] of [[big,17],[han,10]]){run(l,w+3,'#3c6a70');run(l,w,'#7fb0b2');run(l,w*.3,'#d9ece2')}
+    for(let i=0;i<34;i++){const x=r()*n,y=r()<.6?r()*60+10:200+r()*50,q=7+r()*9;g.fillStyle='rgba(96,112,88,.5)';g.beginPath();g.moveTo(x-q,y+q*.7);g.lineTo(x,y-q);g.lineTo(x+q,y+q*.7);g.fill();ink(.5,1.2);g.beginPath();g.moveTo(x-q,y+q*.7);g.lineTo(x,y-q);g.lineTo(x+q,y+q*.7);g.stroke()}
+    g.setLineDash([5,5]);run([[20,110],[90,118],[128,98],[210,70],[250,90]],2,'#8a3b2a');run([[128,100],[120,150],[150,226]],2,'#8a3b2a');g.setLineDash([]);
+    for(const [x,y,s] of [[128,98,9],[56,126,6],[212,70,6],[150,222,6],[86,208,6],[226,206,6],[70,64,6]]){g.fillStyle=s>8?'#a52d21':'#31505a';g.fillRect(x-s,y-s,2*s,2*s);ink(.8,1.6);g.strokeRect(x-s,y-s,2*s,2*s)}
+    g.strokeStyle='#5a3a26';g.lineWidth=6;g.strokeRect(3,3,n-6,n-6);
+  }
   if(kind.startsWith('sign')){const s=kind.slice(4);fill('#1f2d33');wash(20,.2);g.strokeStyle='#c9973f';g.lineWidth=5;g.strokeRect(10,16,n-20,n-32);g.fillStyle='#f0cf7c';g.textAlign='center';g.textBaseline='middle';g.save();g.scale(1,2.1);g.font='700 '+(s.length>2?74:98)+'px "STKaiti","KaiTi","Noto Serif CJK TC","Noto Serif TC","Songti TC",serif';[...s].reverse().forEach((q,i,a)=>g.fillText(q,n*(i+.5)/a.length*.92+n*.04,n/4.2+2));g.restore()}
-  if(kind==='shop'){['酒','茶','米','布','藥','肉','鹽','書'].forEach((q,i)=>{const x=i%4*64,y=(i>>2)*128;fill(['#9c3527','#31505a','#b98433','#5a6a45','#73402c','#8a2f2a','#3d4f6b','#6a5a3c'][i],x,y,64,128);g.strokeStyle='#f1dfb2';g.lineWidth=2.4;g.strokeRect(x+5,y+5,54,118);g.fillStyle='#f7ead0';g.textAlign='center';g.textBaseline='middle';g.font='700 46px "STKaiti","KaiTi","Noto Serif CJK TC","Noto Serif TC",serif';g.fillText(q,x+32,y+66)})}
+  if(kind==='shop'){['酒','馬','米','布','藥','鐵','茶','書'].forEach((q,i)=>{const x=i%4*64,y=(i>>2)*128;fill(['#9c3527','#31505a','#b98433','#5a6a45','#73402c','#8a2f2a','#3d4f6b','#6a5a3c'][i],x,y,64,128);g.strokeStyle='#f1dfb2';g.lineWidth=2.4;g.strokeRect(x+5,y+5,54,118);g.fillStyle='#f7ead0';g.textAlign='center';g.textBaseline='middle';g.font='700 46px "STKaiti","KaiTi","Noto Serif CJK TC","Noto Serif TC",serif';g.fillText(q,x+32,y+66)})}
   if(kind==='tile'){
     // Runs of half-round tiles from ridge to eaves.
     fill('#e9e6df');
