@@ -46,7 +46,8 @@ One continuous path depends only on how large the city appears on screen. It doe
 - The view widens from 36° to 56° on an upright screen, or 43° on a wide one.
 - In the last stretch the camera leans toward the nearest gate and turns to face it.
 - On a phone, the order panel slides away during the descent and returns on the way up.
-- Continuing to zoom at the main gate goes through the passage and up the avenue (`arrive.path`, `arrive.see`). Dragging looks around. Zooming out returns the same way.
+- **Walk** at the gate, or continued zooming, sets you down on the road at eye level (0.163 units). See section 9.
+- A flight is planned before it starts. `pace3` measures how far the picture moves along the path and times it evenly, with a soft start and landing.
 - `dist/index.html?try=luoyang` and `?try=xiangyang` fly from the whole map to the gate. Use them to check color and light.
 
 ## 5. Roofs and buildings
@@ -101,9 +102,9 @@ Astra, tell me which of these to change.
 
 | | Now | **Target** |
 | --- | --- | --- |
-| Draw calls | 55–70 near a city | under 120 |
-| Triangles drawn, all of the scene | 350,000–400,000 near a city | under 500,000 |
-| Triangles in one city's buildings | 36,416 and 60,294 | under 90,000 (checked by `test-map.cjs`) |
+| Draw calls | 74–93 near a city | under 120 |
+| Triangles drawn, all of the scene | about 450,000 at the gate, 580,000–760,000 on foot | under 500,000 at the gate, under 800,000 on foot |
+| Triangles in one city's buildings, without the close layer | 37,798 and 62,626 | under 90,000 (checked by `test-map.cjs`) |
 | Land texture | 2048² per city | 2048² |
 | Loading | built in steps of about 26 ms behind a progress bar (`engine/stages.js`) | any new work joins these steps |
 | Extra download | 34 KB compressed | under 3 MB per city once models are added |
@@ -113,7 +114,8 @@ Detail follows measured frame time (`engine/detail.js`). It currently has three 
 
 ## 9. Interaction
 
-Each city defines anchor points that carry the existing orders: `cityHall`, `gateRoads`, `guardCity`, `cityWalk`, and `navy`. Gates are a list with position, direction, and name. Footprints are stored with heights so the camera clears the roofs. Walking and fighting inside the city will need proper walkable areas, which don't exist yet.
+Each city defines anchor points that carry the existing orders: `cityHall`, `gateRoads`, `guardCity`, `cityWalk`, and `navy`. Gates are a list with position, direction, and name. Footprints are stored with heights so the camera clears the roofs. 
+On foot, everything the kit builds is solid unless it is wrapped in `k.light(...)`. A walker climbs anything up to 0.078 units high, so stairs need low risers. `k.close(...)` marks detail that is drawn only nearby, and `k.indoors(...)` marks surfaces lit by lamps. `hall({open:'room'})` opens the front doors and calls `room` to furnish the inside. `hall({open:'through'})` makes a gate hall. `test-map.cjs` walks from the road to both thrones and back.
 
 ## 10. Model files, when we add them
 

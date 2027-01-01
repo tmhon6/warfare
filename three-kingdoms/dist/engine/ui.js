@@ -611,14 +611,16 @@
   function showMarch(ev) { if (ev && is3d()) { m3.flash(ev, ev.kind === 'move' ? '#ffffff' : game.F[ev.att].color); return; } if (ev&&!matchMedia('(prefers-reduced-motion: reduce)').matches) { flash = { from: ev.from, to: ev.to, kind:ev.kind, t0: performance.now(), color: ev.kind === 'move' ? '#ffffff' : game.F[ev.att].color }; draw(); } }
 
   /* ---------- touch: drag to move the map, pinch to zoom, tap to choose ---------- */
+  const thumbs=W.thumbs?.($('wrap'),()=>m3,(x,y)=>tap(x,y));
   const cv0 = $('wrap'), pts = new Map(), SLOP = 14; let moved = 0, pinch = 0, midX=0, midY=0, sx0 = 0, sy0 = 0;   // SLOP: how far a finger may wobble and still count as a tap
-  cv0.addEventListener('pointerdown', e => { if (e.target.tagName !== 'CANVAS') return; cv0.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 1) { moved = 0; sx0 = e.clientX; sy0 = e.clientY; }
+  cv0.addEventListener('pointerdown', e => { if (e.target.tagName !== 'CANVAS') return; cv0.setPointerCapture(e.pointerId); if(thumbs?.on){pts.clear();pinch=0;moved=99;return thumbs.down(e);} pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 1) { moved = 0; sx0 = e.clientX; sy0 = e.clientY; }
     pinch=0;
     if(pts.size===2){
       const [a,b]=pts.values();moved=99;
       pinch=Math.hypot(a.x-b.x,a.y-b.y);midX=(a.x+b.x)/2;midY=(a.y+b.y)/2;
     } });
   cv0.addEventListener('pointermove', e => {
+    if(thumbs?.on)return thumbs.move(e);
     const p = pts.get(e.pointerId); if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
     if (pts.size === 1) { const was = moved; moved = Math.max(moved, Math.hypot(e.clientX - sx0, e.clientY - sy0)); if (moved > SLOP) { const jx = was <= SLOP ? e.clientX - sx0 : dx, jy = was <= SLOP ? e.clientY - sy0 : dy; if (is3d()) {
@@ -632,7 +634,7 @@
       pinch = d; moved = 99;
     }
   });
-  function up(e) { const had = pts.has(e.pointerId); pts.delete(e.pointerId); pinch = 0; if (had && e.type === 'pointerup' && moved <= SLOP && !pts.size) { const r = cv0.getBoundingClientRect(); tap(e.clientX - r.left, e.clientY - r.top); } }
+  function up(e) { if(thumbs?.on)return thumbs.up(e); const had = pts.has(e.pointerId); pts.delete(e.pointerId); pinch = 0; if (had && e.type === 'pointerup' && moved <= SLOP && !pts.size) { const r = cv0.getBoundingClientRect(); tap(e.clientX - r.left, e.clientY - r.top); } }
   cv0.addEventListener('pointerup', up); cv0.addEventListener('pointercancel', up);
   cv0.addEventListener('wheel',e=>{
     e.preventDefault();const r=cv0.getBoundingClientRect();
@@ -752,9 +754,9 @@
   // above the clouds and returns on the way up.
   let diving=false;                          // zooming in by hand chooses the city below
   function openSky(on){
-    const g=$('game');if(g.classList.contains('hawk')===on)return;
+    const g=$('game');if(!on)m3?.leaveWalk?.();if(g.classList.contains('hawk')===on)return;
     const p=$('panel');if(on){g.style.setProperty('--panelH',p.offsetHeight+'px');g.style.setProperty('--panelW',p.offsetWidth+'px');}
-    g.classList.toggle('hawk',on);resize();
+    g.classList.toggle('hawk',on);if(m3)m3.still=true;resize();if(m3)m3.still=false;
   }
   function updateZoomKey(){
     marchPreview();
@@ -772,7 +774,10 @@
     const x=is3d()?cw/2+(p.x-m3.tx)*m3.pixels():view.x+p.x*view.k;
     const y=is3d()?ch/2+(p.y-m3.tz)*m3.pixels():view.y+p.y*view.k;
     street.setView(game,sel,cw,ch,k,x,y);
-    const toggle=$('mapView').querySelector('[data-act=planView]');
+    const toggle=$('mapView').querySelector('[data-act=planView]'),feet=$('mapView').querySelector('[data-act=stroll]'),walking=!!(is3d()&&m3.me&&m3.walkTo);
+    // On foot the map's own buttons step aside for the two thumbs.
+    if($('game').classList.contains('onFoot')!==walking){$('game').classList.toggle('onFoot',walking);thumbs?.show(walking);}
+    if(feet){const no=!walking&&!(is3d()&&street.built&&!street.plan&&m3.enterWalk&&low>.9&&!m3.goal&&m3.high()<60),name=walking?lang('Leave','나가기'):lang('Walk','걷기');if(feet.hidden!==no)feet.hidden=no;if(feet.textContent!==name)feet.textContent=name;feet.classList.toggle('go',!walking);if(!walking&&!no){const r=$('wrap').getBoundingClientRect(),to=Math.round(innerWidth-r.right+10)+'px';if(feet.style.right!==to)feet.style.right=to;}else if(walking&&feet.style.right)feet.style.right='';}
     toggle.hidden=!street.visible&&!street.plan;
     const name=street.plan?lang('Street','거리'):lang('Plan','배치도');
     if(toggle.textContent!==name)toggle.textContent=name;
@@ -1038,7 +1043,7 @@
       '<button data-act="labels" aria-pressed="'+!!W.hideMapLabels+'">'+t(W.hideMapLabels?'showLabels':'hideLabels')+'</button>';
     $('zoom').innerHTML = [['plus','zoomIn','+'],['minus','zoomOut','−'],['fit','whole',icon('fit')]].map(([a,l,x]) => '<button aria-label="' + t(l) + '" data-act="' + a + '">' + x + '</button>').join('');
     if(sel&&!target&&campaign&&!lessonMode){
-      $('mapView').insertAdjacentHTML('beforeend','<button data-act="planView" class="planKey" hidden></button><button data-act="town" class="townKey"></button>');updateZoomKey();
+      $('mapView').insertAdjacentHTML('beforeend','<button data-act="planView" class="planKey" hidden></button><button data-act="stroll" class="walkKey" hidden></button><button data-act="town" class="townKey"></button>');updateZoomKey();
     }else if(sel)$('zoom').innerHTML += '<button data-act="focus" aria-label="'+t('focus')+'" title="'+t('focus')+'">'+icon('focus')+'</button>';
     const s = game.s; $('tools').innerHTML = s.over ? '' : '<button data-act="cards">' + icon('cards') + t('cardsT') + ' <b>' + s.hand.length + '</b></button>' + (s.goals.length ? '<button data-act="goals">' + icon('goals') + t('goalsT') + ' <b>' + s.goals.filter(x => x.done).length + '/' + s.goals.length + '</b></button>' : '');
     if(campaign&&!s.over)$('tools').insertAdjacentHTML('afterbegin',gameBtn('scout',lang('Context','상황 설명'),'mapHint'));
@@ -2287,6 +2292,7 @@
       street.toggle();if(street.built){if(street.plan)m3.overlook(sel);else m3.swoop(sel);return;}
       if(!street.plan)inspectCity(sel,null);draw();return;
     }
+    if(a==='stroll'&&is3d()){if(m3.me&&m3.walkTo){const id=m3.me.s.id;m3.leaveWalk();m3.swoop(id);}else{if(street.plan)street.toggle();m3.over=0;m3.enterWalk?.();}updateZoomKey();return;}
     if(a==='cityWalk'&&sel)return openWalk(sel);
     if(sel&&['cityHall','gateIntel','gateRoads'].includes(a))return visit(()=>cityOrders(a));
     if(a==='mapBack'){
@@ -2524,6 +2530,11 @@
     else if(current?.opener?.dataset.act)document.querySelector('.screen.on [data-act="'+current.opener.dataset.act+'"]')?.focus({preventScroll:true});
     if(game&&(game.s.pending.length||game.s.offers.length||game.plans().length))flow();
   }
+  for(const [kind,down] of [['keydown',true],['keyup',false]])document.addEventListener(kind,e=>{
+    if(!thumbs?.on||e.ctrlKey||e.metaKey||e.altKey||$('modal').classList.contains('on')||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
+    if(thumbs.key(e.code,down)){e.preventDefault();e.stopImmediatePropagation();}else if(down&&e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();$('mapView').querySelector('[data-act=stroll]')?.click();}
+  },true);
+  window.addEventListener('blur',()=>m3?.held?.clear());
   document.addEventListener('keydown', e => {
     if(lessonMode&&!lessonMode.menu){
       const key=({Escape:'exit',ArrowLeft:'back',ArrowRight:'next'})[e.key];

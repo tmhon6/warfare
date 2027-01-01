@@ -37,7 +37,7 @@
     const s = sun.shadow.camera; s.left = -640; s.right = 640; s.top = 640; s.bottom = -640; s.near = 100; s.far = 2200; sc.add(sun);
     this.tx = m.w / 2; this.tz = m.h / 2; this.d = 700; this.minD = 22; this.maxD = 2000; this.worldD = 3800; this.w = 1; this.h = 1; this.dpr = 1;
     this.key = ''; this.anim = null; this.game = null; this.ownOv = null; this.goal = null; this.floats = []; this.parts = []; this.shake = 0; this.now = 0; this.reach = [];
-    this.close = 0; this.face = this.turn = 0; this.lift = 0; this.above = this.over = 0; this.sx = this.sy = 0; this.walk = this.walkTo = this.gaze = 0;
+    this.close = 0; this.face = this.turn = 0; this.lift = 0; this.above = this.over = 0; this.sx = this.sy = 0; this.walk = this.walkTo = this.press = 0; this.me = null;
     if (!later) for (const _ of this.steps());
     if (document.fonts) document.fonts.ready.then(() => { if (this.game && !this.disposed) this.draw(); });
     this.onVisibility = () => { if (document.hidden) this.stop(); else if (this.game && this.cv.offsetWidth) this.draw(); };
@@ -81,9 +81,9 @@
     eye.position.set(480, 30, 530); eye.lookAt(480, TOP, 490); eye.near = .1; eye.far = 9000; eye.updateProjectionMatrix(); eye.updateMatrixWorld();
     // Nothing else is drawn meanwhile: the loading screen covers the map.
     for (const q of list) {
-      const o = q[0]; o.visible = true; o.frustumCulled = false;
+      const o = q[0], empty = o.isInstancedMesh && !o.count; o.visible = true; o.frustumCulled = false; if (empty) o.count = 1;
       this.r.setRenderTarget(pic); this.r.render(this.scene, eye); this.r.setRenderTarget(old);
-      o.visible = false; o.frustumCulled = q[2]; yield;
+      o.visible = false; o.frustumCulled = q[2]; if (empty) o.count = 0; yield;
     }
     for (const q of list) q[0].visible = q[1]; for (const g of groups) g.visible = false;
     pic.dispose(); this.r.shadowMap.needsUpdate = auto; this.warm = true;
@@ -239,7 +239,7 @@
   M.resize = function (w, h) {
     if (!(w>0 && h>0)) return;
     // When the screen opens up around a city, nothing on it may jump.
-    const hold=this.cities&&this.close>.3&&this.h>1&&(w!==this.w||h!==this.h)?{w:this.w,h:this.h}:null;
+    const hold=this.cities&&(this.close>.3||this.still)&&this.h>1&&(w!==this.w||h!==this.h)?{w:this.w,h:this.h}:null;
     this.w = w; this.h = h; this.dpr = W.detail.ratio('map', w, h); this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
     this.lb.width = Math.round(w * this.dpr); this.lb.height = Math.round(h * this.dpr);
     const t = Math.tan(FOV * Math.PI / 360);
@@ -259,24 +259,31 @@
     const v=this.pose(this.d);this.pitch=v.pitch;
     // Ease from 68 degrees up to a plan view. Keep the straits open at close zoom.
     const sh = this.shake > 0 ? Math.sin(this.now * 70) * this.shake * 9 : 0;
-    const flat=this.d*Math.cos(v.pitch),x=this.tx+sh+flat*Math.sin(v.yaw),z=this.tz+flat*Math.cos(v.yaw);let y=this.d*Math.sin(v.pitch);
     if(this.cities){
-      // Clear the roofs on the way in, and settle again behind them.
-      const need=this.close>.3&&!this.walk?Math.max(0,this.cities.roof(x,z)+.55-y):0;this.lift+=(need-this.lift)*(need>this.lift?.4:.12);if(this.lift<.002)this.lift=0;y+=this.lift;
-      const near=this.walk?.05:this.d<300?Math.max(.06,this.d*.05):10,far=this.d<300?2600:9000;
-      if(this.walk)v.fov+=5*ease(this.walk/.2);
+      // Clear the roofs on the way in, and settle again behind them. A planned flight brings its own clearance.
+      const flat=this.d*Math.cos(v.pitch),y=this.d*Math.sin(v.pitch);
+      if(!this.goal?.city){const need=this.close>.3&&!this.walk?Math.max(0,this.cities.roof(this.tx+sh+flat*Math.sin(v.yaw),this.tz+flat*Math.cos(v.yaw))+.55-y):0,dt=this.dt||.016;this.lift+=(need-this.lift)*(1-Math.exp(-dt*(need>this.lift?16:5)));if(this.lift<.002)this.lift=0;}
+      const near=this.walk>.5?.018:this.d<300?Math.max(.06,this.d*.05):10,far=this.d<300?2600:9000;
+      if(this.walk)v.fov=mix(v.fov,this.w<this.h?66:52,ease(this.walk));
       if(this.cam.fov!==v.fov||this.cam.near!==near||this.cam.far!==far){this.cam.fov=v.fov;this.cam.near=near;this.cam.far=far;this.cam.updateProjectionMatrix();}
       if(this.sx||this.sy)this.cam.setViewOffset(this.w,this.h,-this.sx,-this.sy,this.w,this.h);else if(this.cam.view?.enabled)this.cam.clearViewOffset();
     }
-    const eye=[x,TOP+y,z],look=[this.tx+sh,TOP+v.look,this.tz];
-    if(this.walk&&this.cities.who){const q=this.cities.stroll(this.cities.who,this.walk,this.gaze),k=ease(this.walk/.16);for(let i=0;i<3;i++){const g=i===1?TOP:0;eye[i]=mix(eye[i],q.eye[i]+g,k);look[i]=mix(look[i],q.look[i]+g,k);}}
+    const {eye,look}=this.eyes(this.tx+sh,this.tz,this.d,v,this.lift);
+    if(this.walk&&this.me){
+      const q=this.sight(),k=ease(this.walk),far=Math.hypot(look[0]-eye[0],look[1]-eye[1],look[2]-eye[2])||1;
+      for(let i=0;i<3;i++){const g=i===1?TOP:0,dir=mix((look[i]-eye[i])/far,q.look[i]-q.eye[i],k);eye[i]=mix(eye[i],q.eye[i]+g,k);look[i]=eye[i]+dir;}
+    }
     this.cam.position.set(...eye); this.cam.lookAt(...look); this.cam.updateMatrixWorld();
+    // Down at the gate only the nearer strip of the map's relief can be seen.
+    if(this.ground?.index){const p=this.ground.parameters,row=p.widthSegments*6,low=this.cities?.low>=1&&this.d<40,from=low?Math.max(0,Math.floor((this.cam.position.z-120)/p.height*p.heightSegments)):0,to=low?Math.min(p.heightSegments,Math.ceil((this.cam.position.z+120)/p.height*p.heightSegments)):p.heightSegments;this.ground.setDrawRange(from*row,Math.max(0,to-from)*row);}
     if(this.cities){this.cities.update({...v,d:this.high(),px:this.pixels(),near:this.close,pitch:v.pitch},this.now,this.w,this.h,this.dpr);this.wild.value=this.cities.wild;}
   };
+  // Where the camera stands, and the spot it looks at.
+  M.eyes=function(x,z,d,v,lift=0){const flat=d*Math.cos(v.pitch);return {eye:[x+flat*Math.sin(v.yaw),TOP+d*Math.sin(v.pitch)+lift,z+flat*Math.cos(v.yaw)],look:[x,TOP+v.look,z]};};
   M.focus = function (x, y, d) { this.goal = null; this.tx = x; this.tz = y; if (d) this.d = d; this.draw(); };
   M.glide = function (x, y, d=this.d,quick=false) {
     d=Math.max(this.lowest(this.cities?this.cities.near(x,y):0),Math.min(this.worldD,d));
-    if(!quick)this.over=this.face=this.walkTo=0;
+    if(!quick)this.over=this.face=0;this.leaveWalk?.();
     if (this.reduce) return this.focus(x,y,d);
     this.goal=W.boardFlight(this.tx,this.tz,this.d,x,y,d,quick);
     this.draw();
@@ -312,7 +319,7 @@
     if(!n||!this.cities)return {pitch:base,yaw:0,fov:FOV,look:0,low:0,u:0};
     const {fov,tall,end}=this.frame(),u=n*Math.max(0,Math.min(1,Math.log(this.size(d)/2.2)/Math.log(end/2.2))),up=this.above||0;
     return {u,pitch:(base+(.118-base)*Math.pow(u,1.08))*(1-up)+1.12*up,
-      yaw:(.5*Math.sin(Math.PI*Math.min(1,u*1.04))+(this.cities.who?.id==='xiangyang'?.2:0)*ease((u-.6)/.4)+(this.turn||0)*ease((u-.5)/.42))*(1-up),
+      yaw:(.5*Math.sin(Math.PI*u)**2+(this.cities.who?.id==='xiangyang'?.2:0)*ease((u-.6)/.4)+(this.turn||0)*ease((u-.5)/.42))*(1-up),
       fov:FOV+(fov-FOV)*ease(u),look:(tall?1:1.5)*ease((u-.74)/.26)*(1-up),low:ease((u-.5)/.3)};
   };
   // How far back to stand so the gate and both its towers fit the screen.
@@ -332,13 +339,45 @@
     this.face=0;this.over=1;this.fly(s.p.x+(s.id==='xiangyang'?2:0),s.p.y,s.size*(s.id==='luoyang'?1.06:1.3)/(Math.tan(20*Math.PI/180)*a),this.reduce?.01:1.5);
   };
   M.fly=function(x,z,d,time,city=null){
-    const a={x:this.tx,z:this.tz,d:this.d},rise=Math.max(0,Math.hypot(x-a.x,z-a.z)*1.5-Math.max(a.d,d));let clock=0;const A=this.high(a.d);this.walkTo=0;
-    this.goal={x,z,d,city,step(dt){clock+=dt;const u=Math.min(1,clock/time),t=u*u*u*(u*(6*u-15)+10);if(u===1)return {x,z,d,done:true};
-      const q=a.d*Math.pow(d/a.d,t);
-      // Hold the whole city in view first, then slide down to its gate.
-      if(city&&A>95){const e=q*A/a.d,p=ease((A-e)/(A-92)),g=ease((74-e)/52),X=city.p.x+1,Z=city.p.y;return {x:mix(mix(a.x,X,p),x,g),z:mix(mix(a.z,Z,p),z,g),d:q+rise*4*t*(1-t)}}
-      const part=Math.abs(d-a.d)<.5?t:(q-a.d)/(d-a.d);return {x:a.x+(x-a.x)*part,z:a.z+(z-a.z)*part,d:q+rise*4*t*(1-t)}}};
+    const a={x:this.tx,z:this.tz,d:this.d,sx:this.sx,sy:this.sy,lift:this.lift,turn:this.turn,above:this.above},over=this.over||0,A=this.high(a.d),B=this.high(d),down=B<A;this.leaveWalk?.();
+    const site=city||(this.close>.6&&!down?this.cities.who:null),hi=Math.max(A,B),lo=Math.min(A,B),far=site&&hi>95&&lo<60;
+    const rise=Math.max(0,Math.hypot(x-a.x,z-a.z)*1.5-Math.max(a.d,d));
+    // The line through the air, by share of the way. Coming down it holds the
+    // whole city in view, then slides to the gate. Going up it runs backwards.
+    const top=down?a:{x,z},foot=down?{x,z}:a,line=t=>{
+      const q=a.d*Math.pow(d/a.d,t),k=1-t,back=k*k*(1+2*t);
+      let X,Z;if(far){const h=Math.log(this.high(q)),p=ease((Math.log(hi)-h)/(Math.log(hi)-Math.log(Math.min(80,hi*.8)))),g=ease((Math.log(120)-h)/(Math.log(120)-Math.log(lo)));X=mix(mix(top.x,site.p.x+1,p),foot.x,g);Z=mix(mix(top.z,site.p.y,p),foot.z,g);}
+      else{const part=Math.abs(d-a.d)<.5?t:(q-a.d)/(d-a.d);X=a.x+(x-a.x)*part;Z=a.z+(z-a.z)*part;}
+      return {x:X,z:Z,d:q+rise*4*t*k,sx:a.sx*back,sy:a.sy*back,turn:mix(this.face,a.turn,back),above:mix(over,a.above,back)};
+    };
+    const plan=this.pace3(line,a.lift);if(!plan)return this.focus(x,z,d);
+    time=time<.1?time:Math.max(1.1,Math.min(4.3,plan.length/.25+.5));let clock=0;
+    this.goal={x,z,d,city:city||site,time,step:dt=>{clock+=Math.min(dt,.08);const u=Math.min(1,clock/time);return u===1?{...plan.at(1),x,z,d,sx:0,sy:0,done:true}:plan.at(u)}};
     this.draw();
+  };
+  // Look ahead along a flight and time it so the picture itself moves evenly:
+  // a soft start, one steady pace, a long soft landing. Without this a move that
+  // is even in metres still lurches on screen wherever the view tilts or turns.
+  M.pace3=function(line,lift0=0){
+    const T=this.T,N=150,cam=this.probe??=new T.PerspectiveCamera(),v=new T.Vector3(),keep={close:this.close,turn:this.turn,above:this.above},who=this.cities?.who,pts=[],poses=[];
+    for(let i=0;i<=N;i++){
+      const p=line(i/N);p.d=Math.max(20*.3,p.d);this.close=this.cities?this.cities.near(p.x,p.z):0;this.turn=p.turn;this.above=p.above;p.v=this.pose(p.d);const e=this.eyes(p.x,p.z,p.d,p.v);
+      p.need=this.close>.3?Math.max(0,this.cities.roof(e.eye[0],e.eye[2])+.55-(e.eye[1]-TOP)):0;pts.push(p);
+    }
+    Object.assign(this,keep);if(this.cities)this.cities.who=who;
+    // Rise over roofs well before they arrive.
+    const wide=pts.map((_,i)=>{let m=0;for(let j=Math.max(0,i-9);j<=Math.min(N,i+9);j++)m=Math.max(m,pts[j].need);return m});
+    pts.forEach((p,i)=>{let s=0,n=0;for(let j=-12;j<=12;j++){const k=13-Math.abs(j);s+=k*wide[Math.max(0,Math.min(N,i+j))];n+=k}p.lift=Math.max(s/n,0)+lift0*Math.max(0,1-i/20)**2;});
+    const see=p=>{const e=this.eyes(p.x,p.z,p.d,p.v,p.lift);cam.fov=p.v.fov;cam.aspect=this.w/this.h;cam.near=.05;cam.far=9000;cam.setViewOffset(this.w,this.h,-p.sx,-p.sy,this.w,this.h);cam.position.set(...e.eye);cam.lookAt(...e.look);cam.updateMatrixWorld();cam.updateProjectionMatrix();return e};
+    const sum=[0],spots=[];for(const i of [-.8,-.4,0,.4,.8])for(const j of [-.8,-.45,-.1,.25,.6])spots.push([i,j]);
+    for(let i=0;i<N;i++){
+      const e=see(pts[i]),world=spots.map(([x,y])=>{v.set(x,y,.5).unproject(cam).sub(cam.position).normalize();const down=v.y<-.001?(TOP-e.eye[1])/v.y:1e9,k=Math.min(down,pts[i].d*2.2);return [e.eye[0]+v.x*k,e.eye[1]+v.y*k,e.eye[2]+v.z*k]});
+      see(pts[i+1]);let m=0;world.forEach((w,j)=>{v.set(...w).project(cam);const dx=(v.x-spots[j][0])*this.w/this.h/2,dy=(v.y-spots[j][1])/2;m+=dx*dx+dy*dy});sum.push(sum[i]+Math.sqrt(m/spots.length));
+    }
+    const length=sum[N];if(!(length>1e-4))return null;
+    const speed=u=>ease(u/.24+.04)*(1-ease((u-.55)/.45)),K=120,run=[0];for(let i=1;i<=K;i++)run.push(run[i-1]+speed((i-.5)/K));
+    const pick=(a,b,k)=>{const o={};for(const n of ['x','z','d','sx','sy','lift','turn','above'])o[n]=n==='d'?a.d*Math.pow(b.d/a.d,k):mix(a[n],b[n],k);return o};
+    return {length,at:u=>{const q=u*K,i=Math.min(K-1,Math.floor(q)),s=mix(run[i],run[i+1],q-i)/run[K]*length;let a=0,b=N;while(b-a>1){const m=a+b>>1;if(sum[m]<=s)a=m;else b=m}return pick(pts[a],pts[b],Math.max(0,Math.min(1,(s-sum[a])/(sum[b]-sum[a]||1))))}};
   };
   // Where something in a built city falls on the screen.
   M.spot=function(s,[x,y,z]){const v=this.v3??=new this.T.Vector3();v.set(s.p.x+x,TOP+y,s.p.y+z).project(this.cam);return [(1+v.x)*this.w/2,(1-v.y)*this.h/2,v.z]};
@@ -356,7 +395,7 @@
   M.pan=function(dx,dy,cx=this.w/2,cy=this.h/2){
     this.goal=null;
     // Inside the city a finger looks around, or walks along the avenue.
-    if(this.walkTo>0){this.gaze=Math.max(-1.5,Math.min(1.5,this.gaze-dx*.0045));this.walkTo=Math.max(.01,Math.min(1,this.walkTo+dy*.0011));return this.draw();}
+    if(this.walkTo)return this.turnHead(-dx,-dy);
     const a=this.offset(cx-dx,cy-dy,this.d),b=this.offset(cx,cy,this.d);
     this.tx+=a[0]-b[0];this.tz+=a[1]-b[1];this.draw();
   };
@@ -364,7 +403,9 @@
     // At the foot of the gate the way leads on through it.
     if(this.cities&&f!==1){
       const s=this.close>.6&&this.cities.who,at=s&&this.d<=this.minD*1.04&&Math.abs(this.face)<.05&&Math.hypot(this.tx-s.p.x-s.arrive.x,this.tz-s.p.y-s.arrive.z)<4;
-      if(this.walkTo>0||at&&f>1){this.goal=null;this.walkTo=Math.max(0,Math.min(1,this.walkTo+Math.log(f)*.4));return this.draw();}
+      // Keep pressing in and you walk; pinch out and you are back above.
+      if(this.walkTo||at&&f>1){this.press=(this.press||0)+Math.log(f);if(!this.walkTo&&this.press>.42)this.enterWalk();else if(this.walkTo&&this.press<-.42){const s=this.me.s;this.leaveWalk();this.swoop(s.id);}else if(this.walkTo)this.press=Math.min(0,this.press);return this.draw();}
+      this.press=0;
     }
     const base=!direct&&this.goal?.quick?this.goal:null;this.over=0;
     const old=base?.d??this.d,d=Math.max(this.minD,Math.min(this.worldD,old/f));
@@ -404,16 +445,23 @@
     this.draw();
   };
   M.finish = function () { const an = this.anim; if (!an) return; this.anim = null; this.squad.count = 0; this.banner.visible = false; if (an.done) an.done(); this.draw(); };
+  // Follow a target without a jolt: speed builds up and dies away.
+  M.ease=function(key,to,w,dt){let x=this[key]-to,v=this['v'+key]||0;const q=Math.exp(-w*dt),c=(v+w*x)*dt;this[key]=to+(x+c)*q;this['v'+key]=(v-w*c)*q;};
   M.tick = function (t, dt) {
     const T = this.T; this.now = t;
     if(this.goal){
       const point=this.goal.step(dt);
       this.tx=point.x;this.tz=point.z;this.d=point.d;
+      if(point.lift!==undefined){this.lift=point.lift;for(const k of ['sx','sy','turn','above']){this[k]=point[k];this['v'+k]=0;}}
       if(point.done)this.goal=null;
     }
-    if(this.sx||this.sy){const q=Math.exp(-dt*4.5);this.sx*=q;this.sy*=q;if(Math.hypot(this.sx,this.sy)<.6)this.sx=this.sy=0;}
-    if(this.walk||this.walkTo){const far=Math.abs(this.walkTo-this.walk);this.walk+=(this.walkTo-this.walk)*Math.min(1,dt*2.6);if(far<.0008)this.walk=this.walkTo;if(far>.02)this.gaze*=Math.exp(-dt*1.6);if(!this.walk)this.gaze=0;}
-    this.turn+=(this.face-this.turn)*Math.min(1,dt*5);this.above+=((this.over||0)-this.above)*Math.min(1,dt*4);if(Math.abs(this.above-(this.over||0))<.002)this.above=this.over||0;
+    this.dt=dt;const planned=this.goal?.city;
+    if(!planned&&(this.sx||this.sy)){this.ease('sx',0,8,dt);this.ease('sy',0,8,dt);if(Math.hypot(this.sx,this.sy)<.4&&Math.hypot(this.vsx,this.vsy)<8)this.sx=this.sy=this.vsx=this.vsy=0;}
+    if(this.me){
+      this.stride(dt);this.ease('walk',this.walkTo,this.walkTo?3.4:3,dt);if(Math.abs(this.walk-this.walkTo)<.0015&&Math.abs(this.vwalk)<.01){this.walk=this.walkTo;this.vwalk=0;if(!this.walk)this.me=null;}
+      if(this.walk===1){this.tx=this.me.s.p.x+this.me.x;this.tz=this.me.s.p.y+this.me.z;}
+    }
+    if(!planned&&!this.goal?.time)this.ease('turn',this.face,7,dt),this.ease('above',this.over||0,5.5,dt);if(Math.abs(this.above-(this.over||0))<.002&&Math.abs(this.vabove)<.02){this.above=this.over||0;this.vabove=0;}
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt);
     this.sun.intensity = .45 + Math.sin(t * 2.1) * 0.006;                    // the lamp breathes
     const an = this.anim;
@@ -484,7 +532,7 @@
     const step = now => {
       if (!this.running) return; this.raf = requestAnimationFrame(step);
       const living = this.cities && !this.reduce && this.close > .4 && this.high() < 130;
-      const busy = this.need || this.anim || Math.abs(this.turn - this.face) > .003 || this.sx || this.sy || this.above !== (this.over || 0) || this.walk !== this.walkTo || this.parts.length || this.floats.length || this.goal || this.shake > 0 || this.shock.visible;
+      const busy = this.need || this.anim || Math.abs(this.turn - this.face) > .003 || this.sx || this.sy || this.above !== (this.over || 0) || this.walk !== this.walkTo || this.me?.moving || this.stick?.x || this.stick?.y || this.held?.size || this.parts.length || this.floats.length || this.goal || this.shake > 0 || this.shock.visible;
       if(!busy){
         // People, flags and boats keep a city alive at half speed while nobody touches it.
         if(living&&!this.finer){if(now-last<31)return;moving=false;}
@@ -492,7 +540,7 @@
       }
       // Only unbroken movement is timed. Less detail takes effect at once, more waits until the map rests.
       const change = moving ? this.pace(now - last) : 0; moving = true;
-      if (change < 0) this.resize(this.w, this.h); else if (change > 0) this.finer = true;
+      if (change < 0 && !this.goal?.city) this.resize(this.w, this.h); else if (change) this.finer = true;
       const dt = Math.max(0, Math.min(0.15, (now - last) / 1000 || 0.016)); last = now; this.need = false;
       this.tick(now / 1000, dt); this.place();
       this.r.render(this.scene, this.cam); this.labels();

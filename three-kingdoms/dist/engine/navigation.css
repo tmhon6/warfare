@@ -1184,3 +1184,19 @@ dialog#bookReader[open]>header .tongueKey[lang=zh-Hant]{font:700 18px/1 "Noto Se
 #mapLoad i{grid-column:1/-1;height:10px;border:1px solid #9b7b45;border-radius:6px;background:#fff8e6;overflow:hidden}
 #mapLoad u{display:block;height:100%;background:linear-gradient(90deg,#8c2a1c,#c4532f);transform-origin:0 50%;transform:scaleX(0);transition:transform .2s linear}
 @media(prefers-reduced-motion:reduce){#mapLoad,#mapLoad u{transition:none}}
+
+/* Walking through a city: the left thumb moves, the right one looks. */
+#thumbs{position:absolute;inset:0;z-index:4;pointer-events:none;user-select:none;-webkit-user-select:none}
+#thumbs[hidden]{display:none}
+#thumbs .stick{position:absolute;left:84px;top:calc(100% - 104px - env(safe-area-inset-bottom,0px));width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;border:2px solid #fff8e6b3;background:radial-gradient(circle,#2a211a26 30%,#2a211a52);box-shadow:0 0 0 1px #2a211a66;opacity:.72;transition:opacity .2s}
+#thumbs .stick.held{opacity:1}
+#thumbs .stick i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:#fff3d6e6;border:1px solid #6b4a30;box-shadow:0 2px 6px #0005}
+#thumbs .look{position:absolute;right:46px;bottom:calc(66px + env(safe-area-inset-bottom,0px));width:74px;height:74px;opacity:.72;transition:opacity .5s}
+#thumbs .look svg{width:100%;height:100%;fill:none;stroke:#fff8e6;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1.5px #2a211a) drop-shadow(0 1px 3px #2a211a99)}
+#thumbs p{position:absolute;margin:0;bottom:calc(22px + env(safe-area-inset-bottom,0px));font:600 15px/1.2 var(--body);color:#fff8e6;text-shadow:0 0 3px #2a211a,0 1px 4px #2a211a,0 0 1px #2a211a;transition:opacity .5s;text-align:center;width:120px}
+#thumbs .hintMove{left:24px}#thumbs .hintLook{right:23px}
+#thumbs.moved .hintMove,#thumbs.looked .hintLook,#thumbs.looked .look{opacity:0}
+#game.onFoot #zoom,#game.onFoot #mapBar #mapView button:not(.walkKey){display:none!important}
+#game #mapBar #mapView button.walkKey{background:#a3281c;color:#fff6df;border:1px solid #623321;min-width:60px;font-weight:600}
+#game #mapBar #mapView button.walkKey[hidden]{display:none}
+#game #mapBar #mapView button.walkKey.go{position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));top:auto;left:auto;height:48px;min-width:112px;font-size:18px;box-shadow:0 2px 8px #0006;z-index:5}
