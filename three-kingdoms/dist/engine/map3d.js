@@ -248,7 +248,8 @@
     this.minD=this.minD0=Math.max(22,h/(2*t*27));
     // Same scale, same spot: the picture stays put, then eases to the new middle.
     if(hold){this.d*=h/hold.h;this.sx+=(hold.w-w)/2;this.sy+=(hold.h-h)/2;if(this.goal?.quick)this.goal=null;}
-    else this.d = Math.max(this.minD,Math.min(this.d, this.worldD));
+    // A change of sharpness at the gate must not lift the camera off it.
+    else this.d = Math.max(this.cities?this.lowest(this.close):this.minD,Math.min(this.d, this.worldD));
     this.r.shadowMap.needsUpdate = true; this.draw();
     if(hold&&this.game){this.place();this.r.render(this.scene,this.cam);this.labels();}
   };
