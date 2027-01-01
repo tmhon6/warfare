@@ -212,13 +212,13 @@ function waters(c,scn,r){
   for(const line of W.riverLines(scn)){
     const bed=path(line);
     for(const [width,shade] of [[12,'#f4ebc447'],[10.2,'#fcf3d295'],[9,'#2b4142'],[6.76,'#84acb6'],[4.5,'#abcbca']])
-      stroke(c,bed,shade,width);
+      stroke(c,bed,shade,width*line.wide+(line.wide<1&&width>8?.8:0));
     for(let i=1;i<line.length;i++){
       const [x,y]=line[i-1],[a,b]=line[i];
       for(let j=0;j<6;j++){
         const t=r(),u=x+(a-x)*t,v=y+(b-y)*t;
         c.fillStyle=j%2?'#f7f2d0a6':'#4d758c75';
-        c.fillRect(u-.6,v+3.7*(r()-.5),.48+r()*2,.24+.34*r());
+        c.fillRect(u-.6,v+3.7*line.wide*(r()-.5),.48+r()*2,.24+.34*r());
       }
     }
   }

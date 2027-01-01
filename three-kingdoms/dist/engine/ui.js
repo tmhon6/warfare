@@ -455,7 +455,8 @@
   const street=W.cityStreet($('wrap'));
   function resize(paint=true) {
     const r = $('wrap').getBoundingClientRect(); if (!r.width || !r.height) return;
-    const follow=street.visible&&sel&&!target&&game&&(r.width!==cw||r.height!==ch);
+    const turned=street.built&&m3?.cities?.low>.9&&(r.width>r.height)!==(cw>ch)&&Math.abs(r.width-cw)>40;
+    const follow=(street.visible&&!street.built||turned)&&sel&&!target&&game&&(r.width!==cw||r.height!==ch);
     dpr = Math.min(window.devicePixelRatio || 1, 2.5); cw = r.width; ch = r.height;
     $('map').style.display = is3d() ? 'none' : 'block'; $('map3').style.display = $('labels').style.display = is3d() ? 'block' : 'none';
     if (is3d()) { m3.resize(cw, ch); if(follow)inspectCity(sel,null,true); return; }
@@ -596,7 +597,7 @@
   // Keep pressing in at the foot of the wall and you are standing among your men.
   let nearer=0;
   function pressIn(f){
-    const deep=is3d()?m3.d<=m3.minD*1.03:view.k>=26.4;
+    const deep=is3d()?m3.d<=m3.minD*(street.built?1.12:1.03):view.k>=26.4;
     if(f<=1||!deep||!street.visible||target||busy||!W.canMuster(game,sel)){nearer=0;return false;}
     nearer+=Math.log(f);if(nearer<.55)return false;
     nearer=0;pts.clear();pinch=0;openWalk(sel);return true;
@@ -610,6 +611,7 @@
   function zoom(f,cx,cy,direct=false,dx=0,dy=0){
     if(!(f>0&&Number.isFinite(f)))return;
     if(pressIn(f))return;
+    if(f>1)diving=true;
     if(is3d()){m3.zoom(f,cx,cy,direct,dx,dy);return;}
     const base=!direct&&flatTrip?.quick?flatTrip:null;
     const old=base?1/base.d:view.k,k=Math.max(minK,Math.min(27,old*f));
@@ -622,6 +624,7 @@
   function nearCity(id){
     if(!id)return false;
     const p=game.P[id],k=cityScale(id);
+    if(is3d()&&m3.cities?.site(id))return m3.cities.near(m3.tx,m3.tz)>.5&&m3.cities.who.id===id&&m3.high()<110;
     if(is3d())return m3.pixels()*k>4.05&&Math.abs(m3.tx-p.x)<20*k&&Math.abs(m3.tz-p.y)<17*k;
     return view.k*k>4.05&&Math.abs(view.x+p.x*view.k-cw/2)<20*view.k*k&&Math.abs(view.y+p.y*view.k-ch/2)<17*view.k*k;
   }
@@ -636,6 +639,11 @@
     region=null;
     if(!last||last.game!==game||last.id!==sel||target)return focusRoute();
     if(last.wide)survey(true);
+    if(is3d()&&m3.close>.5&&m3.cities.low>.02&&!last.wide){
+      // The panel returns first, so the climb itself is one unbroken move.
+      const [x,z,d]=last.frame,time=Math.min(3,.9+.5*Math.abs(Math.log(d/m3.d)));
+      m3.face=m3.over=0;m3.fly(x,z,d,time);openSky(false);m3.fly(x,z,d,time);return;
+    }
     if(Math.abs(last.w-cw)>2||Math.abs(last.h-ch)>2)return last.wide?chartView():focusRoute();
     if(is3d())m3.glide(...last.frame);
     else flatGlide(...last.frame);
@@ -644,8 +652,9 @@
     const p=game.P[id],k=cityScale(id);
     if(origin){
       const k0=is3d()?m3.pixels(origin.frame[2]):origin.frame[2];
-      region=k0*k<4?{...origin,id}:null;
+      region=(is3d()&&m3.cities?.site(id)?m3.high(origin.frame[2])>110:k0*k<4)?{...origin,id}:null;
     }
+    if(is3d()&&m3.cities?.site(id)){openSky(true);if(m3.swoop(id,instant))return;}
     const px=W.cityZoom(cw,ch)/k;
     if(is3d())m3[instant?'focus':'glide'](p.x,p.y,m3.h/(2*Math.tan(m3.cam.fov*Math.PI/360)*px));
     else flatGlide(p.x,p.y,px,false,instant);
@@ -686,8 +695,22 @@
       gameBtn('allocation',labels[kind]+'<b>'+num(amount)+'</b>','amountKey','data-v="'+Math.ceil(amount)+'"')
     ).join('')+'</div>':'';
   }
+  // Coming down on a built city opens the whole screen to it. The panel waits
+  // above the clouds and returns on the way up.
+  let diving=false;                          // zooming in by hand chooses the city below
+  function openSky(on){
+    const g=$('game');if(g.classList.contains('hawk')===on)return;
+    const p=$('panel');if(on){g.style.setProperty('--panelH',p.offsetHeight+'px');g.style.setProperty('--panelW',p.offsetWidth+'px');}
+    g.classList.toggle('hawk',on);resize();
+  }
   function updateZoomKey(){
     marchPreview();
+    const low=is3d()&&m3.cities?m3.cities.low:0,here=low>.3&&m3.cities.who?.id,idle=game&&!target&&!busy&&!lessonMode&&pendCard<0&&!game.s.over&&!$('game').classList.contains('charted');
+    if(here&&idle&&diving&&sel!==here){diving=false;sel=here;refresh();return;}
+    if(!here)diving=diving&&low<.04;
+    if(street.built&&street.plan&&!m3.over)street.toggle();
+    const trip=is3d()&&m3.goal;
+    openSky(idle&&!!sel&&(street.built&&street.plan||(trip&&!trip.quick?!!trip.city:!!here&&(low>.5||$('game').classList.contains('hawk')))));
     const key=$('mapView').querySelector('[data-act=town]');
     if(!key||!game||!sel||target||busy||lessonMode||pendCard>=0||game.s.over||$('game').classList.contains('charted')){
       street.setView(game,null);return;
@@ -2209,7 +2232,8 @@
       $('modal').classList.remove('on');sheetPath=[];
     }
     if(a==='planView'&&sel){
-      street.toggle();if(!street.plan)inspectCity(sel,null);draw();return;
+      street.toggle();if(street.built){if(street.plan)m3.overlook(sel);else m3.swoop(sel);return;}
+      if(!street.plan)inspectCity(sel,null);draw();return;
     }
     if(a==='cityWalk'&&sel)return openWalk(sel);
     if(sel&&['cityHall','gateIntel','gateRoads'].includes(a))return visit(()=>cityOrders(a));

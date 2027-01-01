@@ -683,23 +683,29 @@ W.paintCities=function(c,game,w,h,px,project,sel,target,reach,own,quiet=false){
   for(const p of game.scn.provinces){
     const {id}=p,owner=own(id),f=game.F[owner],capital=game.s.fac[owner].capital===id;
     const [x,y,z=0,pixels=px]=project(p.x,p.y);
-    const actual=pixels*W.cityScale(p,capital);
+    // A city that stands in the world itself needs only its name and ring here.
+    const built=W.view?.cities?.site(id);
+    const actual=pixels*(built?built.size/17:W.cityScale(p,capital));
     // Give the smallest towns a readable footprint without changing their centres.
     const k=Math.max(.245,actual*(.68+.32*smooth((actual-1.2)/3.3)));
     if(z< -1||z>1||x<-36*k||x>w+36*k||y<-36*k||y>h+36*k)continue;
     const chosen=id===sel||id===target,near=reach.includes(id),mine=me===owner;
     const sharp=k>5.2&&Math.abs(x-w/2)<28*k&&Math.abs(y-h/2)<24*k;
-    const plan=town(p,capital,W.sealInk(f),sharp,game.year?.());
+    const plan=built?null:town(p,capital,W.sealInk(f),sharp,game.year?.());
     const o={id,p,x,y,k,chosen,mine,capital,near,plan,f};
     list.push(o);
+    const ghost=plan&&W.view?.cities?1-smooth(W.view.cities.wild*1.3):1;
+    if(plan&&ghost>.01){
+    c.save();c.globalAlpha*=ghost;
     const size=72*k*c.getTransform().a;
     let image=plan.images[0];
     for(const img of plan.images){if(img.width<size*.86)break;image=img}
-    c.drawImage(image,x-36*k,y-36*k,72*k,72*k);
+    c.drawImage(image,x-36*k,y-36*k,72*k,72*k);c.restore();
+    }
     if((chosen||(!sel&&near))&&k<5){
-      c.save();c.globalAlpha=1-smooth((k-2.6)/2.4);
+      c.save();c.globalAlpha*=1-smooth((k-(plan?2.6:1.5))/(plan?2.4:1.2));
       c.strokeStyle='#573424bd';c.lineWidth=3.8;
-      c.beginPath();c.ellipse(x,y,21*k,17*k,plan.tilt,0,2*Math.PI);
+      c.beginPath();c.ellipse(x,y,(plan?21:24)*k,(plan?17:22)*k,plan?plan.tilt:0,0,2*Math.PI);
       c.stroke();c.strokeStyle='#ffe49d';c.lineWidth=2.2;c.stroke();c.restore();
     }
     const half=Math.max(7,17*k),tall=Math.max(6,14*k);
@@ -774,7 +780,7 @@ W.paintCities=function(c,game,w,h,px,project,sel,target,reach,own,quiet=false){
         W.factionPin(c,x,pin.y+7,5.1,f,chosen);rects.push(pin);blocked.push(pin);
       }
     }
-    if(k>6.1)landmarks(c,o,w,h);
+    if(k>6.1&&o.plan)landmarks(c,o,w,h);
   }
   c.restore();
   if(!W.hideMapLabels&&px<4.3)W.chartNames(c,px,w,h,project,blocked);

@@ -252,6 +252,16 @@ body.campaign,body.episode{--grain:none}
 #game #zoom:has(.chartSize){justify-items:start}
 .campaign #game.on.charted{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important}
 #game.charted #panel{display:none}
+@media(max-width:899px){
+ .campaign #game.on.hawk{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important}
+ #game.hawk #top{grid-area:1/1}#game.hawk #wrap{grid-area:2/1}
+ /* The panel slides off the map it was covering, and back up on the climb. */
+ .campaign #game.on #panel{transition:transform .42s cubic-bezier(.3,.7,.3,1)}
+ .campaign #game.on.hawk{position:relative;overflow:hidden}
+ .campaign #game.on.hawk #panel{position:absolute;z-index:3;inset:auto 0 0 0;height:var(--panelH);transform:translateY(104%);pointer-events:none;visibility:hidden;transition:transform .42s cubic-bezier(.5,0,.8,.4),visibility 0s .42s}
+ @media(orientation:landscape){.campaign #game.on.hawk #panel{inset:auto 0 0 auto;width:var(--panelW);transform:translateX(104%)}}
+ @media(prefers-reduced-motion:reduce){.campaign #game.on #panel,.campaign #game.on.hawk #panel{transition:none}}
+}
 #game.charted #top{grid-area:1/1}
 #game.charted #wrap{grid-area:2/1}
 #game.charted #tools{display:none}

@@ -250,3 +250,22 @@ function checkStreets(){
   console.log('35 cities, 35 landmarks.');
 }
 checkStreets();
+
+// The cities that stand in the world itself. Their plan is plain data.
+W.riverLines??=scn=>[...scn.decor.streams,...scn.decor.rivers].map(line=>Object.assign(line.map(p=>[...p]),{wide:line.wide||1}));
+for(const name of ['masonry','city3d'])require('./dist/engine/'+name+'.js');
+{
+  const scn=W.scenarios?.['three-kingdoms']||Object.values(W.scenarios||{})[0]||campaign.scn,flat={scn,at:()=>3.4},built=['xiangyang','luoyang'].map(id=>{
+    const s=W.layCity(id,scn.provinces.find(p=>p.id===id),flat),main=s.gates.find(g=>g.main);
+    assert(main,id+' needs a main gate');assert(Math.hypot(main.x-s.arrive.x,main.z-s.arrive.z)<1,id+' must arrive at its own gate');
+    for(const k of ['cityHall','gateRoads','guardCity','cityWalk','gateTop'])assert.equal(s.anchors[k]?.length,3,id+' sign '+k);
+    for(const b of Object.values(s.kit.parts))assert(b.pos.every(Number.isFinite)&&b.nor.every(Number.isFinite)&&b.soft.length===b.pos.length,id+' has a broken surface');
+    assert(s.kit.triangles<90000,id+' is over its triangle budget: '+s.kit.triangles);
+    assert(!s.trees.some(t=>Math.abs(t.x-main.x)<.5&&t.z>main.z&&t.z<main.z+9),'nothing may grow in the road to the gate');
+    return s;
+  });
+  const [x,l]=built;
+  assert(l.size>x.size*1.3,'the capital must look larger');assert.notDeepEqual(W.cityLooks.xiangyang.wall,W.cityLooks.luoyang.wall);
+  assert(x.waters.some(q=>q.river),'the Han must pass Xiangyang');assert(l.waters.some(q=>q.river),'the Luo must pass Luoyang');
+  console.log('Xiangyang and Luoyang stand in the world: '+built.map(s=>s.kit.triangles).join(' and ')+' triangles.');
+}
