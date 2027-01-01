@@ -458,7 +458,7 @@
     const follow=street.visible&&sel&&!target&&game&&(r.width!==cw||r.height!==ch);
     dpr = Math.min(window.devicePixelRatio || 1, 2.5); cw = r.width; ch = r.height;
     $('map').style.display = is3d() ? 'none' : 'block'; $('map3').style.display = $('labels').style.display = is3d() ? 'block' : 'none';
-    if (is3d()) { m3.resize(cw, ch, dpr); if(follow)inspectCity(sel,null,true); return; }
+    if (is3d()) { m3.resize(cw, ch); if(follow)inspectCity(sel,null,true); return; }
     const w=Math.round(cw*dpr),h=Math.round(ch*dpr);
     if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
     if (scn) {

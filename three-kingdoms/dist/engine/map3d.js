@@ -17,8 +17,9 @@
   }
   function Map3D(canvas, labels, scn) {
     const T = window.THREE; this.ok = false; if (!T) return;
-    this.small = Math.min(window.innerWidth, window.innerHeight) < 520 || navigator.deviceMemory <= 4 || navigator.hardwareConcurrency <= 4;
-    try { this.r = new T.WebGLRenderer({ canvas: canvas, antialias: !this.small }); } catch (e) { return; }
+    // The map is built once at the level this device has shown it can draw.
+    const level = W.detail.level('map'); this.small = level < 2; this.pace = W.detail.watch('map');
+    try { this.r = new T.WebGLRenderer({ canvas: canvas, antialias: level > 0 }); } catch (e) { return; }
     this.T = T; this.scn = scn; this.cv = canvas; this.lb = labels; this.lc = labels.getContext('2d'); this.ok = true;
     const gl = this.r.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
     this.software=info && /swiftshader|llvmpipe|software/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
@@ -81,7 +82,7 @@
     const pic=this.pic=document.createElement('canvas');
     pic.width=big;pic.height=Math.round(m.h*big/m.w);
     this.tex=new T.CanvasTexture(pic);
-    this.tex.anisotropy=Math.min(this.small?1:4,this.r.capabilities.getMaxAnisotropy());
+    this.tex.anisotropy=Math.min(this.small?2:4,this.r.capabilities.getMaxAnisotropy());
     this.relief();
   };
   // The chart sits on one continuous elevation mesh. Rivers, coastline and
@@ -173,9 +174,9 @@
   };
 
   /* ---- camera ---- */
-  M.resize = function (w, h, dpr) {
+  M.resize = function (w, h) {
     if (!(w>0 && h>0)) return;
-    this.w = w; this.h = h; this.dpr = Math.min(dpr, this.small ? 1.5 : 2); this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
+    this.w = w; this.h = h; this.dpr = W.detail.ratio('map', w, h); this.r.setPixelRatio(this.dpr); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
     this.lb.width = Math.round(w * this.dpr); this.lb.height = Math.round(h * this.dpr);
     const t = Math.tan(FOV * Math.PI / 360);
     this.maxD = Math.min(3800, Math.max(this.scn.map.w/(2*t*this.cam.aspect)*1.056, this.scn.map.h/(2*t)*1.15));
@@ -330,11 +331,14 @@
   };
   M.draw = function () { if (this.disposed) return; this.need = true; if (!this.running) this.start(); };
   M.start = function () {
-    if (this.running) return; this.running = true; let last = performance.now();
+    if (this.running) return; this.running = true; let last = performance.now(), moving = false;
     const step = now => {
       if (!this.running) return; this.raf = requestAnimationFrame(step);
       const busy = this.need || this.anim || this.parts.length || this.floats.length || this.goal || this.shake > 0 || this.shock.visible;
-      if(!busy)return this.stop();
+      if(!busy){if(!this.finer)return this.stop();this.finer=false;this.resize(this.w,this.h);}
+      // Only unbroken movement is timed. Less detail takes effect at once, more waits until the map rests.
+      const change = moving ? this.pace(now - last) : 0; moving = true;
+      if (change < 0) this.resize(this.w, this.h); else if (change > 0) this.finer = true;
       const dt = Math.max(0, Math.min(0.15, (now - last) / 1000 || 0.016)); last = now; this.need = false;
       this.tick(now / 1000, dt); this.place();
       this.r.render(this.scene, this.cam); this.labels();

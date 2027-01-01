@@ -1539,9 +1539,11 @@
     sc.add(new T.HemisphereLight(0xf1f4ff,0xa6a6ad,.60));
     const key=new T.DirectionalLight(0xffecd2,2.52);
     key.position.set(14,8.4,5.8);sc.add(key);field.key=key;
-    const small=field.soft||innerWidth<800||navigator.deviceMemory<=4;
-    // Compact devices use a smaller map and skip the distant formations.
-    field.compact=small;renderer.shadowMap.enabled=!field.soft;
+    // A narrow screen needs a clearer view past the crowd. That is separate
+    // from how much the device can draw.
+    field.compact=field.soft||innerWidth<800||navigator.deviceMemory<=4;
+    const small=field.lean=field.soft||W.detail.level('battle')<2;
+    renderer.shadowMap.enabled=!field.soft;
     renderer.shadowMap.type=T.PCFSoftShadowMap;
     key.castShadow=renderer.shadowMap.enabled;
     key.shadow.mapSize.setScalar(small?1024:2048);
@@ -2089,11 +2091,18 @@
     }
     resize(){
       const w=this.w=max(1,this.host.clientWidth),h=this.h=max(1,this.host.clientHeight);
-      const ratio=min(this.soft&&this.r?1:max(1.25,devicePixelRatio||1),2.25,sqrt((this.soft&&this.r?195000:this.compact?1340000:2100000)/(w*h)));
+      const ratio=this.soft&&this.r?min(1,sqrt(195000/(w*h))):W.detail.ratio('battle',w,h);
       this.cam.aspect=w/h;this.cam.updateProjectionMatrix();
       if(this.r){this.r.setPixelRatio(ratio);this.r.setSize(w,h,false);this.ink?.resize();}
       else{this.canvas.width=w*ratio;this.canvas.height=h*ratio;this.ctx.scale(ratio,ratio);}
       this.dirty=true;
+    }
+    // Called with the length of every moving frame.
+    timed(ms){
+      if(this.soft||!this.r)return;
+      if((this.pace??=W.detail.watch('battle'))(ms)>=0)return;
+      if(!W.detail.level('battle'))for(const m of this.instances)m.castShadow=false;
+      this.resize();
     }
     update(state,dt){
       this.t+=dt;const t=this.t;
