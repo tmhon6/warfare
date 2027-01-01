@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3e8d0">
+<title>Xiangyang &amp; Luoyang · Three Kingdoms</title>
+<style>
+*{box-sizing:border-box}
+:root{color:#1c1916;background:#f3e8d0;font:16px Georgia,serif;--red:#a32a1c;--paper:#f7eedb}
+body{margin:0;overflow:hidden;overscroll-behavior:none}
+#stage{position:fixed;inset:0;isolation:isolate;touch-action:none}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+button{color:inherit;font:inherit;font-weight:bold;padding:0 12px;min-height:44px;border:none;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+header,footer{position:fixed;left:0;right:0;pointer-events:none;transition:opacity .23s}
+header{top:0;display:flex;justify-content:center;padding:calc(12px + env(safe-area-inset-top)) 0 55px;background:linear-gradient(#f7ecd4e8,transparent)}
+nav,.rail{background:#fbf1dbf5;border:1px solid #53381869;box-shadow:0 3px 15px #35210f33,0 0 0 2px #fffae588;border-radius:5px;pointer-events:auto}
+nav{display:flex;padding:3px}
+nav button{display:flex;gap:8px;align-items:center;font-size:clamp(15px,3vw,19px);padding:0 clamp(10px,2.9vw,25px);min-height:42px;border-radius:3px}
+nav span{font-family:serif;font-weight:500;letter-spacing:1px;font-size:.95em}
+nav [aria-pressed=true]{color:#fff5dc;background:var(--red);box-shadow:inset 0 0 0 2px #a32a1c,inset 0 0 0 3px #f4d7a65c}
+footer{bottom:0;display:grid;justify-items:center;padding:38px 12px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#44321442)}
+.rail{width:min(390px,100%);padding:0 8px 4px;display:grid;grid-template-columns:1fr 1fr 1fr;position:relative}
+.rail button{font-size:16px;min-height:42px}
+.rail button[aria-pressed=true]{color:var(--red)}
+input{width:100%;cursor:ew-resize;height:28px;margin:0;accent-color:var(--red);grid-column:1/-1}
+aside{display:flex;align-items:center;justify-content:space-between;max-width:390px;width:100%;padding:0 0 7px}
+aside button,output{font:600 12px/1.4 system-ui;color:#fffaeb;background:#201b18bf;pointer-events:auto;border-radius:4px;min-height:35px;display:grid;place-items:center;padding:6px 10px}
+output{position:fixed;inset:auto auto calc(152px + env(safe-area-inset-bottom)) 50%;transform:translateX(-50%);text-align:center;min-width:min(340px,90vw)}
+#notice{position:fixed;inset:45% 8% auto;text-align:center;font-size:18px;line-height:1.5}
+#hint{font:600 12px system-ui;color:white;text-shadow:0 1px 3px #2a1912,0 0 5px #2a1912}
+[hidden]{display:none!important}
+.clean header,.clean footer{visibility:hidden;opacity:0}
+@media(max-width:355px){nav button{padding:0 9px;gap:5px}#hint{font-size:11px}.rail button{font-size:14px}}
+@media(max-height:530px){footer{padding-bottom:6px}header{padding-top:6px}aside{position:fixed;bottom:10px;left:10px;width:calc(100vw - 20px);max-width:none}#hint{visibility:hidden}.rail{width:min(44vw,345px)}.rail button{font-size:14px;padding:0 4px;min-height:32px}input{height:21px}output{bottom:87px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"><canvas aria-label="City model. Pinch or use arrow keys to zoom. Drag to turn. Tap to hide or show controls." tabindex="0"></canvas></div>
+<header><nav aria-label="City">
+  <button data-town="xiangyang" aria-pressed="true"><span lang="zh-Hant">襄陽</span>Xiangyang</button>
+  <button data-town="luoyang" aria-pressed="false"><span lang="zh-Hant">洛陽</span>Luoyang</button>
+</nav></header>
+<footer>
+  <aside><button id="stats" aria-expanded="false">FPS</button><span id="hint">Pinch to zoom · Drag to turn</span><button id="hide">Hide</button></aside>
+  <output hidden></output>
+  <div class="rail" role="group" aria-label="Camera">
+    <button data-view="0">Region</button><button data-view="0.5" aria-pressed="true">City</button><button data-view="1">Gate</button>
+    <input type="range" min="0" max="1000" step="1" value="500" aria-label="Distance from region to south gate">
+  </div>
+</footer>
+<div id="notice" role="status">Preparing the valley…</div>
+<script src="../dist/lib/three.min.js"></script>
+<script>window.WARFARE={};</script>
+<script src="../dist/art/biomes.js"></script>
+<script src="../dist/art/landmarks.js"></script>
+<script src="plans.js"></script>
+<script src="ink.js"></script>
+<script src="land.js"></script>
+<script src="pavilions.js"></script>
+<script src="speed.js"></script>
+<script src="study.js"></script>
+</body>
+</html>
