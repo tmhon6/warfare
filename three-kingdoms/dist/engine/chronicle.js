@@ -320,7 +320,7 @@ W.turnMap=function(canvas,g,from,to,wide=false,progress=1,many=null){
  }
 };
 W.historicalCampaign=function(){
- const K=W.ui==='ko',word=(en,ko)=>K?ko:en;
+ const K=W.ui==='ko',word=(en,ko)=>W.say(en,ko);
  const g=new W.Game(W.scenarios['three-kingdoms'],'shu',null,()=>.5,'208');
  g.s.year0=184;
  Object.assign(g.F,{jin:{id:'jin',color:'#ba82c8'},court:{id:'court',color:'#be5050'},yuan:{id:'yuan',color:'#c89842'}});

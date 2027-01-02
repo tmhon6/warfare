@@ -274,6 +274,7 @@ dialog.nameGrid main{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;paddi
 dialog.nameGrid .scriptHeading{font:600 14px/1.4 var(--body);text-align:center;color:#eac992;padding:2px 0}
 dialog.nameGrid main button{flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;min-height:64px;padding:7px 4px;font-size:15px;overflow-wrap:anywhere}
 dialog.nameGrid main button[data-script=zh]{grid-column:2;grid-row:2 / span 2}
+dialog.nameGrid main button[data-script=vi]{grid-column:1/-1}
 dialog.nameGrid main button[data-script=auto]{grid-column:1/-1;min-height:44px}
 dialog.nameGrid main button small{font:500 17px/1.2 Georgia,serif;text-align:center;max-width:100%}
 dialog.nameGrid main button[aria-pressed=true]{background:#f4d49c;color:#271d14}
@@ -485,7 +486,9 @@ body :is(#home,#setup,#box,#novel,#bookReader,#folio,.collectionNav,dialog) butt
 dialog.startPreferences main{display:block;padding:14px 16px 18px}
 dialog.startPreferences section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 dialog.startPreferences h3{margin:18px 0 7px;padding:14px 0 0;border-top:1px solid #997b4e77;color:#ffe3ad;font:500 19px/1.25 var(--display);text-align:center}
-dialog.startPreferences .uiChoices button{min-height:46px;font-size:16px}
+dialog.startPreferences .uiChoices{grid-template-columns:repeat(6,minmax(0,1fr))}
+dialog.startPreferences .uiChoices button{min-height:46px;font-size:16px;grid-column:span 2}
+dialog.startPreferences .uiChoices button:nth-child(n+4){grid-column:span 3}
 dialog.startPreferences header{flex:none}
 @media(max-height:560px){
  dialog.startPreferences main{padding:8px 12px 12px}

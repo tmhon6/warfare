@@ -6,7 +6,8 @@ const filter=$('#filter'),museum=$('#museum'),fav=$('#favorites'),save=$('#save'
 const dialog=$('#artifact'),info=$('#collectionInfo');
 const prefs='tiger:reading:v2',listKey='art-shortlist-1';
 const defaults={en:'zh',ko:'hangul',tw:'hanja',cn:'hanzi',ja:'kanji'};
-const tags={hangul:'ko',ko:'ko-Latn',kanji:'ja',ja:'ja-Latn',zh:'zh-Latn',hanja:'zh-Hant',hanzi:'zh-Hans'};
+const byUi=()=>defaults[W.codeOf(W.ui)];
+const tags={vi:'vi',th:'th',thl:'th-Latn',hangul:'ko',ko:'ko-Latn',kanji:'ja',ja:'ja-Latn',zh:'zh-Latn',hanja:'zh-Hant',hanzi:'zh-Hans'};
 const key=i=>rows[i][1]+'-'+rows[i][2];
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 let picks=new Set(),only=false,visible=[],opened=[],current=-1;
@@ -14,14 +15,15 @@ function restore(){
  let pair;
  try{pair=JSON.parse(localStorage.getItem(prefs));}catch{}
  const browser=/^ko/i.test(navigator.language)?'ko':/^ja/i.test(navigator.language)?'ja':/^zh/i.test(navigator.language)?(/tw|hant|hk|mo/i.test(navigator.language)?'tw':'cn'):'en';
- W.ui=Object.hasOwn(defaults,pair?.[0])?pair[0]:browser;
+ const code=Object.hasOwn(defaults,pair?.[0])?pair[0]:browser;
+ W.ui=W.uiOf(code);
  W.nameStyle=Object.hasOwn(tags,pair?.[1])?pair[1]:'auto';
- W.lang=W.nameStyle==='auto'?defaults[W.ui]:W.nameStyle;
+ W.lang=W.nameStyle==='auto'?byUi():W.nameStyle;
  try{picks=new Set(JSON.parse(localStorage.getItem(listKey)||'[]'));}catch{}
 }
 restore();
-const L=(en,ko)=>W.ui==='ko'?ko:en;
-document.documentElement.lang=L('en','ko');
+const L=(en,ko)=>W.say(en,ko);
+document.documentElement.lang=W.ui;
 const title=L('Museum','박물관'),about=L('About','소개');
 document.title=W.brandFor(W.lang,W.ui,true).full+' · '+title;
 const star='<svg class="star" aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 3 6.5 7 1-5.1 5 1.2 7-6.1-3.4-6.1 3.4 1.2-7-5.1-5 7-1Z"/></svg>';
@@ -44,7 +46,7 @@ const labels=[
 const name=i=>L(...labels[i]);
 function word(id){
  const s=W.lang,t=terms[id],extra=s==='ja'?t.kanji:['hangul','zh','ko'].includes(s)?t.hanja:'';
- return t[s]+(extra?' ('+extra+')':'');
+ return (t[s]||t.zh)+(extra?' ('+extra+')':'');
 }
 const caption=i=>'<span class="study" lang="'+tags[W.lang]+'">'+esc(word(i+1))+'</span>';
 function dateLine(i){
@@ -195,9 +197,13 @@ save.onclick=()=>{
  a.href=URL.createObjectURL(new Blob([picked.join('\n')],{type:'text/plain'}));a.download='Hidden-Tiger-Picks.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 };
 W.applyPreference=(kind,value)=>{
- if(kind!=='names')return;
- W.nameStyle=value;W.lang=value==='auto'?defaults[W.ui]:value;
- try{localStorage.setItem(prefs,JSON.stringify([W.ui,value,'match']));}catch{}
+ if(kind==='language'){
+  const code=W.uiOf(value)?value:'en';
+  try{localStorage.setItem(prefs,JSON.stringify([code,W.nameStyle]));}catch{}
+  return location.reload();
+ }
+ W.nameStyle=value;W.lang=value==='auto'?byUi():value;
+ try{localStorage.setItem(prefs,JSON.stringify([W.codeOf(W.ui),value,'match']));}catch{}
  render();if(dialog.open)detail(current);W.refreshExhibit?.();
 };
 window.addEventListener('pageshow',e=>{if(e.persisted){restore();render();if(dialog.open)detail(current);W.refreshExhibit?.();}});

@@ -12,7 +12,7 @@ const ctx=new Proxy({
 },{get:(o,k)=>o[k]??noop});
 global.document={createElement(){return {getContext:()=>ctx}}};
 global.Path2D=class {moveTo(){} lineTo(){} closePath(){} quadraticCurveTo(){} bezierCurveTo(){}};
-for(const f of ['engine/core','engine/rivers','engine/landscape','art/coasts','engine/scenery','scenarios/three-kingdoms',
+for(const f of ['engine/tongues','engine/core','engine/rivers','engine/landscape','art/coasts','engine/scenery','scenarios/three-kingdoms',
                 'engine/masonry','engine/figures','engine/countryside','engine/city3d'])require('./dist/'+f+'.js');
 global.WARFARE.whenArt??=noop;
 const W=global.WARFARE,scn=W.scenarios['three-kingdoms'];

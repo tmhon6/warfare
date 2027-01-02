@@ -6,7 +6,7 @@
   const exit=document.exitFullscreen||document.webkitExitFullscreen;
   const active=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
   // Media and gallery pages share this menu but do not load the book editions.
-  const local=(en,ko,tw,ja,cn)=>W.local?W.local(en,ko,tw,ja,cn):({ko,tw,ja,cn:cn||tw})[W.ui]||en;
+  const local=(en,ko,tw,ja,cn)=>W.local(en,ko,tw,ja,cn);
   const label=()=>active()?local('Exit full screen','전체 화면 종료','退出全螢幕','全画面を終了','退出全屏'):
     local('Full screen','전체 화면','全螢幕','全画面','全屏');
   const icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+

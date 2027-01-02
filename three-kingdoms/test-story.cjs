@@ -1,7 +1,7 @@
 // Run with Node 18+ from this directory. No downloads or browser required.
 const assert = require('node:assert/strict');
 global.window = global;
-for (const path of ['engine/core', 'scenarios/three-kingdoms', 'engine/roster',
+for (const path of ['engine/tongues','engine/core', 'scenarios/three-kingdoms', 'engine/roster', 'engine/namesakes',
                     'engine/simplified', 'engine/names', 'engine/chronicle', 'engine/historyPlay']) {
   require('./dist/' + path + '.js');
 }
@@ -9,7 +9,7 @@ const W = global.WARFARE;
 const names = new Set(W.castIndex.map(row => row[1][2]));
 let battles = 0, marches = 0;
 for (const ui of ['en', 'ko']) {
-  for (const script of ['zh','hangul','hanja','hanzi','ko','ja','kanji']) {
+  for (const script of ['zh','hangul','hanja','hanzi','ko','ja','kanji','vi','th','thl']) {
     W.ui = ui;
     W.lang = script;
     const replay = W.historicalCampaign();
@@ -47,5 +47,5 @@ for (const ui of ['en', 'ko']) {
     assert.equal(replay.game.owned('free').length, 35);
   }
 }
-console.log('47 events, ' + battles/14 + ' battles, ' + marches/14 +
-            ' marches, 2 interfaces, 7 name styles and isolated tactical choices passed.');
+console.log('47 events, ' + battles/20 + ' battles, ' + marches/20 +
+            ' marches, 2 interfaces, 10 name styles and isolated tactical choices passed.');

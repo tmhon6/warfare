@@ -9,7 +9,8 @@ WARFARE.register({
   /* how names are written: each language in its own script and in roman letters. The first is the default. hanja supplies traditional Korean readings on demand. */
   langs: [
     { id: 'hangul', label: '한글' }, { id: 'hanzi', label: '简体中文' }, { id: 'hanja', label: '繁體中文' }, { id: 'kanji', label: '日本語' },
-    { id: 'ko', label: { en: 'Korean romaja', ko: '한국어 로마자' } }, { id: 'zh', label: { en: 'Pinyin', ko: '중국어 병음' } }, { id: 'ja', label: { en: 'Rōmaji', ko: '일본어 로마자' } }
+    { id: 'ko', label: { en: 'Korean romaja', ko: '한국어 로마자' } }, { id: 'zh', label: { en: 'Pinyin', ko: '중국어 병음' } }, { id: 'ja', label: { en: 'Rōmaji', ko: '일본어 로마자' } },
+    { id: 'vi', label: 'Tiếng Việt' }, { id: 'th', label: 'ไทย' }, { id: 'thl', label: { en: 'Thai romanized', ko: '태국어 로마자' } }
   ],
   blurb: {
     en: 'The Han empire has broken apart. {f:wei} holds the north, {f:shu} the mountains of the west and {f:wu} the great river. Unite the realm.',

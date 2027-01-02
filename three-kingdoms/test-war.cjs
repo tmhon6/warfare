@@ -1,6 +1,6 @@
 // The war of deception: reports, banners, limits and losses. Run: node test-war.cjs
 const assert=require('assert');global.window=global;
-for(const f of ['engine/core','scenarios/three-kingdoms','engine/paths','engine/wings','engine/bout','engine/fray'])require('./dist/'+f+'.js');
+for(const f of ['engine/tongues','engine/core','scenarios/three-kingdoms','engine/paths','engine/wings','engine/bout','engine/fray'])require('./dist/'+f+'.js');
 const W=global.WARFARE;W.ui='en';W.lang='zh';const S=W.scenarios['three-kingdoms'];
 const rng=seed=>{let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};
 const make=(side,year,seed)=>{const g=new W.Game(W.withPath(S,{grand:true,year}),side,null,rng(seed),year);g.muster();return g.beguile();};

@@ -2,7 +2,7 @@
 // mounted while visitors switch between the other parts of the collection.
 (function(W){
 'use strict';
-const $=s=>document.querySelector(s),L=(en,ko)=>W.ui==='ko'?ko:en;
+const $=s=>document.querySelector(s),L=(en,ko)=>W.say(en,ko);
 W.local??=L;
 const rooms={objects:L('Artifacts','유물'),opera:L('Opera art','경극 그림'),films:L('Films','영상'),art:L('Game art','게임 그림')};
 const exhibit=$('#exhibit'),view=$('#showcase'),contents=view.querySelector('article');
@@ -58,7 +58,7 @@ const stills=[
 ];
 const chapter=n=>L('Chapter '+n,'제'+n+'회');
 const names=new Map(W.castIndex.map(([,forms])=>[forms[2],forms]));
-const who=i=>names.get(cast[i][1])[['zh','hangul','hanja','hanzi','kanji','ko','ja'].indexOf(W.lang)]||cast[i][1];
+const who=i=>names.get(cast[i][1])[W.nameKeys.indexOf(W.lang)]||cast[i][1];
 const face=i=>{
  const slot=cast[i][2];
  return typeof slot==='number'?'<span class="faceTile" style="background-position:'+slot%3*50+'% '+Math.floor(slot/3)*50+'%"></span>':

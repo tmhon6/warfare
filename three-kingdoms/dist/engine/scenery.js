@@ -379,8 +379,8 @@ const features=[
   '바다 건너 서쪽의 강 하구를 보세요. 건업이 강 하류를 지킵니다.']
 ];
 W.landmarksList=()=>features.map(([id,x,y,kind,zh,hangul,hanja,hanzi,kanji,ko,ja,en,kr])=>({
- id,x,y,kind,title:({zh,hangul,hanja,hanzi,kanji,ko,ja})[W.lang]||zh,
- body:W.nameText((W.ui==='ko'?kr:en).replaceAll('Chang’an',"Chang'an").replaceAll('Yong’an',"Yong'an"))
+ id,x,y,kind,title:({zh,hangul,hanja,hanzi,kanji,ko,ja})[W.lang]||(n=>n&&n!==zh?n:W.say(zh))(W.namesake(hanja,zh)[W.lang]),
+ body:W.nameText(W.say(en,kr).replaceAll('Chang’an',"Chang'an").replaceAll('Yong’an',"Yong'an"))
 }));
 W.chartNames=(c,k,w,h,project,blocked)=>{
  W.geoHits=[];

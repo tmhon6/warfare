@@ -1,7 +1,7 @@
 // Turn-based skirmish. Movement is free until the admiral gives an order.
 (function(W){
 'use strict';
-const L=(en,ko)=>W.ui==='ko'?ko:en;
+const L=(en,ko)=>W.say(en,ko);
 const fleet=()=>L('River fleet','수군'),battle=()=>L('River battle','수전');
 const control=(action,text,attrs='')=>'<button class="navKey" data-order="'+action+'" '+attrs+'>'+text+'</button>';
 const label=(game,r)=>W.nm(game.P[r.from])+' → '+W.nm(game.P[r.to]);

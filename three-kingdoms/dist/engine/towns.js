@@ -634,7 +634,7 @@ function landmarks(c,o,w,h){
   c.save();c.font='600 12px Georgia,serif';c.globalAlpha=smooth((k-6.1)/1.85);
   const tags=[];
   for(const [a,b,en,ko] of points){
-    const title=W.ui==='ko'?ko:en;
+    const title=W.say(en,ko);
     const u=x+k*(a*Math.cos(tilt)-b*Math.sin(tilt)),v=y+k*(b*Math.cos(tilt)+a*Math.sin(tilt))+9;
     const span=c.measureText(title).width+11;
     if(u<span/2+5||u>w-span/2-5||v<96||v>h-58||u<63&&v>h-160||u+span/2>w-98&&v<109||

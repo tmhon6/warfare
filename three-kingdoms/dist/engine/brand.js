@@ -5,11 +5,11 @@
  const names={
    hangul:['숨은 호랑이','ko'],ko:['Sumeun Horangi','ko-Latn'],
    hanzi:['伏虎','zh-Hans'],hanja:['伏虎','zh-Hant'],zh:['Fúhǔ','zh-Latn'],
-   kanji:['潜む虎','ja'],ja:['Hisomu Tora','ja-Latn']
+   vi:['Phục Hổ','vi'],kanji:['潜む虎','ja'],ja:['Hisomu Tora','ja-Latn']
  };
  const fallback={ko:'hangul',cn:'hanzi',tw:'hanja','zh-CN':'hanzi','zh-TW':'hanja',ja:'kanji'};
  // In a move or story sentence keep the existing English vocabulary for Pinyin mode.
- W.tigerName=()=>W.lang==='zh'?'Hidden Tiger':names[W.lang]?.[0]||'Hidden Tiger';
+ W.tigerName=()=>W.lang!=='zh'&&names[W.lang]?.[0]||names[fallback[W.ui]]?.[0]||'Hidden Tiger';
  W.brandFor=(script=W.lang,ui=W.ui,board=!!W.campaign)=>{
    const main=board?'Three Kingdoms':'Hidden Tiger',choice=Object.hasOwn(names,script)?script:fallback[ui];
    const [sub='',lang='en']=board?['三國志','zh-Hant']:names[choice]||[];

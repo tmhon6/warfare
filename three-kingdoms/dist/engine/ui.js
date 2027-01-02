@@ -108,7 +108,7 @@
     (['reading','names'].some(key=>query.has(key))&&!['tutorial','history','officers','title','story','explore'].some(key=>query.has(key)));
   const openAtlas=new URL(location.href).searchParams.get('atlas');
   let scn = null, game = null, sel = null, target = null, tried = null, sendN = 0, flash = null, m3 = null, busy = false, skip = false, lastGold = null, startId = null, newsFrom = null, newsTitle = '', fight = null, pendCard = -1, want3d = !!(W.Map3D&&window.THREE);
-  const savedUI=()=>{const ui=W.readingPreference?.()?.[0];return ['ko','en'].includes(ui)?ui:store.get('ui')||(/^ko/i.test(navigator.language)?'ko':'en');};
+  const savedUI=()=>{const ui=W.uiOf(W.readingPreference?.()?.[0])||store.get('ui')||W.uiByBrowser();return W.words||!/^zh|^ja/.test(ui)?ui:'en';};
   W.ui=savedUI();
 
   if(W.screenButton&&$('menuBtn'))$('menuBtn').insertAdjacentHTML('afterend',W.screenButton());
@@ -125,9 +125,9 @@
     $('version').textContent=W.version;
     $('mapBack').textContent=W.nav.back();
     $('top').querySelector('.helpKey').textContent=guideLabel();
-    $('menuBtn').title=W.ui==='ko'?'메뉴':'Menu';
-    $('menuBtn').setAttribute('aria-label',W.ui==='ko'?'메뉴':'Menu');
-    document.title=brand.full+' · '+(W.ui==='ko'?'전략 지도':'Strategy board');
+    $('menuBtn').title=W.say('Menu','메뉴');
+    $('menuBtn').setAttribute('aria-label',W.say('Menu','메뉴'));
+    document.title=brand.full+' · '+W.say('Strategy board','전략 지도');
     for(const link of document.querySelectorAll('a[data-t="allGames"]')){
       link.innerHTML='<span aria-hidden="true">←</span> '+W.titleMark(brand);
     }
@@ -143,7 +143,7 @@
     })));
   }
   function seg(act, list, cur) { return '<div class="seg">' + list.map(l => '<button data-act="' + act + '" data-v="' + l[0] + '" aria-pressed="' + (cur === l[0]) + '" class="' + (cur === l[0] ? 'on' : '') + '">' + l[1] + '</button>').join('') + '</div>'; }
-  const uiSeg = () => seg('ui', [['ko', '한국어'], ['en', 'English']], W.ui);
+  const uiSeg = () => seg('ui', ['en','ko','zh-CN','zh-TW','ja'].map(k=>[k,W.uiName(k)]), W.ui);
   // Keep the UI and proper names independent, even before a campaign exists.
   function boardPickers(){
     return '<div class="boardPickers">'+W.nav.menu()+W.screenButton()+helpKey()+W.nav.language(false)+'</div>';
@@ -152,17 +152,17 @@
   W.sound = store.get('sound') !== false;
   const soundBtn = () => '<button class="sound" data-act="sound" aria-label="' + t('sound') + '" aria-pressed="' + W.sound + '">' + icon(W.sound ? 'sound' : 'mute') + '</button>';
   const zhWar='three-kingdoms';
-  const lang=(en,ko)=>W.ui==='ko'?ko:en;
+  const lang=(en,ko)=>W.say(en,ko);
   let characterCache;
   const characterRole=g=>g.id.startsWith('novel-')?({M:lang('Arts and medicine','의술과 도술'),R:lang('Royal court','황실'),S:lang('Court and counsel','조정과 책략'),G:lang('Warrior','무장')})[g.type]||lang('Story character','이야기 인물'):W.characterRole(g.id);
   W.readProfile=readProfile;
   if (W.tianshui) return W.tianshui(soundBtn);
   function boardScript(id){
-    return (id==='three-kingdoms'&&W.sharedScript())||store.get('lang:'+id)||(W.ui==='ko'?'hangul':'zh');
+    return (id==='three-kingdoms'&&W.sharedScript())||store.get('lang:'+id)||W.usualNames(W.ui);
   }
   function chooseScript(id,script){
     store.set('lang:'+id,script);
-    if(id==='three-kingdoms')W.saveReading(W.readingPreference()?.[0]||W.ui,script);
+    if(id==='three-kingdoms')W.saveReading(W.readingPreference()?.[0]||W.codeOf(W.ui),script);
   }
   if(boardOnly){
     const url=new URL(location.href),style=url.searchParams.get('names');
@@ -171,12 +171,14 @@
     const requested=['en','ko','ja','tw','cn'].includes(pair?.[0]);
     if(requested||style==='auto'||W.scenarios['three-kingdoms'].langs.some(l=>l.id===style)){
       const script=style==='auto'||W.scenarios['three-kingdoms'].langs.some(l=>l.id===style)?style:reading==='en'?(W.sharedScript()||'zh'):pair[1];
-      if(requested&&['en','ko'].includes(pair[0])){W.ui=pair[0];store.set('ui',W.ui);}
-      W.saveReading(requested?pair[0]:W.readingPreference()?.[0]||W.ui,script);
+      if(requested&&(W.words||['en','ko'].includes(pair[0]))){W.ui=W.uiOf(pair[0]);store.set('ui',W.ui);}
+      W.saveReading(requested?pair[0]:W.readingPreference()?.[0]||W.codeOf(W.ui),script);
       url.searchParams.delete('names');url.searchParams.delete('reading');
       try{history.replaceState(history.state,'',url.href);}catch{}
     }
     function syncMapScript(){
+      const far=W.uiOf(W.readingPreference?.()?.[0]);
+      if(/^zh|^ja/.test(far)&&!W.words)return W.withWords(far,syncMapScript);
       const ui=savedUI(),script=boardScript(scn?.id||zhWar);
       if(busy||fight||lessonMode||script===W.lang&&ui===W.ui)return;
       W.ui=ui;W.lang=script;
@@ -197,6 +199,7 @@
       const strings=W.STR[lang];
       strings.toBattle=strings.mapHit;strings.h8=strings.fieldInfo;
     }
+    for(const lang of ['zh-TW','zh-CN','ja'])if(W.STR[lang])for(const k of ['allWars','wars','toBattle','h8','howLive'])delete W.STR[lang][k];
   }
   const canResume = (s, v) => v && v.v === 3 && v.scn === s.id && !v.over;
   const shortSave = (s,sv)=>{
@@ -354,12 +357,14 @@
   W.applyPreference=(key,value)=>{
     const id=scn?.id||zhWar;
     if(key==='language'){
+      value=W.uiOf(value)||'en';
+      if(/^zh|^ja/.test(value)&&!W.words)return W.withWords(value,()=>{W.applyPreference(key,value);W.afterWords?.()});
       const prior=W.readingPreference()?.[1]||store.get('lang:'+id)||W.lang;
       // Names follow the language unless the player picked another style on purpose:
       // English with Pinyin becomes Korean with Hangul, and back again.
-      const usual=u=>u==='ko'?'hangul':'zh',next=prior===usual(W.ui)?usual(value):prior;
+      const usual=W.usualNames,next=prior===usual(W.ui)?usual(value):prior;
       if(next!==prior)store.set('lang:'+id,next);
-      W.ui=value;store.set('ui',W.ui);W.saveReading(W.ui,next);
+      W.ui=value;store.set('ui',W.ui);W.saveReading(W.codeOf(W.ui),next);
     }else chooseScript(id,value);
     W.lang=boardScript(id);renderReading();
   };
@@ -1655,9 +1660,9 @@
     $('tSide').querySelector('i,.factionMark').outerHTML=W.factionMark(game.F[me]);
     $('tMe').textContent = me==='lord'?lang('You','나'):W.kingdomName(game.F[me].name,true); $('tSide').style.setProperty('--c', game.F[me].color); $('tSide').dataset.act = 'side'; $('tSide').dataset.v = me;
     const years=Math.floor(s.turn/4),months=(s.turn%4)*3;
-    const elapsed=W.ui==='ko'?years+'년 '+months+'개월':years+'y '+months+'mo';
-    const timeLabel=W.ui==='ko'?elapsed+' 경과':years+' year'+(years===1?'':'s')+' and '+months+' months elapsed';
-    $('tDate').innerHTML='<span>'+esc(game.date())+'</span><small id="elapsed" aria-label="'+timeLabel+'">'+'+'+elapsed+'<span>'+(W.ui==='ko'?' 경과':' elapsed')+'</span></small>';
+    const elapsed=W.say(years+'y '+months+'mo',years+'년 '+months+'개월');
+    const timeLabel=W.say(years+' year'+(years===1?'':'s')+' and '+months+' months elapsed',elapsed+' 경과');
+    $('tDate').innerHTML='<span>'+esc(game.date())+'</span><small id="elapsed" aria-label="'+timeLabel+'">'+'+'+elapsed+'<span>'+W.say(' elapsed',' 경과')+'</span></small>';
     $('tSide').title=timeLabel;
     $('tGold').textContent = F.gold; $('tInc').textContent = t('perSeason', game.income(me)); $('tArmy').textContent = W.shortArmy(game.troops(me)); $('tArmy').title=num(game.troops(me)); $('tCap').textContent = '/ ' + W.shortArmy(game.supply(me));
     if (lastGold !== null && lastGold !== F.gold) { const g = $('tGold'); g.classList.remove('bump'); void g.offsetWidth; g.classList.add('bump'); } lastGold = F.gold;
@@ -1801,7 +1806,7 @@
   }
   // This introduction always describes the historical founders. A later start
   // can have different rulers and a saved campaign may have changed owners.
-  const primerTitle=()=>W.ui==='ko'?'삼국 시대란?':'What were the Three Kingdoms?';
+  const primerTitle=()=>W.say('What were the Three Kingdoms?','삼국 시대란?');
   function primerButton(){
     return '<button class="primerLink" data-act="primer">'+primerTitle()+'</button>';
   }
@@ -1809,14 +1814,14 @@
   const historyLabel=()=>lang('History','역사');
   function primer(){modal(historyArticle());}
   function historyArticle(){
-    const K=W.ui==='ko', data=W.scenarios['three-kingdoms'];
+    const data=W.scenarios['three-kingdoms'];
     const rulers=[
       ['wei','caocao','In the north, $ united rival armies. His son became the first emperor of {kingdom}.','북쪽을 통일한 $의 아들이 첫 황제가 되었어요.'],
       ['shu','liubei','In the southwest, $ built {kingdom} behind mountain passes and vowed to carry on the Han dynasty.','서남쪽에 나라를 세운 $의 꿈은 한 왕조를 잇는 것이었어요.'],
       ['wu','sunquan','In the southeast, $ ruled {kingdom}. His fleet guarded the great Yangtze River.','동남쪽을 다스린 $의 수군은 장강을 지켰어요.']
     ].map(([fid,gid,en,ko])=>{
       const f=data.factions.find(o=>o.id===fid),g=data.generals.find(o=>o.id===gid);
-      const short=K?ko:en;
+      const short=W.say(en,ko);
       const name=annotated(g),label=annotated(f);
       const sentence=short.replace('$',name).replace('{kingdom}',esc(W.nm(f))).replace('the Han dynasty','the '+W.historyName('han')+' dynasty');
       return '<div class="historyRow" style="--king:'+f.color+'">'+campaign.face(g,f)+'<div><h3>'+label+'</h3><p>'+sentence+'</p></div></div>';
@@ -1825,7 +1830,7 @@
     return '<article class="historyCard"><header><h2>'+primerTitle()+'</h2>'+gameBtn('close',W.nav.back())+'</header><p>'+intro+'</p>'+rulers+
       '<h3>'+lang('The history','역사서')+' · 三國志</h3><p>'+record+'</p><h3>'+lang('The novel','소설')+' · 三國演義</h3><p>'+romance+'</p></article>';
   }
-  function guideLabel(){return W.ui==='ko'?'도움말':'Help';}
+  function guideLabel(){return W.say('Help','도움말');}
   function helpKey(){return '<button type="button" class="navKey helpKey" data-act="explore" aria-haspopup="dialog">'+guideLabel()+'</button>';}
   function menuArt(){
     const symbols={chart:'atlas',brief:'table',advisors:'people',offers:'feather',goals:'goals',who:'hold',navy:'ship',log:'scroll',recapStage:'replay',
@@ -1902,7 +1907,7 @@
   }
   function campaignProgress(){
     const count=game.owned(game.s.player).length,goal=Math.ceil(game.ids.length*game.rules.grandShare);
-    return '<div class="seasonProgress"><b>'+lang('Year ','')+(Math.floor(game.s.turn/4)+1)+lang(' · ','년 차 · ')+game.date()+'</b><b>'+count+' / '+goal+'</b></div>'+
+    return '<div class="seasonProgress"><b>'+lang('Year '+(Math.floor(game.s.turn/4)+1)+' · '+game.date(),(Math.floor(game.s.turn/4)+1)+'년 차 · '+game.date())+'</b><b>'+count+' / '+goal+'</b></div>'+
       '<div class="meter"><i style="width:'+Math.min(100,100*count/goal)+'%"></i></div>';
   }
   function chronicle(list, title) {
@@ -2384,7 +2389,7 @@
     else if (a === 'locate' || a === 'route') locate(v, b.dataset.from);
     else if (a === 'plus' || a === 'minus') zoom(a === 'plus' ? 1.7 : 1/1.7,cw/2,ch/2);
     else if (a === 'home') { if(game&&!lessonMode&&!game.s.over){if(sel&&game.owns(game.s.player,sel))store.set('city',sel);save();} $('modal').classList.remove('on'); home(); }
-    else if (a === 'ui') { W.ui = v; store.set('ui', v); words(); if (game) { menu('settings'); refresh(); } else if (scn) setup(scn.id); else home(); }
+    else if (a === 'ui') W.applyPreference('language',v);
     else if (a === 'lang') { W.lang = v; chooseScript(scn.id,v);boardTitle(); if (game) { menu('settings'); refresh(); } else setup(scn.id); }
     else if(a==='today')W.locator();
     else if(a==='findLand')findLand(v);
@@ -2412,7 +2417,7 @@
       // The northern expeditions open with their film: Zhao Yun at the gate of Tianshui.
       const first=scn.starts.find(x=>String(x.id)===String(startId))||scn.starts[0],north=String(first.id)==='228';
       store.del('film0:'+scn.id);store.del('film1:'+scn.id);if(north)store.set('film0:'+scn.id,1);
-      if(campaign)interlude(north?0:null,go,[lang('Three Kingdoms','삼국지'),first.year+(W.ui==='en'?' CE':W.ui==='ko'?'년':''),W.tx(first.name)]);else go();
+      if(campaign)interlude(north?0:null,go,[lang('Three Kingdoms','삼국지'),first.year+(W.ui==='en'?' CE':W.ui==='ko'?'년':'年'),W.tx(first.name)]);else go();
     }
     else if(a==='firstGame'){
       const first=scn.starts.find(x=>String(x.year)==='208');

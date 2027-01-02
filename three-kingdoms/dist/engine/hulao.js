@@ -4,12 +4,12 @@
 'use strict';
 const {sin,cos,PI,abs,min,max,hypot,atan2}=Math;
 const clamp=x=>max(0,min(x,1)),ease=x=>(x=clamp(x),x*x*(3-2*x));
-const txt=(en,ko)=>W.ui==='ko'?ko:en;
-const names=['zh','hangul','hanja','hanzi','kanji','ko','ja'];
+const txt=(en,ko)=>W.say(en,ko);
+const names=W.nameKeys;
 const name=id=>W.castIndex.find(row=>row[1][2]===id)[1][max(0,names.indexOf(W.lang))];
 const ink='#15151b',gold='#ecc277',ivory='#fff2cf',red='#bb3c25',teal='#357977';
-const horseName=()=>['Red Hare','적토마','赤兔馬','赤兔马','赤兎馬','Jeoktoma','Sekitoba'][max(0,names.indexOf(W.lang))];
-const pass=()=>['Hulao Pass','호로관','虎牢關','虎牢关','虎牢関','Horogwan','Korōkan'][max(0,names.indexOf(W.lang))];
+const horseName=()=>['Red Hare','적토마','赤兔馬','赤兔马','赤兎馬','Jeoktoma','Sekitoba','Xích Thố','เซ็กเธาว์','Sek Thao'][max(0,names.indexOf(W.lang))];
+const pass=()=>['Hulao Pass','호로관','虎牢關','虎牢关','虎牢関','Horogwan','Korōkan','Hổ Lao Quan','เฮาโลก๋วน','Haolokuan'][max(0,names.indexOf(W.lang))];
 function art(c){
  const paths=new Map();
  function path(d,color,border=ink,width=2){

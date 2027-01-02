@@ -8,15 +8,16 @@ const languages={
 const scripts={
  zh:['Pinyin','Zhuge Liang','zh-Latn'],ko:['Romaja','Jegal Ryang','ko-Latn'],ja:['Rōmaji','Shokatsu Ryō','ja-Latn'],
  hangul:['한국어','제갈량','ko'],hanzi:['简体中文','诸葛亮','zh-Hans'],
- hanja:['Traditional · 繁體中文','諸葛亮','zh-Hant'],kanji:['日本語','諸葛亮','ja']
+ hanja:['Traditional · 繁體中文','諸葛亮','zh-Hant'],kanji:['日本語','諸葛亮','ja'],
+ vi:['Tiếng Việt','Gia Cát Lượng','vi'],th:['ไทย','ขงเบ้ง','th'],thl:['Thai · Latin','Khongbeng','th-Latn']
 };
-W.local=(en,ko,tw,ja,cn)=>W.ui==='ko'?ko:W.ui==='ja'?ja:W.ui==='zh-TW'?tw:W.ui==='zh-CN'?cn||W.simplify(tw):en;
 W.edition=()=>{
  const url=new URL(location.href),requested=url.searchParams.get('reading');
  const valid=(map,id)=>Object.prototype.hasOwnProperty.call(map,id);
  const browser=navigator.language||'en';
  const auto=/^ko/i.test(browser)?'ko':/^ja/i.test(browser)?'ja':/^zh/i.test(browser)?(/tw|hant|hk|mo/i.test(browser)?'tw':'cn'):'en';
  W.setReading=(lang,style,persist=true)=>{
+  if(W.uiOf(lang)!=='en'&&W.uiOf(lang)!=='ko'&&!W.words&&W.withWords)return W.withWords(W.uiOf(lang),()=>{W.setReading(lang,style,persist);W.afterWords?.()});
   if(!valid(languages,lang)||!(style==='auto'||valid(scripts,style)))return;
   W.readingMode=lang;W.nameStyle=style;
   W.ui=languages[lang][1];W.lang=style==='auto'?languages[lang][2]:style;

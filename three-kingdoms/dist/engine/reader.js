@@ -109,6 +109,8 @@ for(const [spelling,id] of Object.entries({...additions,...later})){
  if(indexed.has(id)&&!Object.hasOwn(aliases,spelling))aliases[spelling]=id;
 }
 const keys=['zh','hangul','hanja','hanzi','kanji','ko','ja'];
+// The spelling a reader has chosen, from a row in that order.
+const form=row=>row&&(row[keys.indexOf(W.lang)]||W.namesake(row[2],row[0])[W.lang]||row[0]);
 // Historical terms in the English edition. Use full phrases first so a
 // dynasty never replaces the surname in Han Sui or the Wei in Jiang Wei.
 const era={
@@ -130,13 +132,13 @@ const era={
  'Han River':['Han River','한수','漢水','汉水','漢水','Hansu','Kansui'],
  'Han Waters':['Han River','한수','漢水','汉水','漢水','Hansu','Kansui']
 };
-W.historyName=id=>({
+W.historyName=id=>form(({
  chen:['Chen Shou','진수','陳壽','陈寿','陳寿','Jin Su','Chin Ju'],
  luo:['Luo Guanzhong','나관중','羅貫中','罗贯中','羅貫中','Na Gwanjung','Ra Kanchū'],
  records:['Sanguozhi','삼국지','三國志','三国志','三国志','Samgukji','Sangokushi'],
  romance:['Sanguo Yanyi','삼국지연의','三國演義','三国演义','三国志演義','Samgukji Yeonui','Sangokushi Engi'],
  han:era.Han
-})[id][keys.indexOf(W.lang)]||id;
+})[id])||id;
 W.historyText=()=>{
  const ko=W.ui==='ko',chen=W.historyName('chen'),luo=W.historyName('luo');
  const author=(label,original)=>label===original?original:label+(ko?'':' ')+'('+original+')';
@@ -147,6 +149,14 @@ W.historyText=()=>{
  };
  const records=title('records','三國志'),romance=title('romance','三國演義');
  const [wei,shu,wu]=['Wei','Shu','Wu'].map(id=>W.kingdomName(W.bookForm(id)));
+ if(W.cjk()){
+   const ja=W.ui==='ja',s=(tw,jp)=>ja?jp:W.ui==='zh-CN'?W.simplify(tw):tw,who=(name,own)=>name===own||!W.mixed&&/[\u3400-\u9fff]/.test(name)?name:name+'（'+own+'）',han=W.historyName('han');
+   return [
+    s('故事始於三國建立之前。220 年'+han+'朝滅亡後，北方的'+wei+'、西南山地的'+shu+'與東南長江下游的'+wu+'三國爭奪天下。280 年，西晉統一中國。','物語は三つの国が生まれる前から始まります。220年に'+han+'王朝が倒れると、北の'+wei+'、南西の山地の'+shu+'、南東の長江下流域の'+wu+'が天下を争いました。280年、西晋が中国を再び統一します。'),
+    s('三世紀末，西晉史家'+who(chen,'陳壽')+'編纂《三國志》，主要以人物傳記記述三國歷史。','3世紀の終わり、西晋の歴史家'+who(chen,'陳寿')+'が『三国志』を編みました。主に人物の伝記によって三国の歴史を記しています。'),
+    s('《三國演義》相傳為十四世紀作家'+who(luo,'羅貫中')+'所著，在史實之上融入傳說與想像，桃園結義即是其中名場面。','『三国志演義』は、14世紀の作家'+who(luo,'羅貫中')+'の作と伝えられる小説です。歴史に伝説と想像の場面を織り交ぜています。桃園の誓いもその一つです。')
+   ];
+ }
  return ko?[
    '이야기는 세 나라가 세워지기 전부터 시작합니다. 220년 '+W.historyName('han')+' 왕조가 무너진 뒤 북쪽의 '+wei+', 서남쪽의 '+shu+', 동남쪽 장강 유역의 '+wu+' 세 나라가 천하를 다퉜습니다. 280년 서진이 중국을 통일했습니다.',
    '3세기 말 서진의 역사가 '+author(chen,'陳壽')+'는 세 나라의 인물과 사건을 전기 중심으로 기록한 역사서 '+records+'를 편찬했습니다.',
@@ -854,7 +864,7 @@ function summaryLines(n){
    for(const key of text.split(/(\p{Script=Han}+)/gu)){
      if(key==='漢')item.append(W.historyName('han'));
      else if(['魏','吳','蜀'].includes(key))item.append(W.kingdomName(W.bookForm(({魏:'Wei',吳:'Wu',蜀:'Shu'})[key])));
-     else if(byName.has(key))item.append(nameButton(key,byName.get(key)[1][keys.indexOf(W.lang)]));
+     else if(byName.has(key))item.append(nameButton(key,form(byName.get(key)[1])));
      else item.append(key);
    }
    return item;
@@ -897,19 +907,19 @@ function load(){
 W.castShortcut=(host,button)=>{
  const participants=[...new Set(Array.from(host.querySelectorAll('[data-character]'),b=>b.dataset.character))].filter(key=>byName.has(key));
  if(!participants.length)return [];
- return [[W.ui==='ko'?'등장인물':'Characters',()=>{
+ return [[W.say('Characters','등장인물'),()=>{
   const resume=host.holdPicker?.();
   const items=participants.map(key=>{
-   const row=byName.get(key),name=row[1][keys.indexOf(W.lang)]||row[1][0];
+   const row=byName.get(key),name=form(row[1]);
    return [key,name,name!==key?key:''];
   });
   let who;
-  W.nav.choose(button,W.ui==='ko'?'등장인물':'Characters',items,null,key=>{who=key;},
+  W.nav.choose(button,W.say('Characters','등장인물'),items,null,key=>{who=key;},
     {finish:()=>{if(who)W.readProfile(who,button,resume);else resume?.();}});
  }]];
 };
 W.readChapter=async function(ch,close){
- const tx=(en,ko)=>W.ui==='ko'?ko:en;
+ const tx=(en,ko)=>W.say(en,ko);
  const d=document.createElement('dialog');d.className='extraView library23';d.id='bookReader';
  const title=tx('Read the novel','원작 읽기');
  d.setAttribute('aria-label',title);

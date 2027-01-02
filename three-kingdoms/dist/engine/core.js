@@ -45,7 +45,7 @@
     mountain: { name: { en: 'Mountains', ko: '산악' }, def: 1.4 }
   };
   const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
-  /* Words. W.ui is the language of the game ('ko' or 'en'). W.lang is how names are written; a scenario lists its choices in langs.
+  /* Words. W.ui is the language of the game ('en', 'ko', 'zh-CN', 'zh-TW' or 'ja'; tongues.js). W.lang is how names are written; a scenario lists its choices in langs.
      A name is a plain string, or { hangul: '조조', ko: 'Jo Jo', hanzi: '曹操', zh: 'Cao Cao', kanji: '曹操', ja: 'Sō Sō' }. Other text is a string or { en, ko }. */
   W.ui = W.ui || 'ko'; W.lang = W.lang || null;
   const kingdoms = {魏:'위',蜀:'촉',吳:'오'};
@@ -62,9 +62,9 @@
     if(x?.emblem&&x.name&&Object.hasOwn(kingdoms,x.emblem))return W.kingdomName(x.name);
     if (x && x.name && x.name.en) return W.tx(x.name);
     const n = x && x.name !== undefined ? x.name : x; if (typeof n === 'string') return n;
-    return n[W.lang] || n[Object.keys(n)[0]];
+    return n[W.lang] || (n.hanja && W.namesake?.(n.hanja, n.zh)[W.lang]) || n.zh || n[Object.keys(n)[0]];
   };
-  W.tx = function (o) { return typeof o === 'string' ? o : (o[W.ui] || o.en); };
+  W.tx = function (o) { return typeof o === 'string' ? o : (W.ui === 'ko' ? o.ko || o.en : o[W.ui] || W.say(o.en)); };
   /* Korean particles: "위{이/가}" becomes "위가", "촉{이/가}" becomes "촉이" */
   W.josa = function (s) {
     return s.replace(/(.)(\(([魏蜀吳])\))?\{([^\/{}]+)\/([^{}]+)\}/g, (m, ch, note, glyph, a, b) => { const k = (kingdoms[glyph]||kingdoms[ch]||ch).charCodeAt(0); return ch + (note||"") + (k >= 0xAC00 && k <= 0xD7A3 && (k - 0xAC00) % 28 ? a : b); });
@@ -102,7 +102,7 @@
     plundered: '$1{이/가} $2에서 금 $3{을/를} 약탈했습니다.',
     goalDone: '목표 달성: $1', goalLost: '목표 실패: $1', card: '$1{이/가} 책략을 썼습니다: $2.'
   });
-  W.t = function (key) { const a = arguments; return W.josa(((STR[W.ui] || STR.en)[key] || STR.en[key] || key).replace(/\$(\d)/g, (m, i) => a[+i])); };
+  W.t = function (key) { const a = arguments; return W.josa((STR[W.ui]?.[key] || (STR.en[key] ? W.sayKey(key, STR.en[key]) : key)).replace(/\$(\d)/g, (m, i) => a[+i])); };
 
   /* A scenario may offer several starting years (scn.starts). A start can change who holds what, where the generals are, and the pacts in force. */
   W.startOf = function (scn, id) { const st = scn.starts || []; return st.find(x => x.id === id) || st.find(x => x.main) || st[0] || { id: 'base', year: scn.startYear }; };
@@ -150,7 +150,7 @@
   const strength=x=>Math.round(x*1000)/1000;
   const validStrength=x=>Number.isFinite(x)&&strength(x)===x;
   W.mapArmy=n=>String(n>0?Math.max(1,Math.round(n)):0);
-  W.shortArmy=n=>W.ui!=='ko'?W.mapArmy(n)+'k':n>=10?String(Math.round(n)/10)+'만':W.mapArmy(n)+'천';
+  W.shortArmy=n=>W.ui!=='ko'&&!W.cjk()?W.mapArmy(n)+'k':n>=10?String(Math.round(n)/10)+(W.ui==='ko'?'만':W.ui==='zh-TW'?'萬':'万'):W.mapArmy(n)+(W.ui==='ko'?'천':'千');
   // Invert the Poisson CDF relative to its mode. Starting at weight 1
   // avoids exp(-lambda) underflow for armies of tens of thousands. Stop
   // when an additional tail term no longer changes the floating-point sum.

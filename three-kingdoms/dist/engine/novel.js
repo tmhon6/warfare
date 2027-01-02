@@ -30,7 +30,7 @@ const leads=[
 ];
 const key='three-kingdoms:novel:v1';
 function storyList(){
- const K=W.ui==='ko',word=(en,ko)=>K?ko:en,series=W.novelOrder().map(({id,chapter,title,outcome})=>({
+ const K=W.ui==='ko',word=(en,ko)=>W.say(en,ko),series=W.novelOrder().map(({id,chapter,title,outcome})=>({
    id,chapter,title,lines:[leads[id][K?1:0],outcome]
  }));
  series.push({id:24,chapter:120,title:word('The land reunites','천하 통일'),lines:[
