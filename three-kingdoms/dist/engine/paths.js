@@ -2,7 +2,7 @@
 // Save only the choice. City ownership, officers and orders stay in game.s.
 (function(W){
 'use strict';
-const L=(en,ko)=>W.ui==='ko'?ko:en;
+const L=(en,ko)=>W.say(en,ko);
 W.lordChoices=(data,start)=>{
  const test=new W.Game(data,null,null,()=>.5,start);
  return test.owned('free').flatMap(city=>test.gensAt(city,'free').map(officer=>{

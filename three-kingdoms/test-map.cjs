@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 global.window=global;
-for(const file of ['engine/core','scenarios/three-kingdoms','engine/landscape','engine/places','engine/towns',
+for(const file of ['engine/tongues','engine/core','scenarios/three-kingdoms','engine/landscape','engine/places','engine/towns',
                    'engine/map3d','engine/chronicle','engine/city']){
   require('./dist/'+file+'.js');
 }

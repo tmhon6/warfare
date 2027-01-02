@@ -277,9 +277,8 @@
         this.originalPlan??={aiNext:b.aiNext,peek:b.peek};
         const select=document.createElement('select');
         select.className='trapPractice';
-        const ko=W.ui==='ko';
-        select.setAttribute('aria-label',ko?'첫 교전 연습':'Practice the first round');
-        for(const [key,label] of [['',ko?'자유 전투':'Free battle'],['charge',ko?'연습 · 쐐기진':'Drill · Wedge'],['hold',ko?'연습 · 방패진':'Drill · Wall']])
+        select.setAttribute('aria-label',W.say('Practice the first round','첫 교전 연습'));
+        for(const [key,label] of [['',W.say('Free battle','자유 전투')],['charge',W.say('Drill · Wedge','연습 · 쐐기진')],['hold',W.say('Drill · Wall','연습 · 방패진')]])
           select.add(new Option(label,key));
         select.value=this.drill||'';
         select.onchange=()=>{
@@ -334,7 +333,7 @@
           W.local('Your men advance on the gate. Watch the road behind you.','아군이 성문으로 진격합니다. 후방을 살피세요.','士兵正攻向城門。留意身後。','兵が城門へ進む。背後に注意。'):
           W.local('Your men move to cut off the governor in the pass.','아군이 산길로 우회해 태수의 길을 막습니다.','士兵繞行山口，攔截太守。','兵が峠に回り込み、太守を足止めする。');
       if(deploy&&this.shape&&!this.live)$('instructions').textContent=W.local('Pick a formation, then send archers or infantry.','진형을 고르고 궁병이나 보병을 보내세요.','選擇陣形，再派弓兵或步兵。','陣形を選んで弓兵か歩兵を出そう。');
-      const tip=$('instructions'),say=(en,ko)=>W.ui==='ko'?ko:en;
+      const tip=$('instructions'),say=(en,ko)=>W.say(en,ko);
       if(deploy&&this.drill)tip.textContent=this.drill==='charge'?
         say('Wedges chase. Tap Hide wings, then Infantry.','쐐기진은 추격해요. 양익 숨기기 후 보병을 보내세요.'):
         say('Walls stay put. Send Wide wings to surround them.','방패진은 쫓지 않아요. 학익진으로 포위하세요.');
@@ -359,7 +358,7 @@
     }
     signalTrap(){
       const chase=this.b.aiNext==='charge',k=1-this.time/this.lureStart;
-      const say=(en,ko)=>W.ui==='ko'?ko:en;
+      const say=(en,ko)=>W.say(en,ko);
       const line=k<.25?say('1 · Fall back to open a gap.','1 · 중앙을 열고 후퇴합니다.'):
         k<.56?(chase?say('2 · The wedge follows into the gap!','2 · 쐐기진이 따라옵니다!'):say('2 · They stop outside the gap.','2 · 적이 틈 앞에서 멈춥니다.')):
         chase?say('3 · Both wings close behind them!','3 · 양익이 뒤를 막습니다!'):say('3 · No chase! Our center is open.','3 · 유인 실패. 중앙이 노출됩니다!');

@@ -2,7 +2,7 @@
 (function(W){
 'use strict';
 W.openingScroll=series=>{
- const t=(en,ko)=>W.ui==='ko'?ko:en;
+ const t=(en,ko)=>W.say(en,ko);
  for(const s of series){
    if(s.chapter===1)s.more=t('A notice calls for volunteers. Liu Bei reads it and sighs. Zhang Fei hears him and asks what good a sigh can do. By the time they meet Guan Yu at an inn, a sigh has turned into a plan. In the garden they bow together. They cannot choose the day they were born, but they can choose to be brothers.','의용병을 모은다는 방 앞에서 유비가 한숨을 쉽니다. 장비가 한숨만 쉬면 무슨 소용이냐고 묻습니다. 주막에서 관우까지 만나자 한숨이 계획으로 바뀝니다. 세 사람은 복숭아밭에서 함께 절합니다. 태어난 날은 달라도 형제가 되기로 한 날은 같습니다.');
    if(s.chapter===5)s.more=t('The commanders want to know what rank Guan Yu holds. He tends the horses. Some laugh at the idea of sending him out against Hua Xiong. Cao Cao takes a better look at him and orders a cup of hot wine. Guan Yu asks him to keep it for his return. Listen to the drums. The wine is our clock.','장수들이 관우의 벼슬을 묻습니다. 말을 돌보는 사람이라고 하자 몇몇은 비웃습니다. 조조는 관우를 유심히 보더니 따뜻한 술을 내옵니다. 관우는 돌아와서 마시겠다고 합니다. 북소리에 귀를 기울여 보세요. 술잔이 시계가 됩니다.');

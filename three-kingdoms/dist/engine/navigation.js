@@ -1,7 +1,7 @@
 // One choice list for language, names, editions and story navigation.
 (function(W){
 'use strict';
-const L=(en,ko,tw=en,ja=en)=>W.local?W.local(en,ko,tw,ja):({ko,tw,ja,cn:tw})[W.ui]||en;
+const L=(en,ko,tw,ja)=>W.local(en,ko,tw,ja);
 const label=()=>L('Names','이름','姓名','人名');
 const back=()=>L('Back','뒤로','返回','戻る');
 const scripts=()=>[
@@ -28,7 +28,7 @@ function names(full=false){
 // Keep the way back to English recognizable in every locale.
 const languageTitle='Language';
 const languages=[['en','English'],['ko','한국어'],['cn','简体中文'],['tw','繁體中文'],['ja','日本語']];
-const language=(full=true)=>trigger('language',languageTitle,full?({en:'English',ko:'한국어',ja:'日本語','zh-CN':'简体中文','zh-TW':'繁體中文'})[W.ui]:'');
+const language=(full=true)=>trigger('language',languageTitle,full?W.uiName(W.ui):'');
 const menuLabel=()=>L('Menu','메뉴','選單','メニュー');
 const menuIcon='<svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M3 5h18M3 12h18M3 19h18"/></svg>';
 const menu=()=>'<button type="button" class="navKey menuIcon" data-pick="menu" aria-haspopup="dialog" aria-label="'+esc(menuLabel())+'" title="'+esc(menuLabel())+'">'+menuIcon+'</button>';
@@ -158,12 +158,12 @@ function startPreferences(host){
  d.className='choiceList nameGrid startPreferences';
  d.setAttribute('aria-label',languageTitle);
  d.innerHTML='<header><h2 lang="en">'+languageTitle+'</h2><button type="button" class="navKey navBack"></button></header><main></main>';
- const main=d.querySelector('main'),ui=languages.slice(0,2);
+ const main=d.querySelector('main'),ui=languages;
  let forms;
  function render(){
    forms=nameOptions(host);
    d.querySelector('.navBack').textContent=back();
-   main.innerHTML='<section role="group" aria-label="Language" class="uiChoices">'+choices(ui,W.ui)+'</section>'+
+   main.innerHTML='<section role="group" aria-label="Language" class="uiChoices">'+choices(ui,W.codeOf(W.ui))+'</section>'+
      '<h3 id="scriptTitle">'+L('Character names','인물 이름')+'</h3>'+
      '<section role="group" aria-labelledby="scriptTitle" class="nameChoices">'+choices(forms,W.lang,'nameGrid')+'</section>';
  }
@@ -183,6 +183,8 @@ function startPreferences(host){
  };
  d.onkeydown=e=>e.stopPropagation();
  d.onclose=()=>{d.remove();host.querySelector('[data-pick=language]')?.focus({preventScroll:true});};
+ // Chinese and Japanese words may still be on their way when the button is tapped.
+ W.afterWords=()=>{if(d.open)render()};
  render();document.body.append(d);d.showModal();
  main.querySelector('.uiChoices [aria-pressed=true]')?.focus({preventScroll:true});
 }
@@ -192,10 +194,10 @@ function pickPreference(b,k){
  const finish=host?.holdPicker?.();
  const episode=!!W.setReading||!!document.querySelector('.collectionNav');
  const isName=k==='names';
- const options=isName?nameOptions(host):episode?languages:languages.slice(0,2);
+ const options=isName?nameOptions(host):languages;
  if(episode&&isName)options.unshift(['auto',L('Match language','언어에 맞추기','跟隨語言','言語に合わせる')]);
  choose(b,isName?label():languageTitle,options,
-   isName?(episode?W.nameStyle:W.lang):(episode?W.readingMode:W.ui),value=>{
+   isName?(episode?W.nameStyle:W.lang):(episode?W.readingMode:W.codeOf(W.ui)),value=>{
     W.applyPreference(k,value);
     if(isName){
       for(const view of document.querySelectorAll('dialog[open]'))view.refreshNames?.(view===host);

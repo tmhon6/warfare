@@ -2,7 +2,7 @@
    wings.js decides everything. This file only shows it, so skipping or closing an animation never changes a result. */
 (function (W) {
   'use strict';
-  const L = (en, ko) => W.ui === 'ko' ? ko : en, $ = id => document.getElementById(id), icon = W.icon;
+  const L = (en,ko)=>W.say(en,ko), $ = id => document.getElementById(id), icon = W.icon;
   const esc = x => String(x).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'), num = n => Math.round(n * 1000).toLocaleString('en-US'), near = n => (Math.max(1, Math.round(n * 2)) * 500).toLocaleString('en-US');
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), ease = x => x < .5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2, mix = (a, b, k) => a + (b - a) * k;
   const lanes = () => [L('Left', '좌익'), L('Centre', '중군'), L('Right', '우익')];

@@ -160,7 +160,7 @@
     const totals=c.strength.map((n,i)=>W.nm(c.game.F[c.ids[i]])+'  '+Math.round(n*1000).toLocaleString());
     this.callLines=[
       [W.nm(c.game.P[c.b.to]),totals.join('    /    ')],
-      [c.nameOf(c.me),L('Who dares face me in single combat?','누가 감히 나와 일기토를 벌이겠느냐?','誰敢出陣與我一戰？','我と一騎打ちをする者はいるか！')],
+      [c.nameOf(c.me),L('Who dares face me in single combat?','누가 감히 나와 일기토를 벌이겠느냐?','誰敢出陣與我一戰？','我と一騎討ちをする者はいるか！')],
       [c.nameOf(c.foe),L('I accept! Let our armies bear witness.','내가 상대하겠다! 양군은 지켜보라!','我來迎戰！兩軍為證！','受けて立とう！両軍の前で決着だ！')]
     ];
     this.introTick(0);

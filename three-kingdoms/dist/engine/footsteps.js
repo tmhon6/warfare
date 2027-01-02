@@ -68,7 +68,7 @@ W.thumbs=function(wrap,map,tap){
   const home=()=>{stick.style.left=stick.style.top='';nub.style.transform='';stick.classList.remove('held')};
   const api={
     get on(){const m=map();return !!(m?.me&&m.walkTo)},
-    show(on){if(box.hidden===!on)return;box.hidden=!on;left=right=null;home();if(!on){const m=map();if(m?.stick)m.stick.x=m.stick.y=0;}if(on){const ko=W.ui==='ko';const keys=matchMedia('(hover:hover) and (pointer:fine)').matches;box.classList.toggle('keys',keys);box.querySelector('.hintMove').innerHTML=(ko?'걷기':'Move')+(keys?'<kbd>W A S D</kbd>':'');box.querySelector('.hintLook').innerHTML=(ko?'둘러보기':'Look around')+(keys?'<kbd>← ↑ ↓ →</kbd>':'');if(!api.met){api.met=true;box.classList.remove('moved','looked')}}},
+    show(on){if(box.hidden===!on)return;box.hidden=!on;left=right=null;home();if(!on){const m=map();if(m?.stick)m.stick.x=m.stick.y=0;}if(on){const keys=matchMedia('(hover:hover) and (pointer:fine)').matches;box.classList.toggle('keys',keys);box.querySelector('.hintMove').innerHTML=W.say('Move','걷기')+(keys?'<kbd>W A S D</kbd>':'');box.querySelector('.hintLook').innerHTML=W.say('Look around','둘러보기')+(keys?'<kbd>← ↑ ↓ →</kbd>':'');if(!api.met){api.met=true;box.classList.remove('moved','looked')}}},
     down(e){
       const r=wrap.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,mouse=e.pointerType==='mouse';
       if(!left&&!mouse&&x<r.width*.48){left={id:e.pointerId,x,y,sx:x,sy:y,t:performance.now(),far:0};stick.style.left=x+'px';stick.style.top=y+'px';stick.classList.add('held')}

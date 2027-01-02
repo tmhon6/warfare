@@ -4,7 +4,7 @@
 (function (W) {
   'use strict';
   if (!W.FrayView) return;
-  const $ = id => document.getElementById(id), { PI, hypot, atan2, max, sin } = Math, L = (en, ko) => W.ui === 'ko' ? ko : en;
+  const $ = id => document.getElementById(id), { PI, hypot, atan2, max, sin } = Math, L = (en,ko)=>W.say(en,ko);
   // Anyone's army will do as the other side of a battle that is never fought.
   const stranger = (game, id) => game.ids.find(x => x !== id && game.s.prov[x].owner !== game.s.player);
   W.canMuster = (game, id) => !!(window.THREE && W.BattleField && id && game?.s.prov[id]?.owner === game.s.player && game.s.prov[id].troops >= 1.5 && stranger(game, id));

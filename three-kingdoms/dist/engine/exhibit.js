@@ -2,7 +2,7 @@
 // mounted while visitors switch between the other parts of the collection.
 (function(W){
 'use strict';
-const $=s=>document.querySelector(s),L=(en,ko)=>W.ui==='ko'?ko:en;
+const $=s=>document.querySelector(s),L=(en,ko)=>W.say(en,ko);
 W.local??=L;
 const rooms={objects:L('Artifacts','유물'),opera:L('Opera art','경극 그림'),films:L('Films','영상'),art:L('Game art','게임 그림')};
 const exhibit=$('#exhibit'),view=$('#showcase'),contents=view.querySelector('article');

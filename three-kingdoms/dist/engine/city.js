@@ -564,7 +564,7 @@ W.cityStreet=function(wrap){
     }
     // Enemy patrols have a fixed size regardless of their concealed strength.
     scene.rank=mine?Math.max(2,Math.min(9,Math.ceil(s.prov[id].troops/2))):4;
-    const text=(en,ko)=>W.ui==='ko'?ko:en;
+    const text=(en,ko)=>W.say(en,ko);
     const legend=[signature,W.ui,W.lang,W.hideMapLabels,mine,game.fed(id)].join(':');
     if(legend!==legendKey){
       legendKey=legend;
@@ -605,7 +605,7 @@ W.cityStreet=function(wrap){
     if(active!==id)plan=false;
     active=id;const low=view.cities.who===site?view.cities.low:0;
     if(low<.04&&!plan)return hide();
-    const s=game.s,owner=s.prov[id].owner,f=game.F[owner],mine=owner===s.player,text=(en,ko)=>W.ui==='ko'?ko:en;
+    const s=game.s,owner=s.prov[id].owner,f=game.F[owner],mine=owner===s.player,text=(en,ko)=>W.say(en,ko);
     const troops=mine&&!!W.canMuster?.(game,id),legend=['built',id,owner,W.ui,W.lang,W.hideMapLabels,mine,troops,game.fed(id)].join(':');
     if(legend!==legendKey||built!==site){
       legendKey=legend;built=site;key='';root.classList.add('built');
