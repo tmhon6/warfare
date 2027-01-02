@@ -257,27 +257,9 @@ W.road=function(c,a,b,active=false){
  const t=Math.min(.24,11/d);
  c.save();c.lineCap='round';
  c.beginPath();c.moveTo(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t);c.lineTo(b.x-(b.x-a.x)*t,b.y-(b.y-a.y)*t);
- c.lineWidth=active?5.2:2.6;c.strokeStyle=active?'#392719':'#4b3927b0';c.stroke();
- c.lineWidth=active?3.25:1.1;c.strokeStyle=active?'#ffde79':'#e7c98bbd';c.stroke();
+ c.lineWidth=active?5.2:2.1;c.strokeStyle=active?'#392719':'#6a543c8c';c.stroke();
+ c.lineWidth=active?3.25:1.35;c.strokeStyle=active?'#ffde79':'#ecd6a2e0';c.stroke();
  c.restore();
-};
-// Use one centerline for relief, paint, and the position of each bridge.
-const watercourses=new WeakMap();
-W.riverLines=scn=>{
- if(watercourses.has(scn))return watercourses.get(scn);
- const lines=[...(scn.decor?.streams||[]),...(scn.decor?.rivers||[])].map(raw=>{
-   const pts=raw.flatMap(p=>p[0]===400&&p[1]===160?[[362,226],[377,182],[394,162],[413,165],[426,195]]:[p]);
-   const out=[];
-   for(let j=1;j<pts.length;j++){
-     const a=pts[j-2]||pts[j-1],b=pts[j-1],d=pts[j],e=pts[j+1]||d;
-     for(let m=0;m<8;m++){
-       const t=m/8,u=t*t;
-       out.push([0,1].map(i=>b[i]+.5*((d[i]-a[i])*t+(2*a[i]-5*b[i]+4*d[i]-e[i])*u+(3*b[i]-a[i]-3*d[i]+e[i])*u*t)+Math.sin(t*Math.PI)*Math.sin(3*j+i+7*t)*1.45));
-     }
-   }
-   return Object.assign(out.concat(pts.slice(-1)),{wide:raw.wide||1});
- });
- watercourses.set(scn,lines);return lines;
 };
 W.crossings=function(c,scn){
  const by=Object.fromEntries(scn.provinces.map(p=>[p.id,p])),seen=[];
@@ -291,10 +273,10 @@ W.crossings=function(c,scn){
    const mx=a.x+t*u,my=a.y+t*v;
    if(seen.some(([x,y])=>Math.hypot(x-mx,y-my)<17)||scn.provinces.some(p=>Math.hypot(p.x-mx,p.y-my)<20))continue;
    seen.push([mx,my]);c.save();c.translate(mx,my);c.rotate(Math.atan2(v,u));
-   const half=Math.min(9,(.7+4.2*(river.wide||1))*Math.hypot(u,v)*Math.hypot(dx,dy)/Math.abs(det));
-   c.fillStyle='#503d33';c.fillRect(-half,-1.73,2*half,3.46);
-   c.fillStyle='#ebcf9d';c.fillRect(-half,-1.13,2*half,2.26);
-   c.fillStyle='#855d3c';for(let i=-half;i<half;i+=1.25)c.fillRect(i,-1.1,.32,2.2);
+   const half=Math.min(11,(.9+.5*river.ws[n])*Math.hypot(u,v)*Math.hypot(dx,dy)/Math.abs(det));
+   c.fillStyle='#5b4636c0';c.fillRect(-half,-1.12,2*half,2.24);
+   c.fillStyle='#e6cf9f';c.fillRect(-half,-.8,2*half,1.6);
+   c.fillStyle='#a98a62';for(let i=-half;i<half;i+=.8)c.fillRect(i,-.8,.14,1.6);
    c.restore();
   }
  }

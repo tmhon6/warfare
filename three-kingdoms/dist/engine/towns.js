@@ -612,7 +612,7 @@ function town(p,capital,colour,large,year){
     const pen=sheet(size);
     pen.drawImage(images[images.length-1],0,0,size,size);images.push(pen.canvas);
   }
-  const plan={images,tilt,tags};cache.set(key,plan);return plan;
+  const plan={images,tilt,tags,rim};cache.set(key,plan);return plan;
 }
 
 // Story maps use a miniature of the same plan inside their route markers.
@@ -680,6 +680,12 @@ function plaque(c,city,r,text,number,note){
   }
   c.restore();
 }
+// A wall pushed outward by the same distance on every side.
+function halo(wall,by){
+  const n=wall.length;let area=0;for(let i=0;i<n;i++){const a=wall[i],b=wall[(i+1)%n];area+=a[0]*b[1]-b[0]*a[1]}
+  const s=area>0?1:-1;
+  return wall.map((p,i)=>{const a=wall[(i+n-1)%n],b=wall[(i+1)%n],u=Math.atan2(p[1]-a[1],p[0]-a[0]),v=Math.atan2(b[1]-p[1],b[0]-p[0]),x=Math.sin(u)+Math.sin(v),y=-Math.cos(u)-Math.cos(v),l=Math.hypot(x,y)||1,k=by/Math.max(.55,Math.sqrt((1+Math.cos(u-v))/2));return [p[0]+s*x/l*k,p[1]+s*y/l*k]});
+}
 const overlap=(a,b)=>a.x<b.x+b.w+2&&a.x+a.w+2>b.x&&a.y<b.y+b.h+2&&a.y+a.h+2>b.y;
 W.paintCities=function(c,game,w,h,px,project,sel,target,reach,own,quiet=false){
   const rects=[],blocked=[],list=[],me=game.s.player;
@@ -709,10 +715,12 @@ W.paintCities=function(c,game,w,h,px,project,sel,target,reach,own,quiet=false){
     c.drawImage(image,x-36*k,y-36*k,72*k,72*k);c.restore();
     }
     if((chosen||(!sel&&near))&&k<5){
-      c.save();c.globalAlpha*=1-smooth((k-(plan?2.6:1.5))/(plan?2.4:1.2));
-      c.strokeStyle='#573424bd';c.lineWidth=3.8;
-      c.beginPath();c.ellipse(x,y,(plan?21:24)*k,(plan?17:22)*k,plan?plan.tilt:0,0,2*Math.PI);
-      c.stroke();c.strokeStyle='#ffe49d';c.lineWidth=2.2;c.stroke();c.restore();
+      // The mark follows the walls themselves, a step outside them.
+      c.save();c.globalAlpha*=1-smooth((k-(plan?2.6:1.5))/(plan?2.4:1.2));c.lineJoin='round';
+      const ring=plan?halo(plan.rim,2.6).map(([a,b])=>[x+k*(a*Math.cos(plan.tilt)-b*Math.sin(plan.tilt)),y+k*(b*Math.cos(plan.tilt)+a*Math.sin(plan.tilt))]):
+        halo(built.wall,1.9).map(([a,b])=>project(p.x+a,p.y+b));
+      c.beginPath();ring.forEach(q=>c.lineTo(q[0],q[1]));c.closePath();
+      c.strokeStyle='#573424bd';c.lineWidth=3.8;c.stroke();c.strokeStyle='#ffe49d';c.lineWidth=2.2;c.stroke();c.restore();
     }
     const half=Math.max(7,17*k),tall=Math.max(6,14*k);
     rects.push({id,x:x-half,y:y-tall,w:half*2,h:tall*2});

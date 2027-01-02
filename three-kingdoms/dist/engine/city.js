@@ -589,7 +589,8 @@ W.cityStreet=function(wrap){
     }
     root.hidden=false;
     wrap.classList.toggle('atGate',opacity>.54);
-    root.style.opacity=String(opacity);
+    // Mist closes over the map first, then the city comes out of it, so the two pictures never overlap.
+    root.style.opacity=String(ease(opacity/.46));vista.style.opacity=String(ease((opacity-.36)/.64));
     places.inert=opacity<.8;
     places.style.opacity=ease((ratio-.76)/.24);
     const magnify=Math.min(2.7,Math.max(.8,1+(ratio-1)*.62));
@@ -617,7 +618,7 @@ W.cityStreet=function(wrap){
       places.replaceChildren(...signs.map(([act,at,name])=>{const b=document.createElement('button');b.type='button';b.dataset.act=act;b.dataset.at=at;b.textContent=name;return b}));
       places.hidden=!!W.hideMapLabels;
     }
-    root.hidden=false;root.style.opacity='1';wrap.classList.toggle('atGate',low>.54||plan);
+    root.hidden=false;root.style.opacity='1';vista.style.opacity='1';wrap.classList.toggle('atGate',low>.54||plan);
     root.lastChild.style.opacity=ease((low-.3)/.5);
     const shown=plan?1:ease((low-.35)/.45);places.style.opacity=shown;places.inert=shown<.8;
     const taken=[{x:w-46,y:44,w:96,h:128}];       // the map's own buttons

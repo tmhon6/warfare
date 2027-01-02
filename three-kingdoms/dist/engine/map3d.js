@@ -130,6 +130,10 @@
     const pic=this.pic=document.createElement('canvas');
     pic.width=big;pic.height=Math.round(m.h*big/m.w);
     this.tex=new T.CanvasTexture(pic);
+    // The kingdoms' colors are a second, lighter sheet, glazed over the land in the shader.
+    const tint=this.dye=document.createElement('canvas');tint.width=m.w*2;tint.height=m.h*2;this.glaze=new T.CanvasTexture(tint);
+    const spots=(W.Cities3D?.sites?.(this.scn)||[]).filter(Boolean);
+    this.soil={uMap:{value:this.tex},uTint:{value:this.glaze},uWorld:{value:new T.Vector2(m.w,m.h)},uRise:{value:0},uLift:{value:[0,1].map(i=>new T.Vector3(spots[i]?.x||0,spots[i]?.y||0,spots[i]?1:0))}};
     this.tex.anisotropy=Math.min(this.small?2:4,this.r.capabilities.getMaxAnisotropy());
   };
   // The chart sits on one continuous elevation mesh. Rivers, coastline and
@@ -141,6 +145,9 @@
     const pos=geo.attributes.position, colours=[];
     const rivers=W.riverLines(this.scn);
     const ramp=d=>Math.max(0,Math.min(1,d));
+    // Which stretches of river matter to each square of the map.
+    const reach=new Map();for(const r of rivers)for(let j=1;j<r.length;j++){const a=r[j-1],b=r[j];
+      for(let u=Math.floor((Math.min(a[0],b[0])-23)/25);u<=Math.floor((Math.max(a[0],b[0])+23)/25);u++)for(let v=Math.floor((Math.min(a[1],b[1])-23)/25);v<=Math.floor((Math.max(a[1],b[1])+23)/25);v++){const k=u*64+v;if(!reach.has(k))reach.set(k,[]);reach.get(k).push([a,b,r.ws[j]/2])}}
 
     for(let i=0;i<pos.count;i++){
       if(i%700===699)yield;
@@ -151,12 +158,7 @@
         for(const p of ps)d2=Math.min(d2,(p.x-x)**2+(p.y-z)**2);
         let m=ramp((Math.sqrt(d2)-30)/19);
         m=m*m*(3-2*m);
-        for(const r of rivers)for(let j=1;j<r.length && m>0;j++){
-          const a=r[j-1],b=r[j];
-          if(x+22<Math.min(a[0],b[0])||x-22>Math.max(a[0],b[0])||
-             z+22<Math.min(a[1],b[1])||z-22>Math.max(a[1],b[1]))continue;
-          m=Math.min(m,ramp((segDist(x,z,a,b)-6)/16));
-        }
+        for(const [a,b,half] of reach.get(Math.floor(x/25)*64+Math.floor(z/25))||[]){if(m<=0)break;m=Math.min(m,ramp((segDist(x,z,a,b)-half-1.5)/16));}
         if(coast)for(let j=0;j<coast.length&&m>0;j++){
           const a=coast[j],b=coast[(j+1)%coast.length];
           if(x+24<Math.min(a[0],b[0])||x-24>Math.max(a[0],b[0])||
@@ -177,12 +179,10 @@
     }
     geo.setAttribute('color',new T.Float32BufferAttribute(colours,3));yield;geo.computeVertexNormals();yield;
     const mat=new T.MeshBasicMaterial({map:this.tex,vertexColors:true});
-    // Near one of the built cities the kingdom's wash lifts off the land.
-    this.wild={value:0};mat.onBeforeCompile=sh=>{sh.uniforms.uWild=this.wild;
-      sh.fragmentShader='uniform float uWild;\n'+sh.fragmentShader.replace('#include <fog_fragment>',`
-        float ink=dot(gl_FragColor.rgb,vec3(.3,.55,.15));
-        gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.3,.34,.24)+ink*vec3(.78,.76,.62),uWild*.86);
-        #include <fog_fragment>`)};
+    // The same ground the built cities ask for, so neither ever shows an edge.
+    this.wild={value:0};if(W.GROUND)mat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,this.soil);
+      sh.vertexShader='varying vec2 vLand;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvLand=(modelMatrix*vec4(transformed,1.)).xz;');
+      sh.fragmentShader='varying vec2 vLand;\n'+W.GROUND+'\n'+sh.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb*=ground(vLand);')};
     const mesh=new T.Mesh(geo,mat);
     mesh.rotation.x=-Math.PI/2;mesh.position.set(w/2,TOP,h/2);mesh.receiveShadow=true;
     this.scene.add(mesh);
@@ -193,12 +193,12 @@
     c.scale(sea.width/w,sea.height/h);c.fillStyle=c.createPattern(W.ocean(),'repeat');c.fillRect(0,0,w,h);yield* W.outlandSteps(c,1);this.sea=sea;
   };
   M.paint = function () {
-    if(!this.sea)for(const _ of this.shore());
-    const c=this.pic.getContext('2d'),{w,h}=this.scn.map;
-    c.drawImage(this.sea,0,0);
-    c.save();c.scale(this.pic.width/w,this.pic.height/h);
-    c.drawImage(this.scroll.render(this.scn.provinces.map(p=>this.own(p.id))),0,0,w,h);
-    c.restore();this.tex.needsUpdate=true;
+    const c=this.pic.getContext('2d'),{w,h}=this.scn.map,owners=this.scn.provinces.map(p=>this.own(p.id)),split=!!W.GROUND;
+    if(!split||!this.bare){
+      if(!this.sea)for(const _ of this.shore());
+      c.drawImage(this.sea,0,0);c.save();c.scale(this.pic.width/w,this.pic.height/h);c.drawImage(this.scroll.render(split?null:owners),0,0,w,h);c.restore();this.tex.needsUpdate=true;this.bare=true;
+    }
+    if(split){const g=this.dye.getContext('2d');g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,w,h);this.scroll.tint(g,owners);this.glaze.needsUpdate=true}
   };
   M.glow = function () {
     const T = this.T, c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), rg = x.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -264,7 +264,7 @@
       // Clear the roofs on the way in, and settle again behind them. A planned flight brings its own clearance.
       const flat=this.d*Math.cos(v.pitch),y=this.d*Math.sin(v.pitch);
       if(!this.goal?.city){const need=this.close>.3&&!this.walk?Math.max(0,this.cities.roof(this.tx+sh+flat*Math.sin(v.yaw),this.tz+flat*Math.cos(v.yaw))+.55-y):0,dt=this.dt||.016;this.lift+=(need-this.lift)*(1-Math.exp(-dt*(need>this.lift?16:5)));if(this.lift<.002)this.lift=0;}
-      const near=this.walk>.5?.018:this.d<300?Math.max(.06,this.d*.05):10,far=this.d<300?2600:9000;
+      const near=this.walk>.5?.03:this.d<300?Math.max(.06,this.d*.05):10,far=this.d<300?2600:9000;
       if(this.walk)v.fov=mix(v.fov,this.w<this.h?66:52,ease(this.walk));
       if(this.cam.fov!==v.fov||this.cam.near!==near||this.cam.far!==far){this.cam.fov=v.fov;this.cam.near=near;this.cam.far=far;this.cam.updateProjectionMatrix();}
       if(this.sx||this.sy)this.cam.setViewOffset(this.w,this.h,-this.sx,-this.sy,this.w,this.h);else if(this.cam.view?.enabled)this.cam.clearViewOffset();
@@ -277,7 +277,7 @@
     this.cam.position.set(...eye); this.cam.lookAt(...look); this.cam.updateMatrixWorld();
     // Down at the gate only the nearer strip of the map's relief can be seen.
     if(this.ground?.index){const p=this.ground.parameters,row=p.widthSegments*6,low=this.cities?.low>=1&&this.d<40,from=low?Math.max(0,Math.floor((this.cam.position.z-120)/p.height*p.heightSegments)):0,to=low?Math.min(p.heightSegments,Math.ceil((this.cam.position.z+120)/p.height*p.heightSegments)):p.heightSegments;this.ground.setDrawRange(from*row,Math.max(0,to-from)*row);}
-    if(this.cities){this.cities.update({...v,d:this.high(),px:this.pixels(),near:this.close,pitch:v.pitch},this.now,this.w,this.h,this.dpr);this.wild.value=this.cities.wild;}
+    if(this.cities){this.cities.update({...v,d:this.high(),px:this.pixels(),near:this.close,pitch:v.pitch},this.now,this.w,this.h,this.dpr);}
   };
   // Where the camera stands, and the spot it looks at.
   M.eyes=function(x,z,d,v,lift=0){const flat=d*Math.cos(v.pitch);return {eye:[x+flat*Math.sin(v.yaw),TOP+d*Math.sin(v.pitch)+lift,z+flat*Math.cos(v.yaw)],look:[x,TOP+v.look,z]};};
@@ -320,7 +320,7 @@
     if(!n||!this.cities)return {pitch:base,yaw:0,fov:FOV,look:0,low:0,u:0};
     const {fov,tall,end}=this.frame(),u=n*Math.max(0,Math.min(1,Math.log(this.size(d)/2.2)/Math.log(end/2.2))),up=this.above||0;
     return {u,pitch:(base+(.118-base)*Math.pow(u,1.08))*(1-up)+1.12*up,
-      yaw:(.5*Math.sin(Math.PI*u)**2+(this.cities.who?.id==='xiangyang'?.2:0)*ease((u-.6)/.4)+(this.turn||0)*ease((u-.5)/.42))*(1-up),
+      yaw:(.5*Math.sin(Math.PI*u)**2+(this.turn||0)*ease((u-.5)/.42))*(1-up),
       fov:FOV+(fov-FOV)*ease(u),look:(tall?1:1.5)*ease((u-.74)/.26)*(1-up),low:ease((u-.5)/.3)};
   };
   // How far back to stand so the gate and both its towers fit the screen.

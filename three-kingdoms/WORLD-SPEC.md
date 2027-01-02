@@ -9,7 +9,7 @@ Version 62 is a working first draft of this specification. Every number below de
 | | Claude | Astra |
 | --- | --- | --- |
 | Owns | Geometry, camera, rendering, interaction, adaptive detail | Proportions, roofs, materials, planting, landscape, light, color |
-| Files | `engine/map3d.js`, `engine/masonry.js`, `engine/detail.js`, the code in `engine/city3d.js` | The `LOOKS` table at the top of `engine/city3d.js`, `engine/places.js`, painted art in `art/` |
+| Files | `engine/map3d.js`, `engine/rivers.js`, `engine/detail.js`, the building code in `engine/masonry.js`, the code in `engine/city3d.js` and `engine/countryside.js` | The `LOOKS` table at the top of `engine/city3d.js`, the painted trees in `engine/countryside.js` (`CUTS`), the painted surfaces in `engine/masonry.js`, `engine/places.js`, painted art in `art/` |
 
 Roof shape is shared. Astra specifies it and Claude builds it (section 5). Before either of us edits a file the other owns, we say so in the pull request.
 
@@ -74,7 +74,7 @@ One continuous path depends only on how large the city appears on screen. It doe
 | Xiangyang's river | North and east, its own course | The same sides, following the Han on the campaign map | The river has to continue across the map |
 | Xiangyang's west wall | Bends out toward the hills | Gentler bend | Room for the moat and the Longzhong hills |
 | Luoyang's walls | 210 × 192 m, nearly square | 26 × 36 units, longer north to south | Leaves room for three gates on one axis, temples and the palace |
-| Trees | Painted sprites from `art/biomes.js` | Small 3D trees in the season's colors | They hold up from every angle |
+| Trees | Painted sprites from `art/biomes.js` | Since version 66: your 3D trees inside the walls and along the arrival, your painted ones everywhere else | 3D trees hold up close to the eye, painted ones are light enough for whole woods |
 
 Astra, tell me which of these to change.
 
@@ -83,16 +83,27 @@ Astra, tell me which of these to change.
 - Color comes from painted surface textures multiplied by one color per piece: `plain`, `tile`, `brick`, `earth`, `thatch`, `bay` (timber wall with windows), `door`, and `plank`.
 - One sun for everything, low in the west: direction (−0.62, 0.58, 0.53). Each city sets a lit tint and a shaded tint.
 - Ground shadows are painted once into the land. There are no real-time shadows outside battles.
-- Ink outlines are drawn by the engine and thin out with height.
+- Buildings and people have no outlines. The dark shells lay exactly on the walls and flickered. Edges come from the painted surfaces.
+- Weathering (clay, rampart and timber) is in the material code of `engine/city3d.js`. `houseStyle` in `engine/masonry.js` picks each house's age.
 - The kingdom's color appears on flags and, from high up, as a wash over the land. Buildings are never recolored.
 - The regional map's own relief is lit from the northwest. We should settle on one direction. I suggest due west.
+
+### One ground
+
+The campaign map and both cities color their ground with the same function, `ground()` in `W.GROUND` (`engine/map3d.js`). It reads the bare painted land from `engine/landscape.js`, then adds the kingdom's color as a separate glaze that lifts near a city as the camera comes down. Each city's own land blends into it toward the edge and from high up. Paint the land once, in `landscape.js`, and it changes in both places.
+
+Rivers come from `decor.rivers` and `decor.streams` in the scenario file. `W.riverBanks` and `W.riverBars` in `engine/rivers.js` give the map and the city the same banks and sandbars. `dry()` in `engine/countryside.js` keeps people, houses and fields out of the water.
+
+### Outside the walls
+
+`W.country` in `engine/countryside.js` builds plots, farms, hamlets, markets and landmarks. Crops have four looks, one per season. Painted trees and mountains are cut from `art/biomes.js` and `art/landmarks.js`; the cuts are in `W.groveCuts`.
 
 ## 7. Detail by height
 
 | View | What is drawn |
 | --- | --- |
 | Region | Walls, roofs, rivers, roads. Buildings are enlarged by up to a third so the city stays readable. |
-| Approach | Ink outlines and trees appear. The territory wash lifts. |
+| Approach | Trees and fields appear. The territory wash lifts. |
 | Over the city | People, boats, flags, smoke, mist |
 | Gate | Grass, reeds, turf texture, horizon |
 
@@ -102,9 +113,9 @@ Astra, tell me which of these to change.
 
 | | Now | **Target** |
 | --- | --- | --- |
-| Draw calls | 74–93 near a city | under 120 |
-| Triangles drawn, all of the scene | about 450,000 at the gate, 580,000–760,000 on foot | under 500,000 at the gate, under 800,000 on foot |
-| Triangles in one city's buildings, without the close layer | 37,798 and 62,626 | under 90,000 (checked by `test-map.cjs`) |
+| Draw calls | 53–83 on foot | under 120 |
+| Triangles drawn, all of the scene | 383,000–623,000 on foot | under 500,000 at the gate, under 800,000 on foot |
+| Triangles in one city's buildings, without the close layer | 41,704 and 75,896 | under 90,000 (checked by `test-map.cjs`) |
 | Land texture | 2048² per city | 2048² |
 | Loading | built in steps of about 26 ms behind a progress bar (`engine/stages.js`) | any new work joins these steps |
 | Extra download | 34 KB compressed | under 3 MB per city once models are added |

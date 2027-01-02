@@ -38,6 +38,10 @@ function settle(s,p,foot){
 }
 M.stride=function(dt){
   const me=this.me,s=me.s,c=this.cities,k=this.held,q=1-exp(-dt*26);dt=min(dt,.06);
+  // The arrow keys turn your head, the letters move your feet.
+  const turn=(k.has('lookRight')?1:0)-(k.has('lookLeft')?1:0),tip=(k.has('lookUp')?1:0)-(k.has('lookDown')?1:0);
+  me.spin=(me.spin||0)+(turn-(me.spin||0))*(1-exp(-dt*12));me.nod=(me.nod||0)+(tip-(me.nod||0))*(1-exp(-dt*12));if(!turn&&abs(me.spin)<.01)me.spin=0;if(!tip&&abs(me.nod)<.01)me.nod=0;
+  me.toYaw+=me.spin*dt*1.9;me.toPitch=clamp(me.toPitch+me.nod*dt*1.1,-.85,.95);
   me.yaw+=(me.toYaw-me.yaw)*q;me.pitch+=(me.toPitch-me.pitch)*q;
   let x=this.stick.x+(k.has('right')?1:0)-(k.has('left')?1:0),y=this.stick.y+(k.has('up')?1:0)-(k.has('down')?1:0);const n=hypot(x,y),go=min(1,n);if(n>1){x/=n;y/=n;}
   if(!this.walkTo)x=y=0;
@@ -45,7 +49,7 @@ M.stride=function(dt){
   me.run=go>.9?min(1,me.run+dt/.9):max(0,me.run-dt*3);
   const pace=.5+.68*me.run,f=sin(me.yaw),g=-cos(me.yaw),vx=(f*y-g*x)*pace,vz=(g*y+f*x)*pace,e=1-exp(-dt*9);
   me.vx+=(vx-me.vx)*e;me.vz+=(vz-me.vz)*e;
-  const len=hypot(me.vx,me.vz)*dt;me.moving=len>1e-5||abs(me.toYaw-me.yaw)>.0006||abs(me.toPitch-me.pitch)>.0006||abs(me.y-me.foot)>.0004;
+  const len=hypot(me.vx,me.vz)*dt;me.moving=len>1e-5||me.spin||me.nod||turn||tip||abs(me.toYaw-me.yaw)>.0006||abs(me.toPitch-me.pitch)>.0006||abs(me.y-me.foot)>.0004;
   if(len>1e-6){
     const m=ceil(len/.02),sx=me.vx*dt/m,sz=me.vz*dt/m;
     const fits=(a,b)=>{const p=settle(s,{x:a,z:b},me.foot),y=ground(c,s,p.x,p.z,me.foot);if(!ground.dry&&s.wet(p.x,p.z,-.06)||hypot(p.x,p.z)>43||y>me.foot+.16)return false;me.x=p.x;me.z=p.z;me.foot=y;return true;};
@@ -64,7 +68,7 @@ W.thumbs=function(wrap,map,tap){
   const home=()=>{stick.style.left=stick.style.top='';nub.style.transform='';stick.classList.remove('held')};
   const api={
     get on(){const m=map();return !!(m?.me&&m.walkTo)},
-    show(on){if(box.hidden===!on)return;box.hidden=!on;left=right=null;home();if(!on){const m=map();if(m?.stick)m.stick.x=m.stick.y=0;}if(on){const ko=W.ui==='ko';box.querySelector('.hintMove').textContent=ko?'걷기':'Move';box.querySelector('.hintLook').textContent=ko?'둘러보기':'Look around';if(!api.met){api.met=true;box.classList.remove('moved','looked')}}},
+    show(on){if(box.hidden===!on)return;box.hidden=!on;left=right=null;home();if(!on){const m=map();if(m?.stick)m.stick.x=m.stick.y=0;}if(on){const ko=W.ui==='ko';const keys=matchMedia('(hover:hover) and (pointer:fine)').matches;box.classList.toggle('keys',keys);box.querySelector('.hintMove').innerHTML=(ko?'걷기':'Move')+(keys?'<kbd>W A S D</kbd>':'');box.querySelector('.hintLook').innerHTML=(ko?'둘러보기':'Look around')+(keys?'<kbd>← ↑ ↓ →</kbd>':'');if(!api.met){api.met=true;box.classList.remove('moved','looked')}}},
     down(e){
       const r=wrap.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,mouse=e.pointerType==='mouse';
       if(!left&&!mouse&&x<r.width*.48){left={id:e.pointerId,x,y,sx:x,sy:y,t:performance.now(),far:0};stick.style.left=x+'px';stick.style.top=y+'px';stick.classList.add('held')}
@@ -81,7 +85,7 @@ W.thumbs=function(wrap,map,tap){
       if(q===left){left=null;home();if(m?.stick)m.stick.x=m.stick.y=0;m?.draw()}else right=null;
       if(e.type==='pointerup'&&q.far<9&&performance.now()-q.t<320)tap(q.sx,q.sy);
     },
-    key(code,down){const name={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'}[code],m=map();if(!name||!m?.held)return false;down?m.held.add(name):m.held.delete(name);if(down)box.classList.add('moved');m.draw();return true}
+    key(code,down){const name={KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right',ArrowUp:'lookUp',ArrowDown:'lookDown',ArrowLeft:'lookLeft',ArrowRight:'lookRight'}[code],m=map();if(!name||!m?.held)return false;down?m.held.add(name):m.held.delete(name);if(down)box.classList.add(name.startsWith('look')?'looked':'moved');m.draw();return true}
   };
   return api;
 };

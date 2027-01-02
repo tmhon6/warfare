@@ -16,10 +16,10 @@
       const roll=wave(x,y*2)+wave(x*3,y*4);
       const chop=wave(x*25+42*Math.sin(y),y*93)+wave(x*16,y*66)+wave(x*105,y*245);
       const v=roll*2.6+chop*4+Math.sin(39872*x+4374*y)*2;
-      tile.data.set([103+v,154+v,166+v*1.16,255],i);i+=4;
+      tile.data.set([158+v,188+v,172+v*1.05,255],i);i+=4;
     }
     c.putImageData(tile,0,0);
-    c.strokeStyle='#c2eef626';c.lineWidth=2;
+    c.strokeStyle='#f4f3dc70';c.lineWidth=2;
     for(let j=0;j<8;j++)for(let i=0;i<6;i++){
       const x=8+i*85+28*(j%2),y=15+j*64;
       c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+9,y-10,x+18,y);c.quadraticCurveTo(x+27,y-10,x+36,y);c.stroke();

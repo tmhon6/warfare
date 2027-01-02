@@ -8,7 +8,7 @@ const {sin,cos,PI,min,max,abs,hypot,floor}=Math,mix=(a,b,t)=>a+(b-a)*t;
 const TALL=.168/1.7;                                     // the models are drawn in metres
 // What a vertex can belong to.
 const J={still:0,legL:1,legR:2,armL:3,armR:4,skirt:5,wheel:6,head:7};
-const P={long:1,short:2,armour:3,cap:5,straw:6,knot:7,scarf:8,buns:9,helmet:10,pole:12,basket:13,parasol:14,bundle:15,spear:16,beard:18,shawl:19,guan:20};
+const P={long:1,short:2,armour:3,cap:5,straw:6,knot:7,scarf:8,buns:9,helmet:10,pole:12,basket:13,parasol:14,bundle:15,spear:16,beard:18,shawl:19,guan:20,hoe:21};
 const SKIN='#e3b48d',HAIR='#231d1b',STRAW='#d8b56c',WOOD='#7b5636',CREAM='#f3ead4';
 
 class Model{
@@ -91,6 +91,7 @@ function dress(m,{seated=false}={}){
   m.add(k=>{k.cyl(.2,.98,.3,.013,.011,1.06,5,{col:WOOD,cap:false})},{part:P.parasol});
   m.add(k=>{k.piece('plain',b=>{k.sheet(b,(u,v)=>{const a=u*2*PI,q=mix(.52,.012,v);return [.2+q*sin(a),1.84+.22*v**1.25,.3+q*cos(a)]},16,3,1,1,'#ffffff',(u,v)=>.82+.18*((u*16|0)%2)+.06*v);k.sheet(b,(u,v)=>{const a=-u*2*PI,q=mix(.52,.02,v);return [.2+q*sin(a),1.835+.2*v**1.25,.3+q*cos(a)]},16,2,1,1,'#ffffff',()=>.6)})},{part:P.parasol,dye:2});
   m.add(k=>{k.box(0,1.03,.3,.34,.2,.22,{col:'#ffffff',lean:.03});k.box(0,1.215,.3,.1,.06,.08,{col:'#ffffff',lean:.02});k.bar([[-.17,1.12,.3],[.17,1.12,.3]],.235,.02,{col:CREAM})},{part:P.bundle,dye:2});
+  m.add(k=>{k.bar([[-.12,1.16,.1],[.1,1.03,.62],[.26,.95,1.2]],.03,.03,{col:WOOD});k.box(.27,.83,1.2,.15,.17,.02,{col:'#7f8b8c',lean:.004})},{part:P.hoe});
   m.add(k=>{k.cyl(.3,.02,.26,.016,.015,2.16,5,{col:'#6b4a30',cap:false});k.cyl(.3,2.18,.26,.032,.002,.24,4,{col:'#e3e8e8'});k.cyl(.3,2.1,.26,.05,.02,.1,6,{col:'#b43a2c'})},{part:P.spear});
   return m;
 }
@@ -132,6 +133,13 @@ function cart(){
   return m.geometry();
 }
 
+// A curved plough behind an ox, and the man who leans on it.
+function plough(){
+  const m=new Model();beast(m,true);
+  m.add(k=>{k.bar([[0,1.2,.52],[0,1.02,-.5],[0,.66,-1.5],[0,.3,-1.95]],.07,.07,{col:WOOD});k.bar([[-.3,1.26,.56],[0,1.33,.56],[.3,1.26,.56]],.09,.07,{col:'#5e412a'});k.bar([[0,.1,-1.62],[0,.34,-1.95],[0,.78,-2.26],[0,1.0,-2.5]],.07,.06,{col:WOOD});k.box(0,-.02,-1.6,.17,.16,.3,{col:'#6d787a',lean:.03});k.bar([[-.2,1.0,-2.5],[.2,1.0,-2.5]],.05,.05,{col:'#5e412a'})});
+  const man=new Model();dress(man);m.join(man,0,0,-2.86);return m.geometry();
+}
+
 // Seated on the heels at a low table, as at court.
 function kneel(){
   const m=new Model(),top=new Model();dress(top,{seated:true});m.join(top,0,-.56,0,false);
@@ -144,14 +152,16 @@ const WALK=`attribute vec4 limb,wear,gait;attribute vec3 sash;
 vec3 turn(vec3 p,float y,float z,float a){float c=cos(a),s=sin(a);p.y-=y;p.z-=z;return vec3(p.x,p.y*c-p.z*s+y,p.y*s+p.z*c+z);}
 bool worn(){return limb.z<.5||any(lessThan(abs(wear-limb.z),vec4(.5)));}
 void walk(inout vec3 p,inout vec3 n){float j=limb.x,w=sin(gait.x),a=0.,z=0.;
- float robe=wear.x<1.5?1.:0.;
+ float robe=wear.x<1.5?1.:0.,work=step(1.5,gait.w),bent=step(2.5,gait.w),hold=mix(gait.w,mix(.75,.1,bent),work);
  if(robe>.5&&j>.5&&j<2.5&&p.y>.022){p.x=mix(p.x,p.x>0.?.006:-.006,.6);p.z*=.35;}
  if(j>.5&&j<2.5)a=(j<1.5?w:-w)*gait.y*mix(.62,.34,robe);
- else if(j>2.5&&j<4.5){if(wear.z<13.5||wear.z>14.5){float k=clamp((limb.y-p.y)/.05,0.,1.)*gait.w;p.x*=1.-.6*k;}a=(j<3.5?-w*gait.y*.5:w*gait.y*.5)*(1.-gait.w)-gait.w*gait.w;}
+ else if(j>2.5&&j<4.5){if(wear.z<13.5||wear.z>14.5){float k=clamp((limb.y-p.y)/.05,0.,1.)*hold;p.x*=1.-.6*k;}a=(j<3.5?-w*gait.y*.5:w*gait.y*.5)*(1.-hold)-hold*hold;}
  else if(j>4.5&&j<5.5){float k=clamp(1.-p.y/max(limb.y,.001),0.,1.);float s=p.x>0.?-1.:1.;s*=smoothstep(0.,.008,abs(p.x));p.z+=w*s*gait.y*k*mix(.006,.013,robe);p.x*=1.+k*.05*abs(w)*gait.y;}
  else if(j>5.5&&j<6.5){a=gait.z;z=limb.w;}
  else if(j>6.5)a=.03*cos(gait.x*2.)*gait.y;
  if(a!=0.){p=turn(p,limb.y,z,a);n=turn(n,0.,0.,a);}
+ // Field work: the whole upper body swings from the hip, with the hoe or down to the seedlings.
+ if(work>.5&&(j<.5&&(p.y>.092||limb.z>20.5)||j>2.5&&j<4.5||j>6.5)){float lean=bent>.5?-1.12-.1*w:-.34-.42*w;if(j<.5)lean*=smoothstep(.092,.104,p.y+(limb.z>20.5?.05:0.));p=turn(p,.098,0.,-lean);n=turn(n,0.,0.,-lean);}
  if(j<.5||j>2.5&&j<5.5||j>6.5)p.y+=.0022*abs(cos(gait.x))*gait.y;
 }`;
 
@@ -164,6 +174,8 @@ function outfit(p,i){
   if(p.role==='traveler')return {wear:[P.short,P.straw,P.basket,P.beard],hold:0,dye:'#7b6a58',sash:'#a4432f'};
   if(p.role==='attendant')return {wear:[P.long,P.buns,0,P.shawl],hold:.7,dye:'#d8c48f',sash:'#8e2b24'};
   if(p.role==='officer')return {wear:[P.armour,p.c>.5?P.knot:P.scarf,0,P.beard],hold:p.c>.6?.9:0,dye:'#3d5a60',sash:'#2f4b56'};
+  if(p.kind==='plough')return {wear:[P.short,P.straw,0,c>.4?P.beard:0],hold:.55,dye:'#8a7a5c',sash:'#6b4a36'};
+  if(p.role==='farmer'){const w=!!p.farmwife||a>.62;return {wear:[w&&!p.work?P.long:P.short,p.farmwife?P.scarf:P.straw,p.farmwife?P.basket:p.work===1?P.hoe:0,!w&&b>.45?P.beard:0],hold:p.work?p.work+1:0,woman:w,dye:['#a08a62','#7f8f86','#b59a72','#6f7f8a','#94765a'][floor(c*5)],sash:['#a4432f','#5d6f4e','#e0cfa4','#2f4b56'][floor(b*4)]}}
   if(p.kind==='soldier')return {wear:[P.armour,P.helmet,c>.35?P.spear:0,b>.6?P.beard:0],hold:c>.35?.35:0,sash:'#7b2c24',dye:'#8c3a30'};
   if(p.kind==='ruler')return {wear:[P.long,P.guan,0,P.beard],hold:.95,dye:p.dye||'#8d2c22',sash:'#d8a945'};
   if(p.kind==='court')return {wear:[P.long,c>.4?P.guan:P.cap,0,b>.35?P.beard:0],hold:1,dye:['#2c4a5c','#5a2f35','#33513f','#6a4a28'][floor(c*4)],sash:'#c9a04a'};
@@ -174,7 +186,7 @@ function outfit(p,i){
 const SASH=['#a4432f','#2f4b56','#e0cfa4','#5d6f4e','#b98a3c','#5a3a4b','#7fa39a','#3a3532'];
 const COATS=['#9a6a42','#5e4130','#c9a177','#2f2622','#b7a88e'];
 
-W.figures={TALL,WALK,outfit,SASH,COATS,P,folk:()=>{const m=new Model();dress(m);return m.geometry()},rider,cart,kneel,
+W.figures={TALL,WALK,outfit,SASH,COATS,P,plough,folk:()=>{const m=new Model();dress(m);return m.geometry()},rider,cart,kneel,
   // A horse or an ox standing still, built straight into a city.
   stand:(k,ox,coat)=>beast({add(fn){k.put(0,0,0,0,()=>fn(k),TALL);return this}},ox,coat)};
 })(window.WARFARE);

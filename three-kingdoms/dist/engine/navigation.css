@@ -1194,6 +1194,8 @@ dialog#bookReader[open]>header .tongueKey[lang=zh-Hant]{font:700 18px/1 "Noto Se
 #thumbs .look svg{width:100%;height:100%;fill:none;stroke:#fff8e6;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1.5px #2a211a) drop-shadow(0 1px 3px #2a211a99)}
 #thumbs p{position:absolute;margin:0;bottom:calc(22px + env(safe-area-inset-bottom,0px));font:600 15px/1.2 var(--body);color:#fff8e6;text-shadow:0 0 3px #2a211a,0 1px 4px #2a211a,0 0 1px #2a211a;transition:opacity .5s;text-align:center;width:120px}
 #thumbs .hintMove{left:24px}#thumbs .hintLook{right:23px}
+#thumbs.keys .stick,#thumbs.keys .look{display:none}
+#thumbs kbd{display:block;margin-top:5px;font:600 14px/1.2 var(--body);letter-spacing:.06em;color:#fff3d6}
 #thumbs.moved .hintMove,#thumbs.looked .hintLook,#thumbs.looked .look{opacity:0}
 #game.onFoot #zoom,#game.onFoot #mapBar #mapView button:not(.walkKey){display:none!important}
 #game #mapBar #mapView button.walkKey{background:#a3281c;color:#fff6df;border:1px solid #623321;min-width:60px;font-weight:600}
