@@ -367,6 +367,8 @@ body #game #panel .missionRow .objective .goalBadge{
   display:inline-block;color:var(--rice)!important;background:var(--seal);padding:3px 6px;
   font:600 12px/1.2 var(--body);letter-spacing:.04em;border-radius:1px;transform:rotate(-2deg)
 }
+body #game #panel .questRow .objective span+span{flex:1}
+body #game #panel .questRow .objective i{font:600 20px/1 var(--body);color:var(--seal)}
 body #game #panel .missionRow+h4{margin:9px 0 7px;font:600 12px/1.2 var(--body);letter-spacing:.14em}
 body #game #panel .routes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 body #game #panel .routes .order{gap:5px;padding:7px 6px;min-height:51px;line-height:1.3}

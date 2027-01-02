@@ -3,7 +3,7 @@
 .episode{background-color:#110f0d;overflow:hidden}
 .episode [hidden]{display:none!important}
 .episode #home{background:none}
-#folio{position:fixed;inset:0;z-index:10;overflow:auto;outline:none;display:flex;flex-direction:column;padding:max(20px,env(safe-area-inset-top)) 5vw max(20px,env(safe-area-inset-bottom));background:var(--grain),radial-gradient(ellipse at 21% 56%,#2c2a28,#1b1917 42%,#141210 78%);isolation:isolate}
+#folio{position:fixed;inset:0;z-index:10;overflow:auto;outline:none;display:flex;flex-direction:column;padding:max(20px,var(--cutT,0px)) 5vw max(20px,env(safe-area-inset-bottom));background:var(--grain),radial-gradient(ellipse at 21% 56%,#2c2a28,#1b1917 42%,#141210 78%);isolation:isolate}
 .bookbar,.brand,.reading,.colophon,.marks{display:flex;align-items:center;gap:14px}
 .bookbar,.colophon{justify-content:space-between}
 .bookbar{min-height:54px;border-bottom:1px solid #d3d1cf38;padding-bottom:14px}
@@ -494,7 +494,7 @@ details[open]>summary:after{transform:rotate(225deg)}
  .operaPage>p{margin:8px 0 14px}
 }
 @media (max-width:650px) and (orientation:portrait) {
- #folio.cover{padding: max(11px,env(safe-area-inset-top)) 0 max(12px,env(safe-area-inset-bottom))}
+ #folio.cover{padding: max(11px,var(--cutT,0px)) 0 max(12px,env(safe-area-inset-bottom))}
  #folio.cover .bookbar,#folio.cover .storyCopy{margin-inline:5vw}
  #folio.cover .bookbar{padding-bottom:0;border-bottom:0}
  #folio.cover article{margin-top:0;gap:clamp(14px,3.5vh,30px);padding-block:12px 8px}

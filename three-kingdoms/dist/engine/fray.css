@@ -7,7 +7,7 @@
 #frayTags{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
 .fray [hidden]{display:none!important}
 
-.frayTop{position:absolute;z-index:5;inset:0 0 auto;display:grid;grid-template-columns:1fr minmax(96px,auto) 1fr;gap:10px;align-items:center;padding:max(7px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-left)) 9px;background:linear-gradient(#0f1114f2,#0f1114d9);border-bottom:1px solid #b28c5599;color:#f7ecd3;pointer-events:none}
+.frayTop{position:absolute;z-index:5;inset:0 0 auto;display:grid;grid-template-columns:1fr minmax(96px,auto) 1fr;gap:10px;align-items:center;padding:max(7px,var(--cutT,0px)) max(10px,env(safe-area-inset-left)) 9px;background:linear-gradient(#0f1114f2,#0f1114d9);border-bottom:1px solid #b28c5599;color:#f7ecd3;pointer-events:none}
 .frayArmy{display:flex;gap:8px;align-items:center;min-width:0}
 .frayArmy.a1{flex-direction:row-reverse;text-align:right}
 #box .frayArmy .standard{width:34px;height:34px;font-size:19px;flex:none;margin:0}
@@ -25,7 +25,7 @@
 .sun{position:relative;display:block;width:96px;height:4px;border-radius:2px;background:linear-gradient(90deg,#ffe7a6,#e08a3c 70%,#5b2f4a)}
 .sun>i{position:absolute;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:#ffd66e;box-shadow:0 0 8px #ffb84a;transition:left .3s linear}
 
-.frayBar{position:absolute;z-index:6;top:calc(max(7px,env(safe-area-inset-top)) + 53px);display:flex;gap:6px}
+.frayBar{position:absolute;z-index:6;top:calc(max(7px,var(--cutT,0px)) + 53px);display:flex;gap:6px}
 .frayBar.left{left:10px}.frayBar.right{right:10px}
 #box .frayBar button{display:grid;place-items:center;min-width:40px;height:40px;min-height:0;margin:0;padding:0 10px;border:1px solid #ead2a45c;border-radius:5px;background:#111316d9;color:#f7eacb;font:600 14px/1 var(--body)}
 #box .frayBar button svg{width:19px;height:19px}
@@ -48,7 +48,7 @@
 .frayFace :is(.portrait,.face,img,svg,span,canvas){max-width:100%}
 .frayFace.edge{opacity:.92;box-shadow:0 0 0 4px #ef6a5055!important}
 
-.frayNews{position:absolute;z-index:6;left:50%;top:calc(max(7px,env(safe-area-inset-top)) + 100px);transform:translateX(-50%);margin:0;width:max-content;max-width:calc(100% - 28px);padding:8px 15px;border-radius:5px;background:#111316e6;color:#fff8e6;font:600 16px/1.3 var(--body);text-align:center;text-wrap:balance;opacity:0;transition:opacity .15s;pointer-events:none}
+.frayNews{position:absolute;z-index:6;left:50%;top:calc(max(7px,var(--cutT,0px)) + 100px);transform:translateX(-50%);margin:0;width:max-content;max-width:calc(100% - 28px);padding:8px 15px;border-radius:5px;background:#111316e6;color:#fff8e6;font:600 16px/1.3 var(--body);text-align:center;text-wrap:balance;opacity:0;transition:opacity .15s;pointer-events:none}
 .frayNews.on{opacity:1}.frayNews[data-tone=good]{color:#ffe29a}.frayNews[data-tone=bad]{color:#ffb7a5}
 .fray .cry{top:30%}
 .fray:before{content:"";position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0;box-shadow:inset 0 0 54px 6px #b3200f}
@@ -92,18 +92,18 @@
 .frayBox .fightPad .padStick{margin-bottom:6px}
 .shouts{display:grid;gap:7px;margin-bottom:12px;justify-items:start}
 #box .shouts button{min-height:40px;margin:0;padding:0 14px;border-radius:20px;border:1.5px solid #f0dcae;background:#15181ddb;color:#fff4d8;font:600 15px/1 var(--body)}
-.frayHero{position:absolute;z-index:5;left:10px;top:calc(max(7px,env(safe-area-inset-top)) + 101px);width:min(230px,46vw);display:grid;gap:3px;pointer-events:none}
+.frayHero{position:absolute;z-index:5;left:10px;top:calc(max(7px,var(--cutT,0px)) + 101px);width:min(230px,46vw);display:grid;gap:3px;pointer-events:none}
 .frayHero .life,.frayRival .life{height:14px}
 .frayHero :is(.wind,.soul){position:relative;height:6px;border:1px solid #ffffff60;border-radius:3px;background:#0b0d10d9;overflow:hidden}
 .frayHero .wind{width:80%}.frayHero .soul{width:62%}
 .frayHero :is(.wind,.soul)>i{position:absolute;inset:0 auto 0 0;background:#7fdcc4}.frayHero .wind.low>i{background:#ff7d5f}.frayHero .soul>i{background:#9b8cff}
 .frayHero .life>:is(i,em){left:0;right:auto}
 .frayHero .felled{font:600 15px/1.3 var(--body);color:#fff3cf;text-shadow:0 0 3px #000,0 1px 4px #000}
-.frayRival{position:absolute;z-index:5;right:64px;top:calc(max(7px,env(safe-area-inset-top)) + 101px);width:min(200px,36vw);text-align:right;pointer-events:none}
+.frayRival{position:absolute;z-index:5;right:64px;top:calc(max(7px,var(--cutT,0px)) + 101px);width:min(200px,36vw);text-align:right;pointer-events:none}
 .frayRival span{font:600 15px/1.3 var(--body);color:#ffd0c3;text-shadow:0 0 3px #000,0 1px 4px #000}
 .frayRival .life i{right:0;left:auto;background:linear-gradient(#ef8a72,#a93220)}
-.frayBox[data-view=fight] .frayNews{top:calc(max(7px,env(safe-area-inset-top)) + 166px)}
-.frayBox[data-view=fight] .frayLens{top:calc(max(7px,env(safe-area-inset-top)) + 101px);transform:none}
+.frayBox[data-view=fight] .frayNews{top:calc(max(7px,var(--cutT,0px)) + 166px)}
+.frayBox[data-view=fight] .frayLens{top:calc(max(7px,var(--cutT,0px)) + 101px);transform:none}
 .frayBox[data-view=fight] .frayLens .track{height:60px}
 #box.frayBox[data-view=fight] .frayLens button:last-child{display:none}
 .frayBox[data-view=done] :is(.frayLens,.frayBar,#frayTags){visibility:hidden}
@@ -114,7 +114,7 @@
 
 #box.frayBox.flat :is(.frayLens [data-act=frayIn],.frayGo [data-act=frayIn],#field canvas){visibility:hidden}
 
-@media(min-width:900px){
+@media(min-width:900px) and (min-height:521px){
  #command.frayCommand{left:50%;right:auto;width:min(780px,calc(100% - 180px));transform:translateX(-50%);border-radius:10px 10px 0 0;border-inline:1px solid #b28c5599!important}
  .frayBox[data-view=fight] #command.frayCommand{left:0;right:0;width:auto;transform:none;border:0!important}
  .frayCommand:has(.frayOrders){display:grid;grid-template-columns:1fr 1fr;gap:0 12px;align-items:end}
@@ -146,9 +146,9 @@
  .frayTop{grid-template-columns:1fr 1fr;gap:3px 12px;padding-bottom:6px}
  .frayDay{grid-column:1/-1;grid-row:2;grid-template-columns:auto auto;gap:10px;align-items:center;justify-content:center}
  #box .frayDay h2{font-size:15px}.frayArmy .bar{width:100%}.frayArmy>div{grid-template-columns:auto 1fr;flex:1}.frayArmy b{justify-self:end}.frayArmy.a1>div{direction:rtl}.frayArmy.a1 :is(b,span){direction:ltr}
- .frayBar{top:calc(max(7px,env(safe-area-inset-top)) + 69px)}.frayNews{top:calc(max(7px,env(safe-area-inset-top)) + 117px)}
- .frayHero,.frayRival,.frayBox[data-view=fight] .frayLens{top:calc(max(7px,env(safe-area-inset-top)) + 117px)}
- .frayBox[data-view=fight] .frayNews{top:calc(max(7px,env(safe-area-inset-top)) + 184px);max-width:calc(100% - 122px)}
+ .frayBar{top:calc(max(7px,var(--cutT,0px)) + 69px)}.frayNews{top:calc(max(7px,var(--cutT,0px)) + 117px)}
+ .frayHero,.frayRival,.frayBox[data-view=fight] .frayLens{top:calc(max(7px,var(--cutT,0px)) + 117px)}
+ .frayBox[data-view=fight] .frayNews{top:calc(max(7px,var(--cutT,0px)) + 184px);max-width:calc(100% - 122px)}
  .frayLens{right:6px;padding:4px;transform:translateY(-78%)}.frayLens .track{height:88px;width:38px}#box .frayLens button{width:38px;height:38px}
  #box .frayCard{padding:6px 6px 7px;gap:1px 4px}.frayCard svg{width:17px;height:17px}.frayCard span{font-size:13.5px;white-space:nowrap}.frayCard b{font-size:17px}
 }

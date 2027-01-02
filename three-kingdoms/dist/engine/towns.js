@@ -784,6 +784,12 @@ W.paintCities=function(c,game,w,h,px,project,sel,target,reach,own,quiet=false){
         (chosen&&text&&choices.find(t=>!rects.some(b=>b.id!==id&&overlap(t,b))));
       if(!r)continue;
       plaque(c,o,r,text,amount,extra);
+      if(W.questAt?.(id)){
+        // A quest waits in this city.
+        blocked.push({id,x:r.x+r.w-7,y:r.y-8,w:17,h:17});
+        const qx=r.x+r.w+1,qy=r.y+1;c.save();c.beginPath();c.arc(qx,qy,7.5,0,Math.PI*2);c.fillStyle='#a3281c';c.fill();c.strokeStyle='#fff0cd';c.lineWidth=1.6;c.stroke();
+        c.fillStyle='#fff3d6';c.font='bold 12px Georgia,serif';c.fillText('!',qx,qy+.5);c.restore();
+      }
       rects.push(r);blocked.push(r);placed=true;
       if(text)names--;
       break;

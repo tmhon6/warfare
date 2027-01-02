@@ -788,7 +788,7 @@
     const afoot=!!(is3d()&&m3.me);
     if($('game').classList.contains('onFoot')!==afoot){$('game').classList.toggle('onFoot',afoot);m3.still=true;resize();m3.still=false;}
     thumbs?.show(walking&&!meet?.talking);meet?.show(walking);if(walking)meet?.frame(m3,game,m3.me.s,cw,ch);
-    if(feet){const no=!walking&&!(is3d()&&street.built&&!street.plan&&m3.enterWalk&&low>.9&&!m3.goal&&m3.high()<60),name=walking?lang('Leave','나가기'):lang('Walk','걷기');if(feet.hidden!==no)feet.hidden=no;if(feet.textContent!==name)feet.textContent=name;feet.classList.toggle('go',!walking);if(!walking&&!no){const r=$('wrap').getBoundingClientRect(),to=Math.round(innerWidth-r.right+10)+'px';if(feet.style.right!==to)feet.style.right=to;}else if(walking&&feet.style.right)feet.style.right='';}
+    if(feet){const no=!walking&&!(is3d()&&street.built&&!street.plan&&m3.enterWalk&&low>.9&&!m3.goal&&m3.high()<60),name=walking?lang('Leave','나가기'):lang('Walk','걷기');if(questing&&(questing!==sel||m3.me))questing=null;if(questing&&!no){questing=null;m3.over=0;m3.enterWalk();return;}if(feet.hidden!==no)feet.hidden=no;if(feet.textContent!==name)feet.textContent=name;feet.classList.toggle('go',!walking);if(!walking&&!no){const r=$('wrap').getBoundingClientRect(),to=Math.round(innerWidth-r.right+10)+'px';if(feet.style.right!==to)feet.style.right=to;}else if(walking&&feet.style.right)feet.style.right='';}
     toggle.hidden=!street.visible&&!street.plan;
     const name=street.plan?lang('Street','거리'):lang('Plan','배치도');
     if(toggle.textContent!==name)toggle.textContent=name;
@@ -1146,6 +1146,14 @@
     const s=game.s, active=s.goals.find(q=>!q.done&&!q.lost);
     const caption=game.secured()?W.securedRule():active?fill(game.goalDef(active.id).text):t('progress')+' · '+game.owned(s.player).length+' / '+Math.ceil(game.ids.length*game.rules.winShare);
     return '<button class="objective" data-act="goals"><span class="goalBadge">'+lang('Goal','목표')+'</span><span>'+caption+'</span></button>';
+  }
+  // Two cities can be walked today. Their quest shows here and on the map, and one tap leads to it.
+  const questAt=id=>campaign&&!lessonMode&&game&&is3d()&&m3.enterWalk&&m3.cities?.site(id)?W.town.offer(game,id):'';
+  W.questAt=id=>!!questAt(id);
+  let questing=null;
+  function questLine(){
+    const text=questAt(sel);
+    return text?'<div class="missionRow questRow"><button class="objective" data-act="quest"><span class="goalBadge">'+lang('Quest','의뢰')+'</span><span>'+esc(text)+'</span><i aria-hidden="true">›</i></button></div>':'';
   }
   function portraitLink(g,f){
     if(!campaign)return '';
@@ -1620,7 +1628,7 @@
     let h=tools?'<div class="provinceTools">'+tools+'</div>':'';
     if (target) return h + orderInfo();
     if(campaign&&s.debrief?.city===sel)return h+battleReport(s.debrief);
-    h += campaign?cityCard()+'<div class="missionRow">'+missionLine()+'</div>':provInfo(sel, true);
+    h += campaign?cityCard()+'<div class="missionRow">'+missionLine()+'</div>'+questLine():provInfo(sel, true);
     // Give orders before asking a player to manage the city's defences.
     if(campaign&&s.prov[sel].owner===me)h+=routes()+gatherButton();
     if(campaign&&!lessonMode){
@@ -2303,6 +2311,8 @@
       street.toggle();if(street.built){if(street.plan)m3.overlook(sel);else m3.swoop(sel);return;}
       if(!street.plan)inspectCity(sel,null);draw();return;
     }
+    if(a!=='quest')questing=null;
+    if(a==='quest'&&sel&&is3d()){questing=sel;if(street.plan)street.toggle();if(!nearCity(sel)||m3.high()>=60)inspectCity(sel);updateZoomKey();return;}
     if(a==='stroll'&&is3d()){if(m3.me&&m3.walkTo){const id=m3.me.s.id;m3.leaveWalk();m3.swoop(id);}else{if(street.plan)street.toggle();m3.over=0;m3.enterWalk?.();}updateZoomKey();return;}
     if(a==='cityWalk'&&sel)return openWalk(sel);
     if(sel&&['cityHall','gateIntel','gateRoads'].includes(a))return visit(()=>cityOrders(a));

@@ -517,7 +517,7 @@ body svg.factionMark,#game #mapBar #legend .factionMark,#game #top #tSide .facti
 
 /* Full-screen views share one navigation rail. Keep the touch target,
    but let the icon sit directly on the dark header. */
-:root{--rail-x:max(6px,env(safe-area-inset-left));--rail-y:max(6px,env(safe-area-inset-top));--rail-r:max(8px,env(safe-area-inset-right))}
+:root{--rail-x:max(6px,var(--cutL));--rail-y:max(6px,var(--cutT,0px));--rail-r:max(8px,var(--cutR))}
 body :is(#home.launch,#setup,#bookReader[open],#novel,dialog.extraView[open],dialog.readerProfile[open])>header,
 body #game #top,body #folio .bookbar,body .collectionNav:has(.menuIcon){
  padding:var(--rail-y) var(--rail-r) 6px var(--rail-x)!important;box-sizing:border-box;
@@ -1006,7 +1006,7 @@ dialog#bookReader[open]>header .tongueKey{flex:none;min-width:38px;height:34px;p
 dialog#bookReader[open]>header .tongueKey[lang=zh-Hant]{font:700 18px/1 "Noto Serif CJK TC","Songti TC",serif}
 
 /* main menu: full screen as a bare icon, top left */
-#box .menuScreen{position:absolute;left:12px;top:max(10px,env(safe-area-inset-top));z-index:40}
+#box .menuScreen{position:absolute;left:12px;top:max(10px,var(--cutT,0px));z-index:40}
 
 /* waiting for the map pictures */
 

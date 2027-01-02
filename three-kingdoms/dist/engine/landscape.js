@@ -51,11 +51,22 @@ function* frontier(scn){
   }}
   return function(ids){
     const palette=ids.map(id=>dyes[id]||dyes.free);
+    // How far each spot is from land of another color: two sweeps over the sheet.
+    const away=new Float32Array(n).fill(99);
+    for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){
+      const ink=palette[first[i]];
+      if(x+1<w&&palette[first[i+1]]!==ink)away[i]=away[i+1]=0;
+      if(y+1<h&&palette[first[i+w]]!==ink)away[i]=away[i+w]=0;
+    }
+    for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i++){let d=away[i];if(x)d=Math.min(d,away[i-1]+1);if(y){d=Math.min(d,away[i-w]+1);if(x)d=Math.min(d,away[i-w-1]+1.41);if(x+1<w)d=Math.min(d,away[i-w+1]+1.41)}away[i]=d}
+    for(let y=h-1,i=n-1;y>=0;y--)for(let x=w-1;x>=0;x--,i--){let d=away[i];if(x+1<w)d=Math.min(d,away[i+1]+1);if(y+1<h){d=Math.min(d,away[i+w]+1);if(x)d=Math.min(d,away[i+w-1]+1.41);if(x+1<w)d=Math.min(d,away[i+w+1]+1.41)}away[i]=d}
+    // Color gathers along the frontier, as on an old atlas. Inside it is a thin
+    // glaze, so hills, rivers, fields and towns keep their own detail.
     for(let i=0,k=0;i<n;i++,k+=4){
-      const ink=palette[first[i]],edge=ink===palette[second[i]]?0:1-clamp(distance[i]/52);
-      const light=tone[i]-edge**3*52;
+      const ink=palette[first[i]],d=away[i],rim=Math.exp(-((d/15)**1.5)),line=Math.exp(-((d/2.2)**2));
+      const light=tone[i]*.7-line*46;
       rgba[k]=ink[0]+light;rgba[k+1]=ink[1]+light;rgba[k+2]=ink[2]+light;
-      rgba[k+3]=(depth[i]+.18*edge**2)*255;
+      rgba[k+3]=clamp((.19+.46*rim+.16*line)*(.55+.66*depth[i]))*255;
     }
     c.putImageData(image,0,0);
     return c.canvas;

@@ -1,0 +1,38 @@
+/* Full screen on a phone with a camera in the glass. The browser keeps a whole strip
+   clear of it. The camera only needs the middle of that strip, so the bars move up
+   into it and nothing sits in the middle. display.js says which edge has the strip. */
+:root[data-cut=top]{--strip:env(safe-area-inset-top,0px);--cutT:0px}
+:root[data-cut=left]{--strip:env(safe-area-inset-left,0px);--rail-x:6px}
+:root[data-cut=right]{--strip:env(safe-area-inset-right,0px);--rail-r:8px}
+
+/* Upright: buttons to the left and right of the camera, a title below it.
+   :not(#a#a#a) only makes these rules outrank the ones they replace. */
+html[data-cut=top] #setup header :is(#suLang,.boardPickers){flex:1}
+html[data-cut=top]:not(#a#a#a) :is(#home.launch header [data-pick=language],#setup header [data-pick=language],#bookReader>header [data-book=chapter],#novel header button:not(.navKey)){margin-inline:auto 0!important}
+html[data-cut=top]:not(#a#a#a) :is(#home.launch,#setup,#bookReader,#novel) header :is(#hoLang,.sound,.navBack){margin-inline:0!important}
+html[data-cut=top]:not(#a#a#a) :is(.sheetHead,.decisionNav,dialog.readerProfile>header){align-items:flex-start!important}
+html[data-cut=top]:not(#a#a#a) :is(.sheetHead,.decisionNav,dialog.readerProfile>header) h2{margin-top:calc(var(--strip) - 4px)!important;padding-bottom:6px}
+html[data-cut=top] body dialog.choiceList>header h2{max-width:calc(50vw - 30px)}
+html[data-cut=top]:not(#a#a#a) #bookReader>header{gap:0!important}
+html[data-cut=top]:not(#a#a#a) #bookReader>header :is([data-book=chapter],[data-book=story],[data-book=size],.navBack){padding-inline:6px!important}
+html[data-cut=top] #meet .errandLine{top:calc(6px + var(--strip))}
+/* Battle: each army keeps to its own side. Duel: the title moves beside the camera. */
+html[data-cut=top] #box .frayTop{grid-template-columns:1fr 1fr;gap:6px 60px}
+html[data-cut=top] #box .frayDay{grid-column:1/-1;grid-row:2;grid-template-columns:auto auto;align-items:center;justify-content:center;gap:10px}
+html[data-cut=top] #box .frayArmy .bar{width:100%}
+html[data-cut=top] #box .frayArmy>div{flex:1;justify-content:space-between}
+
+html[data-cut=top] #box .duelHead .place{justify-content:flex-start;max-width:calc(50vw - 34px);overflow:hidden}
+
+/* Sideways: the map and the street run under the camera. Words keep clear of it. */
+:is([data-cut=left],[data-cut=right]) #game.on{padding-inline:0}
+:is([data-cut=left],[data-cut=right]) #modal.theatre{padding-inline:0}
+[data-cut=right] #box.frayBox:not([data-view=fight]):not([data-view=done]) #command.frayCommand{padding-right:var(--strip);width:calc(min(45vw,370px) + 26px)}
+[data-cut=right] #box.frayBox:not([data-view=fight]) :is(.frayBar.right,.frayLens){right:calc(min(45vw,370px) + 36px)}
+[data-cut=right] #box .padKeys .artKey{right:36px}
+[data-cut=right] #box.frayBox[data-view=fight] .frayLens{right:var(--strip)}
+[data-cut=right] #game #panel{padding-right:var(--strip)}
+[data-cut=right] #novel .novelText{padding-right:var(--strip)}
+@media(max-height:620px) and (orientation:landscape){
+  [data-cut=right] .campaign #game.on{grid-template-columns:minmax(0,1fr) calc(clamp(268px,38.5vw,368px) + var(--strip) - 11px)}
+}

@@ -33,7 +33,7 @@ W.encounters=function(wrap,host){
   }
   function targets(){
     const q=e(),c=site.cast||{},out=[];if(!own())return out;dress(q,c);
-    if(!q.step&&!q.over&&c.magistrate)return [[c.magistrate,L('Errand','의뢰')]];
+    if(!q.step&&!q.over&&c.magistrate)return [[c.magistrate,L('Quest','의뢰')]];
     if(q.over||!q.step)return out;
     if(q.kind==='case'){if(!q.a)out.push([c.partyA,L(...T.CASES[q.case].a)]);if(!q.b)out.push([c.partyB,L(...T.CASES[q.case].b)]);if(q.a&&q.b)out.push([c.magistrate,L('Decide','판결')])}
     if(q.kind==='supper'){const from=map.me,best=q.step===1?site.idle.filter(p=>p.shop==='wine'):site.guards.filter(p=>!p.camp&&!p.yard);best.sort((a,b)=>hypot(a.x-from.x,a.z-from.z)-hypot(b.x-from.x,b.z-from.z));if(best[0])out.push([best[0],q.step===1?L('Wine seller','술장수'):L('Gate guard','성문 수비병')])}
@@ -186,7 +186,7 @@ return talk(p,L('He '+k.hat[2]+' and '+k.load[2]+'. '+(q.coat?'His coat is '+k.c
       // Pointers to the errand, at the edge of the view when it is behind you.
       let n=0;
       if(!node)for(const [p,text] of targets()){
-        const x=p.X??p.x,z=p.Z??p.z,d=hypot(x-me.x,z-me.z);if(d>9&&text===L('Errand','의뢰'))continue;const [u,v,q]=m.spot(s,[x,(p.y??.05)+.25,z]),ahead=q<1&&u>30&&u<w-30&&v>50&&v<h-150;
+        const x=p.X??p.x,z=p.Z??p.z,d=hypot(x-me.x,z-me.z);if(d>9&&text===L('Quest','의뢰'))continue;const [u,v,q]=m.spot(s,[x,(p.y??.05)+.25,z]),ahead=q<1&&u>30&&u<w-30&&v>50&&v<h-150;
         if(ahead)mark(n++,u,v,text+(d>3?' · '+round(d*10)+' m':''),false,0);
         else{const a=wrapTo(atan2(x-me.x,-(z-me.z))-me.yaw),r=min(w*.5-34,h*.3);mark(n++,min(w-60,max(60,w/2+sin(a)*r)),h*.4-cos(a)*h*.16,text+' · '+round(d*10)+' m',true,a)}
       }

@@ -53,7 +53,7 @@ hr{border:0;border-top:1px solid var(--line);margin:20px auto}
 #home.on,#setup.on{display:flex;flex-direction:column;position:relative;isolation:isolate;min-height:100%;overflow:hidden}
 #home{background:linear-gradient(90deg,#090b0fe6,#11121866 31%,transparent 57%),linear-gradient(0deg,#08090de0,transparent 21%,transparent 84%,#070a0e69),url(../art/valley.webp) 70% center/cover}
 header,footer{justify-content:space-between;gap:10px;padding:24px 4vw;font-size:14px}
-header{padding-top:max(26px,env(safe-area-inset-top))}
+header{padding-top:max(26px,var(--cutT,0px))}
 nav{gap:14px}
 .wordmark{gap:14px;font-size:21px;letter-spacing:.19em;text-shadow:0 1px 6px #000}
 .wordmark i,.banner{font:700 25px/1.3 "Noto Serif CJK SC","Songti SC",serif;background:#a22f23;color:#ffdfaf;text-align:center;box-shadow:inset 0 0 0 2px #a53022,inset 0 0 0 3px #edbf88bf}
@@ -114,7 +114,7 @@ footer span{margin-left:auto}
 footer b{padding-left:16px;border-left:1px solid #ffedc657}
 /* A fixed playing surface keeps every city in place while inspecting its neighbours. */
 #game.on{display:grid;grid-template-columns:minmax(0,1fr) clamp(332px,27vw,430px);grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh;overflow:hidden}
-#top{display:flex;align-items:center;gap:12px;grid-column:1/-1;padding:10px 16px;padding-top:max(10px,env(safe-area-inset-top));border-bottom:1px solid var(--line);box-shadow:0 3px 14px #10212440;z-index:2}
+#top{display:flex;align-items:center;gap:12px;grid-column:1/-1;padding:10px 16px;padding-top:max(10px,var(--cutT,0px));border-bottom:1px solid var(--line);box-shadow:0 3px 14px #10212440;z-index:2}
 #tSide,.res,.chip,#legend,#legend button,#tools,#tools button{display:flex;align-items:center;gap:8px}
 #tSide{min-height:40px;padding:2px 8px;white-space:nowrap}
 #tSide b{font:600 21px var(--display)}
@@ -218,7 +218,7 @@ footer b{padding-left:16px;border-left:1px solid #ffedc657}
 #modal.theatre{padding:0;background:#0b1719}
 #box.combat{width:100%;height:100%;max-height:none;padding:0;border:0;border-radius:0;display:grid;grid-template-rows:auto minmax(140px,1fr) auto;animation:none;box-shadow:none;overflow-x:hidden}
 .warhead,.commandBar,.transport,.resolution,.strength,.camButtons,.reserve,.blog li{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.warhead{position:relative;padding:max(15px,env(safe-area-inset-top)) 3.4vw 15px;background:var(--grain),linear-gradient(90deg,#2e2c27,#111317 41% 59%,#27282c);border-bottom:1px solid #b28c55;box-shadow:0 3px 18px #190e0973;z-index:1}
+.warhead{position:relative;padding:max(15px,var(--cutT,0px)) 3.4vw 15px;background:var(--grain),linear-gradient(90deg,#2e2c27,#111317 41% 59%,#27282c);border-bottom:1px solid #b28c55;box-shadow:0 3px 18px #190e0973;z-index:1}
 .army{display:flex;align-items:center;gap:16px;width:31%;min-width:0}
 .standard{display:grid;place-items:center;flex:none;align-self:center;background:var(--grain),linear-gradient(125deg,#fff2,#0002),var(--c);width:50px;height:63px;border:1px solid #f4d499;padding-bottom:7px;clip-path:polygon(0 0,100% 0,100% 100%,50% 86%,0 100%);box-shadow:inset 0 0 0 3px #19141442,inset 0 0 0 4px #fed786cc;color:#fff2be;text-shadow:0 1px 3px #291d14;font:800 29px "Noto Serif CJK SC",serif}
 .army>div{width:100%;min-width:0}

@@ -3,7 +3,7 @@
 .bridgeGame button:focus-visible{outline:2px solid #c7eff9;outline-offset:-3px}
 .bridgeGame button:active{transform:translateY(1px)}
 .spanDeck,.spanCurtain{position:absolute;inset:0}
-.spanDeck{display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding-top:env(safe-area-inset-top);background:#121316}
+.spanDeck{display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding-top:var(--cutT,0px);background:#121316}
 .spanHeader{display:flex;align-items:center;gap:16px;padding:11px max(3vw,env(safe-area-inset-right),14px) 12px;justify-content:space-between;background:var(--grain),#111216}
 .spanWho{font-size:15px;color:var(--sky);margin-right:auto}
 .spanWho strong{display:block;font:400 clamp(18px,2vw,29px)/1.2 var(--display);color:white;margin-top:3px}
