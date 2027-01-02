@@ -85,7 +85,7 @@
 @media(max-width:650px){
   #box.combat:has(.wingStage) .place{min-height:36px;display:grid;place-items:center}
   #box.combat:has(.wingStage) .place h2{font-size:18px}
-  #box .warhead .camButtons,#box .warhead .fieldContext{top:max(8px,env(safe-area-inset-top));min-height:38px}
+  #box .warhead .camButtons,#box .warhead .fieldContext{top:max(8px,var(--cutT,0px));min-height:38px}
   .warhead .camButtons button{min-height:38px;min-width:38px;padding:5px}
   .warhead .camButtons{gap:4px}
   .wingTag b{font-size:12px}.wingTag span{font-size:14px}

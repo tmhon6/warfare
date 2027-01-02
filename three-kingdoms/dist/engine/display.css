@@ -757,7 +757,7 @@ body.campaign,body.episode{--grain:none}
 .practiceMenu .browsePair{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 #excursion{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;background:#15171a;color:#ffe9c2}
 #excursion[open]{display:grid;grid-template-rows:auto 1fr}
-#excursion header{text-align:right;padding:env(safe-area-inset-top) max(14px,env(safe-area-inset-right)) 0 0}
+#excursion header{text-align:right;padding:var(--cutT,0px) max(14px,env(safe-area-inset-right)) 0 0}
 #excursion button{padding:8px 5px;min-height:40px}
 #excursion iframe{width:100%;height:100%;min-height:0;border:none}
 @media(orientation:landscape){

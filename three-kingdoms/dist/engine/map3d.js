@@ -133,7 +133,7 @@
     // The kingdoms' colors are a second, lighter sheet, glazed over the land in the shader.
     const tint=this.dye=document.createElement('canvas');tint.width=m.w*2;tint.height=m.h*2;this.glaze=new T.CanvasTexture(tint);
     const spots=(W.Cities3D?.sites?.(this.scn)||[]).filter(Boolean);
-    this.soil={uMap:{value:this.tex},uTint:{value:this.glaze},uWorld:{value:new T.Vector2(m.w,m.h)},uRise:{value:0},uLift:{value:[0,1].map(i=>new T.Vector3(spots[i]?.x||0,spots[i]?.y||0,spots[i]?1:0))}};
+    this.soil={uMap:{value:this.tex},uTint:{value:this.glaze},uWorld:{value:new T.Vector2(m.w,m.h)},uRise:{value:0},uWash:{value:1},uLift:{value:[0,1].map(i=>new T.Vector3(spots[i]?.x||0,spots[i]?.y||0,spots[i]?1:0))}};
     this.tex.anisotropy=Math.min(this.small?2:4,this.r.capabilities.getMaxAnisotropy());
   };
   // The chart sits on one continuous elevation mesh. Rivers, coastline and
@@ -244,7 +244,8 @@
     this.lb.width = Math.round(w * this.dpr); this.lb.height = Math.round(h * this.dpr);
     const t = Math.tan(FOV * Math.PI / 360);
     this.maxD = Math.min(3800, Math.max(this.scn.map.w/(2*t*this.cam.aspect)*1.056, this.scn.map.h/(2*t)*1.15));
-    this.worldD=Math.max(this.maxD,Math.min(7800,Math.max(1900/(2*t*this.cam.aspect),1130/(2*t))));
+    // The farthest view holds the three kingdoms and a little of what lies around them, no more.
+    this.worldD=this.maxD*1.12;
     this.minD=this.minD0=Math.max(22,h/(2*t*27));
     // Same scale, same spot: the picture stays put, then eases to the new middle.
     if(hold){this.d*=h/hold.h;this.sx+=(hold.w-w)/2;this.sy+=(hold.h-h)/2;if(this.goal?.quick)this.goal=null;}
@@ -254,7 +255,11 @@
     if(hold&&this.game){this.place();this.r.render(this.scene,this.cam);this.labels();}
   };
   M.place = function () {
-    this.tx=Math.max(-705,Math.min(1420,this.tx));this.tz=Math.max(-168,Math.min(992,this.tz));
+    // Any city can stand in the middle from near by. Farther out the view settles on the realm.
+    {const m=this.scn.map,ps=this.scn.provinces,b=this.bounds||=[Math.min(...ps.map(p=>p.x))-30,Math.max(...ps.map(p=>p.x))+30,Math.min(...ps.map(p=>p.y))-30,Math.max(...ps.map(p=>p.y))+30],q=ease((this.d-380)/(this.worldD-380));
+    this.tx=Math.max(mix(b[0],m.w/2,q),Math.min(mix(b[1],m.w/2,q),this.tx));this.tz=Math.max(mix(b[2],m.h/2+5,q),Math.min(mix(b[3],m.h/2+5,q),this.tz));}
+    // Near in, the land speaks. From far off a little more color tells whose it is.
+    if(this.soil)this.soil.uWash.value=mix(.8,1.5,ease((this.d-420)/800));
     this.close=this.cities?this.cities.near(this.tx,this.tz):0;this.minD=this.lowest(this.close);
     this.d=Math.max(this.minD||22,Math.min(this.worldD||3800,this.d));
     const v=this.pose(this.d);this.pitch=v.pitch;

@@ -580,7 +580,7 @@ function* paintLand(s,size){
 const HAZE='uniform vec3 uHaze;uniform vec2 uFar;uniform vec3 uEye;vec3 haze(vec3 c,vec3 p){float d=distance(p,uEye);float h=smoothstep(uFar.x,uFar.y,d);return mix(c,uHaze,h*.96);}';
 // The ground of the campaign map: the painted land with the kingdoms glazed over it. The glaze lifts
 // around a built city as you come down. The map and the city's own land both ask here, so they agree.
-W.GROUND='uniform sampler2D uMap,uTint;uniform vec2 uWorld;uniform vec3 uLift[2];uniform float uRise;vec3 ground(vec2 p){vec2 u=vec2(p.x/uWorld.x,1.-p.y/uWorld.y);vec3 b=texture2D(uMap,u).rgb;vec4 t=texture2D(uTint,u);float k=0.;for(int i=0;i<2;i++)k=max(k,uLift[i].z*(1.-smoothstep(34.,150.,distance(p,uLift[i].xy))));k*=uRise;b*=mix(vec3(1.),vec3(.97,.93,.78),k);float l=dot(b,vec3(.3,.55,.15));return mix(b,t.rgb*(.34+.92*l),t.a*(1.-k));}';
+W.GROUND='uniform sampler2D uMap,uTint;uniform vec2 uWorld;uniform vec3 uLift[2];uniform float uRise,uWash;vec3 ground(vec2 p){vec2 u=vec2(p.x/uWorld.x,1.-p.y/uWorld.y);vec3 b=texture2D(uMap,u).rgb;vec4 t=texture2D(uTint,u);float k=0.;for(int i=0;i<2;i++)k=max(k,uLift[i].z*(1.-smoothstep(34.,150.,distance(p,uLift[i].xy))));k*=uRise;b*=mix(vec3(1.),vec3(.97,.93,.78),k);float l=dot(b,vec3(.3,.55,.15));float a=min(1.,t.a*uWash)*(1.-k);b=mix(b,vec3(l*1.05),min(.8,a*2.)*smoothstep(.85,1.4,uWash));return mix(b,t.rgb*(.34+.92*l),a);}';
 const VERT=`varying vec3 vLocal;
 attribute float shade;uniform float uTime;uniform float uSway;varying vec2 vUv;varying vec3 vN,vC,vP;varying float vS;
 void main(){vLocal=position;vec4 p=vec4(position,1.);vec3 n=normal;vC=color;vS=shade;vUv=uv;

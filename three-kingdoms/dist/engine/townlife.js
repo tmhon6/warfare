@@ -174,6 +174,13 @@ function task(g,id,e,clue){
   if(e.kind==='spy')return clue?L('The spy: ','첩자: ')+clue:'';
   return '';
 }
+// The same quest seen from the map, before you walk in. Nothing when it is finished for the season.
+function offer(g,id){
+  const q=g.s.town?.turn===g.s.turn&&g.s.town.errand[id];
+  if(q&&q.over)return '';
+  if(!mine(g,id))return L('Walk in and count the garrison','성에 들어가 수비 병력 세기');
+  return q&&q.step?title(g,id,q):L('The magistrate needs your help','현령이 도움을 청합니다');
+}
 function thank(g,id,e,good){e.over=good?'done':'failed';if(good)book(g).done++;}
 
 // What the chart in a war room shows: the front as it stands today.
@@ -182,5 +189,5 @@ function front(){
   if(!line)return L('Every border is quiet. No rival touches your land.','모든 국경이 조용합니다. 맞닿은 적이 없습니다.');
   return g.fill({en:'You hold '+g.owned(me).length+' of '+g.ids.length+' cities. The weakest point is {p:'+line.x+'}: '+thousand(g.s.prov[line.x].troops)+' of yours face about '+thousand(g.known(line.foe))+' at {p:'+line.foe+'}.',ko:'성 '+g.ids.length+'곳 가운데 '+g.owned(me).length+'곳을 차지했습니다. 가장 약한 곳은 {p:'+line.x+'}입니다. 아군 '+thousand(g.s.prov[line.x].troops)+'명이 {p:'+line.foe+'}의 적 '+thousand(g.known(line.foe))+'명쯤과 마주하고 있습니다.'});
 }
-W.town={L,lot,front,DRESS,pick,book,shop,SHOPS,CASES,looks,role,ROLE,news,counsel,errand,title,task,thank,gift,mine,heard,count,thousand,purse,rivals};
+W.town={L,lot,front,DRESS,pick,book,shop,SHOPS,CASES,looks,role,ROLE,news,counsel,errand,offer,title,task,thank,gift,mine,heard,count,thousand,purse,rivals};
 })(window.WARFARE);

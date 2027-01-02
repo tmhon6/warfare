@@ -32,7 +32,20 @@
     message.textContent=text;message.hidden=false;
     timeout=setTimeout(hide,4500);
   }
-  function changed(){hide();W.syncScreen();}
+  // Which edge of a full screen the camera takes a strip from: top, left or right.
+  const probe=document.createElement('div');
+  probe.style.cssText='position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;box-sizing:content-box;width:0;height:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)';
+  document.body.append(probe);
+  function edges(){
+    const s=getComputedStyle(probe),[top,right,left]=[s.paddingTop,s.paddingRight,s.paddingLeft].map(parseFloat);
+    const cut=!active()?'':top>14&&innerHeight>innerWidth?'top':left>14&&left>=right?'left':right>14?'right':'';
+    if((root.dataset.cut||'')===cut)return;
+    if(cut)root.dataset.cut=cut;else delete root.dataset.cut;
+    window.dispatchEvent(new Event('resize'));
+  }
+  if(window.ResizeObserver)new ResizeObserver(edges).observe(probe,{box:'border-box'});
+  window.addEventListener('resize',edges);
+  function changed(){hide();W.syncScreen();edges();}
   function unavailable(){
     notice(local('Full screen is unavailable here. Try opening the game in your browser.',
       '여기에서는 전체 화면을 사용할 수 없습니다. 브라우저에서 게임을 열어 보세요.',
