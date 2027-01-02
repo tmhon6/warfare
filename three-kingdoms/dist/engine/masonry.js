@@ -169,13 +169,28 @@ class Kit{
   }
   house(x,z,w,d,turn,{roof='#66747a',wall='#ffffff',h=.34,kind='gable',bays,mat='tile',fine=2}={}){
     return this.put(x,0,z,turn,()=>{
+      let height=.2+d*.24,lift=.02,over=.2,extra=.24,ridge=roof;
+      if(this.houseStyle){
+        // A kiln batch belongs to a house, independent of the simulation RNG.
+        const at=this.at.at(-1),style=this.houseStyle;
+        const r=rand(round(at.x*37823+at.z*73517+w*5791)),roll=r(),straw=mat==='thatch';
+        if(!straw&&w>d*.86)kind=roll<style.hip?'hip':roll<style.hip+style.court?'court':'gable';
+        over=.14+.14*r();extra=.17+.1*r();
+        height=clamp((d+extra)*style.slope*(.78+.45*r())*(straw?1.13:1),.19,.56);
+        lift=straw?.006:style.lift*(.4+r());
+        const firing=.88+.29*r(),earth=r()-.5,bleach=.025+.15*r();
+        roof=paint(roof).map((a,i)=>clamp(a*(firing+(.12-i*.12)*earth)));
+        ridge=roof.map((a,i)=>mix(a,[.77,.70,.56][i],bleach));
+        const fade=.78+r()*.21;
+        wall=paint(wall).map((a,i)=>a*fade*(1-.04*i*earth));
+      }
       this.box(0,0,0,w,h,d,{mat:'bay',topMat:null,col:wall,nx:bays||max(1,round(w/.42)),nz:max(1,round(d/.5)),low:.72});
-      this.roof(0,h,0,w+.2,d+.24,.2+d*.24,{kind,col:roof,mat,fine,lift:.02,wall:'#d8ccb2'});
+      this.roof(0,h,0,w+over,d+extra,height,{kind,col:roof,ridge,mat,fine,lift,wall:'#d8ccb2'});
       this.close(()=>this.light(()=>{const n=bays||max(1,round(w/.42)),x=n%2?0:-w/n/2,z=d/2;
         this.box(x,0,z,.2,min(.265,h*.84),.03,{col:'#5a3d2a'});this.box(x,.012,z+.012,.16,min(.235,h*.74),.016,{mat:'leaf',col:'#c08a5c',nx:1,nz:1});this.box(x,0,z+.06,.26,.028,.1,{col:'#c9c2ae',lean:.006});
         for(const g of [-1,1])this.cyl(g*(w/2-.02),0,z+.005,.02,.017,h,5,{col:'#6d4a35',cap:false});this.bar([[-w/2,h*.93,z+.01],[w/2,h*.93,z+.01]],.03,.026,{col:'#5a4030'});
       }));
-      this.cast(0,0,w+.1,d+.14,h+.2);
+      this.cast(0,0,w+.1,d+.14,h+height*.68);
     });
   }
   // A timber hall on a stone terrace, facing +z.
@@ -346,11 +361,18 @@ function surface(kind,look){
     // Runs of half-round tiles from ridge to eaves.
     fill('#e9e6df');
     for(let i=0;i<8;i++){
-      const x=i*32,h=g.createLinearGradient(x,0,x+32,0);h.addColorStop(0,'#77716c');h.addColorStop(.16,'#b5b0a8');h.addColorStop(.42,'#fbf8f0');h.addColorStop(.7,'#d3cec5');h.addColorStop(1,'#77716c');fill(h,x,0,32,n);
-      for(let j=0;j<11;j++){ink(.16+.2*r(),1.2);const y=(j+.5*(i%2))*n/11;g.beginPath();g.moveTo(x+4,y);g.quadraticCurveTo(x+16,y+7,x+28,y);g.stroke()}
+      const x=i*32,h=g.createLinearGradient(x,0,x+32,0);
+      h.addColorStop(0,'#89837d');h.addColorStop(.18,'#bdbab1');h.addColorStop(.46,'#eee9df');h.addColorStop(.76,'#d7d4cb');h.addColorStop(1,'#89837d');fill(h,x,0,32,n);
+      for(let j=-1;j<11;j++){
+        const y=(j+.5*(i%2))*n/11,age=r();
+        fill(age<.22?'rgba(85,61,43,.17)':age>.85?'rgba(99,126,104,.19)':'rgba(255,240,203,.04)',x+1,y,30,n/11);
+        ink(.25+.25*r(),1+r());g.beginPath();g.moveTo(x+1,y);g.quadraticCurveTo(x+16,y+5,x+31,y);g.stroke();
+        if(r()<.13){ink(.38,1.7);const a=x+8+15*r();line(a,y+1,a-3,y+7);line(a-3,y+7,a+2,y+11)}
+      }
       ink(.62,2.2);line(x+.5,0,x+.5,n);
     }
-    wash(26,.2);
+    wash(42,.25);
+    for(let i=0;i<160;i++){const a=r()*n,b=r()*n;ink(.035+.11*r(),r()*2+.5);line(a,b,a+.3,b+2+r()*17)}
   }
   if(kind==='brick'||kind==='earth'){
     fill('#f1ede3');wash(50,.2);
@@ -359,6 +381,13 @@ function surface(kind,look){
       for(let j=0;j<rows;j++){
         ink(.3+.12*r(),.9);line(0,j*h,n,j*h);
         for(let i=-1;i<10;i++){const x=i*w+(j%2?w/2:0),v=r();if(v>.5)fill('rgba(70,64,66,'+(.03+.15*r())+')',x,j*h,w,h);else if(v<.25)fill('rgba(255,250,236,.4)',x,j*h,w,h);if(v>.86)fill('rgba(92,112,84,.16)',x,j*h,w,h);ink(.34,.9);line(x,j*h,x,(j+1)*h);fill('rgba(255,252,240,.3)',x+.8,j*h+.9,w-1.6,.8)}
+      }
+      // Broken mortar at the ends of stones, pale chips along the top.
+      for(let j=0;j<rows;j++)for(let i=0;i<10;i++){
+        const x=w*(i+(j%2)*.5),y=j*h,chip=1+r()*3;
+        if(r()<.4){ink(.42,1.2);line(x,y+chip,x+chip,y)}
+        if(r()<.12){ink(.35,.92);line(x+9,y,x+12,y+5);line(x+12,y+5,x+11,y+7)}
+        for(let m=0;m<5;m++)fill(m%2?'#342f292e':'#ffffe846',x+r()*w,y+r()*h,.5+r()*2,.45+r()*.7);
       }
     }else{
       // Rammed earth keeps the lines of its boards and the holes of its beams.
@@ -382,6 +411,12 @@ function surface(kind,look){
     for(const x of [-15,n-15]){const h=g.createLinearGradient(x,0,x+30,0);h.addColorStop(0,'rgba(20,10,8,.3)');h.addColorStop(.3,'rgba(255,235,205,.28)');h.addColorStop(.6,'rgba(255,235,205,0)');h.addColorStop(1,'rgba(20,10,8,.42)');fill(post,x,26,30,n);fill(h,x,26,30,n);fill('#d2a95a',x,34,30,4);fill('#8b8478',x-2,238,34,18)}
   }
   if(kind==='plank'){fill('#f0e6d2');wash(30,.24);for(let i=0;i<8;i++){const x=i*32;fill('rgba(70,46,28,'+(.04+.16*r())+')',x,0,32,n);ink(.55,2);line(x,0,x,n);for(let j=0;j<4;j++){ink(.08+.12*r(),1);const a=x+4+r()*24;line(a,0,a+(r()-.5)*3,n)}for(const y of [22,n-22]){g.fillStyle='rgba(40,28,20,.6)';g.beginPath();g.arc(x+16,y,2.2,0,7);g.fill()}}}
+  if(kind==='bay'||kind==='plank'){
+    for(let i=0;i<115;i++){
+      const x=r()*n,y=r()*n;
+      ink(.06+r()*.18,.5+.6*r());line(x,y,x+r()-.5,y+2+20*r());
+    }
+  }
   if(kind==='door'){fill('#e6d9c6');wash(12,.2);ink(.5,2.4);for(let i=0;i<6;i++)line(i*42.6,0,i*42.6,n);for(let j=0;j<5;j++)for(let i=0;i<6;i++){g.beginPath();g.arc(21+i*42.6,30+j*49,6,0,7);g.fillStyle='#e8c069';g.fill();ink(.6,1.6);g.stroke()}}
   return c;
 }
