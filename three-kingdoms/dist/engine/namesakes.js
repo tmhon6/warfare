@@ -1,0 +1,829 @@
+// Vietnamese and Thai ways of writing the names. Vietnamese reads each Chinese
+// character in the Sino-Vietnamese way. Thai follows Samkok, the classic Thai
+// translation: a slash parts the family name, and the last column is the same
+// name in our alphabet by the Royal Thai system. Anyone without a Thai name here
+// keeps the Pinyin one.
+(function(W){
+'use strict';
+const sound=new Map();
+for(const row of `
+Trương 張
+Lưu 劉留
+Tôn 孫
+Vương 王
+Tào 曹
+Mã 馬
+Lý 李理里
+Trần 陳
+Dương 楊陽颺羊
+Hàn 韓
+Triệu 趙肇
+Thị 氏
+Hầu 侯
+Đổng 董
+Hạ 夏下
+Lữ 呂
+Chu 周朱
+Hồ 胡
+Ngô 吳吾
+Nhân 人仁
+Tư 司咨資諝思
+Hứa 許
+Hà 何河
+Từ 徐慈
+Cát 葛吉
+Quách 郭
+Đặng 鄧
+Phu 夫孚敷
+Gia 諸嘉
+Hoàng 黃皇璜
+Đinh 丁
+Tưởng 蔣
+Công 公
+Tuân 荀遵恂
+An 安
+Cao 高
+Trình 程
+Viên 袁爰員
+Trung 忠中
+Bình 平評
+Nghiêm 嚴
+Thái 蔡太泰
+Quan 關觀官
+Lục 陸
+Mạnh 孟
+Bàng 龐滂
+Vũ 武宇羽禹舞
+Thượng 尚上
+Hoa 華花
+Kiến 建
+Đỗ 杜
+Tiết 薛節
+Thôi 崔傕
+Thành 成
+Hậu 后垕
+Chung 鍾
+Nguyên 元原
+Hoàn 桓完環
+Đức 德
+Văn 文
+Nghĩa 義
+Phó 傅
+Điền 田
+Trịnh 鄭
+Toàn 全旋
+Phan 潘
+Vu 于
+Chiêu 昭
+Mạc 邈
+Lăng 陵凌
+Vệ 衛
+Uy 威
+Hòa 和
+Dung 融容
+Kiều 喬橋
+Doãn 尹允
+Tần 秦
+Ninh 寧寗
+Khang 康
+Diên 延
+Tế 濟
+Hưu 休
+Đào 陶濤
+Phạm 範范
+Phong 封豐鋒
+Vĩnh 永
+Hoằng 弘
+Xương 昌
+Lãng 朗
+Phủ 甫
+Nhạc 樂
+Nghi 儀宜
+Đại 大岱
+Lan 蘭
+Kỷ 紀
+Sầm 岑
+Lương 良梁
+Huyền 玄
+Tiến 進
+Quản 管
+Tô 蘇
+Giả 賈
+Tống 宋綜
+Diêm 閻
+Tả 左
+Phàn 樊
+Tân 辛津
+My 糜
+Phùng 馮逢
+Khổng 孔
+Thuần 淳純
+Kim 金
+Sử 史
+Mẫu 母
+Thống 統
+Hội 會
+Ngụy 魏
+Khương 姜
+Lỗ 魯
+Túc 肅
+Hổ 虎
+Khải 闓楷凱愷
+Huân 勳
+Nhâm 任
+Tuấn 峻濬晙俊儁駿畯
+Minh 明
+Ngu 虞
+Diễm 琰
+Phương 方芳
+Thực 植寔
+Tu 修脩
+Tử 子紫梓
+Lễ 禮
+Ân 恩殷
+Cán 幹
+Tung 嵩
+Ngạn 彥
+Phục 伏服
+Dận 胤
+Quỳnh 瓊
+Liệt 烈
+Du 攸瑜俞
+Định 定
+Chi 芝之脂
+Yến 晏
+Cảnh 景耿
+Tổ 祖
+Thiệu 邵紹劭
+Tông 宗琮
+Việt 越
+Bành 彭
+Bào 鮑苞
+Ngũ 伍
+Tập 習襲緝輯
+Tiêu 焦
+Phí 費
+Đường 唐
+Khâu 丘
+Ung 雍邕雝
+Hoảng 晃
+Siêu 超
+Cam 甘
+Sĩ 士
+Uyên 淵
+Phụng 奉
+Bảo 寶
+Quân 鈞均君
+Cử 舉莒
+Anh 英瑛嬰
+Hành 衡珩
+Nam 南喃
+Tùng 松
+Sảng 爽
+Đạt 達
+Phổ 普
+Mậu 茂楙袤
+Đương 當
+Bố 布
+Đễ 悌
+Tượng 象
+Thừa 承丞
+Độ 度
+Hiền 賢
+Mạo 瑁
+Sủng 寵
+Hùng 雄熊
+Khuông 匡
+Lập 立
+Lâm 綝霖琳林
+Cứ 據
+Khiêm 謙
+Cung 恭龔宮
+Dị 異廙
+Hâm 歆
+Tú 秀繡
+Hồng 洪
+Ngang 昂
+Điển 典
+Thông 通
+Khuê 珪奎圭
+Ngung 顒
+Tường 翔祥
+Ứng 應
+Quần 群
+Quảng 廣
+Nhan 顏
+Bá 霸伯
+Hàm 咸含邯
+Thường 常
+Trác 卓
+Ban 班
+Chất 質騭
+Dĩ 汜
+Linh 靈齡零
+Đàm 譚
+Miêu 苗
+Chính 正政
+Di 彝彌遺
+Vinh 榮
+Lãm 覽
+Y 禕伊
+Bạch 白
+Bùi 裴
+Hướng 向
+Chủng 种
+Liêu 廖遼
+Lư 盧
+Quốc 國
+Bộ 步
+Vi 韋微
+Xuân 春
+Quý 貴
+A 阿
+Trường 長萇
+Giang 江
+Tháo 操
+Ý 懿意
+Cáp 郃
+Lượng 亮諒
+Phi 飛妃丕
+Vân 雲
+Quyền 權
+Tốn 遜巽
+Mông 蒙
+Đôn 惇敦
+Úc 彧
+Duệ 叡裔
+Ngải 艾
+Chương 璋彰章
+Nhượng 讓
+Nghĩ 顗
+Hoành 橫紘宏
+Âm 音陰
+Thao 韜
+Kiệm 儉
+Cầu 球璆
+Tiên 先仙
+Khôi 恢眭
+Hiệp 協洽
+Do 繇由
+Kỳ 琦岐琪奇頎畿祺
+Phức 馥
+Hi 熙羲禧豨
+Tuần 循
+Báo 豹
+Mẫn 敏閔
+Thầm 諶
+Dao 瑤
+Toản 瓚纂
+Khởi 起
+Lược 略
+Tắc 則謖
+Xán 粲
+Lũy 累
+Song 雙
+Liên 連
+Chân 真眞甄
+Thẩm 沈審
+Nghiệp 業鄴
+Quán 瓘毌
+Thiều 韶
+Đăng 登
+Hạo 皓浩
+Hoán 奐渙煥
+Đằng 騰滕
+Ưng 膺
+Tiêm 暹
+Phụ 輔阜
+Phúc 福
+Thắng 勝
+Sùng 崇
+Xú 醜
+Kỵ 暨
+Tộ 祚
+Phiên 蕃翻
+Đam 耽
+Tựu 就
+Manh 萌
+Trực 直
+Hán 漢
+Toại 遂
+Nữ 女
+Kiền 虔
+Khoáng 曠
+Mân 旻
+Nhi 兒
+Xa 車奢
+Cống 貢
+Tĩnh 靖靜
+Đồng 銅彤童潼
+Thạc 碩
+Cương 綱疆
+Quang 光
+Tán 贊
+Quỳ 馗夔逵
+Sư 師
+Trụ 伷宙冑
+Khâm 欽
+Uyển 琬宛
+Thư 舒沮
+Tăng 曾
+Uẩn 惲
+Dục 昱毓
+Viễn 遠
+Chí 志
+Lộ 路輅
+Dự 預豫
+Nhu 柔
+Hưng 興
+Oánh 瑩
+Thịnh 盛
+Thương 商倉
+Thuận 順
+Tục 續
+Luân 倫
+Hiến 憲
+Đạo 道導
+Giới 玠
+Năng 能
+Xúc 觸
+Đan 丹鄲
+Đô 都
+Mục 穆目
+Tự 敘祀緒
+Lão 老
+Ngưu 牛
+Thân 申紳
+Thạch 石
+Hình 邢
+Mãn 滿
+Pháp 法
+Đoàn 段
+Hác 郝
+Vạn 萬
+Lôi 雷
+Tang 臧桑
+Khoái 蒯
+Hoắc 霍
+Đái 戴
+Biên 邊
+Trâu 鄒
+Mao 毛髦
+Biện 卞辯
+Cố 顧固
+Trạch 澤
+Châu 州
+Qua 戈
+Lai 來
+Thọ 壽
+Tinh 星
+Quải 拐
+Sa 沙
+Bắc 北
+Tương 襄
+Hải 海
+Bị 備
+Hoạch 獲
+Tiếp 燮
+Hoài 淮懷
+Thiện 禪善
+Duy 維
+Cái 蓋
+Nhiên 然
+Khác 恪
+Kháng 抗伉
+Giác 角
+Yên 燕焉
+Ôn 溫
+Ký 既冀
+Dực 翼翊
+Trứ 著
+Ngực 嶷
+Đặc 特
+Ước 約
+Thế 世
+Biểu 表
+Diệp 曄
+Tịch 辟籍
+Bí 泌毖
+Bàn 磐
+Côi 璝瑰
+Ba 巴
+Phóng 放
+Tuyền 璿
+Cừ 璩渠
+Bân 邠斌彬
+Ấp 邑
+Mưu 謀
+Sưởng 昶
+Cơ 基
+Kinh 經
+Mãi 買
+Hồn 渾
+Nhung 戎
+Tất 必畢
+Trọng 仲重
+Kiên 堅
+Sách 策索
+Càn 乾
+Kiểu 皎矯
+Loan 𩅦
+Tính 性
+Huấn 訓
+Dân 民
+Thúc 叔
+Nho 儒
+Biệt 別
+Kham 堪
+Bằng 鵬
+Soạn 譔
+Bưu 彪郵
+Mật 密謐宓
+Thu 秋
+Bách 柏
+Hân 欣昕
+Tướng 將
+Sinh 生
+Chấn 震
+Thức 式
+Vĩ 煒韙
+Khiên 騫牽
+Tạo 造
+Cù 衢
+Nguyệt 月
+Nhật 日
+Đê 磾
+Thiết 鐵
+Ngoạn 玩
+Ngọc 玉
+Mãnh 猛
+Trinh 禎貞
+Kiệt 傑
+Tồn 存
+Huệ 惠
+Quyết 厥
+Tầm 尋
+Triều 朝
+Chẩn 軫
+Xích 赤
+Tài 才
+Phấn 奮
+Xung 沖
+Phường 魴
+Chỉ 旨趾
+Chử 褚
+Long 龍隆
+Cẩn 瑾
+Chiêm 瞻
+Đản 誕
+Tịnh 靚淨
+Thần 臣
+Áp 押
+Ngục 獄
+Trị 治
+Bao 褒
+Huy 徽
+Vọng 望
+Viêm 炎
+Hiển 顯
+Phỉ 斐
+Đồ 圖荼
+Dịch 奕懌
+Thuật 術
+Ngỗi 隗
+Mạn 曼
+Cổn 緄
+Húc 勗
+Bỉnh 秉炳邴
+Ngân 銀
+Thản 坦
+Ưu 優
+Hủ 珝詡
+Thứ 庶
+Thăng 昇
+Bái 沛
+Tích 績蹟
+Hu 紆
+Hỗ 嘏祜
+Thiêm 僉
+Nghị 毅
+Dũng 勇
+Trù 疇稠
+Mặc 默
+Thưởng 賞
+Khánh 慶
+Đoan 端
+Tấn 縉晉
+Dư 輿
+Ẩn 隱
+Phượng 鳳
+Sính 聘
+Ương 鴦
+Sung 充
+Quả 果
+Liêm 廉
+Thối 倅
+Phố 圃
+Diễn 演衍
+Dạng 羕
+Tỳ 毗
+Xưởng 敞
+Tín 信
+Tố 素
+Đà 佗
+Hạch 覈
+Giai 階
+Điệt 眰
+Bích 璧
+Hôn 昏
+Cấm 禁
+Thuyên 詮
+Thi 詩施
+Diệu 耀
+Đảm 紞
+Lịch 酈
+Hợi 亥
+Tuyển 選
+Lang 郎
+Bật 弼
+Phất 拂
+Hóa 化
+Quýnh 冏
+Hưởng 享
+Điện 甸
+Bản 本
+Xiển 闡
+Thụ 授
+Hộc 鵠
+Ổi 煨
+Thanh 青
+Bạc 薄
+Phối 配
+Dặc 弋
+Trúc 竺
+Đậu 竇
+Kiển 蹇
+Thiệp 涉
+Duyệt 悅
+Đàn 檀
+Khúc 麴
+Cẩu 苟
+Thụy 瑞
+Cốc 谷
+Lợi 利
+Nhuy 蕤
+Trách 笮
+Giản 簡
+Hỉ 喜
+Nễ 禰
+Si 郗
+Lự 慮
+Hám 闞
+Lạc 駱洛
+Quy 媯
+Tuyên 宣
+Sóc 朔
+Đảng 黨
+Tùy 隨
+Khước 郤
+Can 干
+Lâu 樓婁
+Sơn 山
+Cừu 仇
+Củng 鞏
+Ngạc 鄂
+Lãnh 冷
+Lại 賴
+Tiếu 譙
+Địch 翟迪
+Cận 靳
+Điêu 雕貂
+Thoán 爨
+Bột 勃
+Ti 卑
+Liễu 柳
+Quỹ 軌
+Câu 句
+Uông 汪
+Khu 區
+Mộ 慕
+Bộc 濮
+Thiền 單
+Mỹ 美
+Thuyền 蟬
+Thiếp 妾
+Tiểu 小
+Lệnh 令
+Chúc 祝
+Hương 香
+Mộc 木
+Lộc 鹿
+Mi 眉
+Đóa 朵
+Đới 帶
+Động 洞
+Chủ 主
+Tam 三
+Kết 結
+Na 那
+Ngột 兀
+Đột 突
+Cốt 骨
+Mang 忙
+Nha 牙
+Thổ 土
+Hề 奚
+Nê 泥
+Ma 摩
+Kha 柯軻
+Tỉ 比
+Vị 位
+Triệt 徹
+Nhã 雅
+Mê 迷
+Nga 俄娥
+Thiêu 燒
+Đạp 蹋
+Đốn 頓
+Ô 烏
+Hỏa 火
+Hư 虛
+Đốc 督
+Thiên 天
+Thủy 水
+Bì 邳
+Hợp 合
+Phì 肥
+Giao 交
+Sài 柴
+Kê 稽
+Quế 桂
+`.trim().split('\n')){const [r,chars]=row.split(' ');for(const c of chars)sound.set(c,r)}
+// Names that are not read character by character.
+const own={士燮:'Sĩ Nhiếp',會稽:'Cối Kê',鄴:'Nghiệp Thành',宛:'Uyển Thành',蜀:'Thục'};
+const more={滎:'Huỳnh',渡:'Độ',夷:'Di',潼:'Đồng',關:'Quan',鉅:'Cự',鹿:'Lộc',五:'Ngũ',丈:'Trượng',兔:'Thố',牢:'Lao',涿:'Trác',城:'Thành',巢:'Sào',容:'Dung',道:'Đạo',街:'Nhai',亭:'Đình',坂:'Bản',橋:'Kiều',壁:'Bích',荊:'Kinh',溪:'Khê',的:'Đích',盧:'Lư'};
+for(const c in more)if(!sound.has(c))sound.set(c,more[c]);
+const thai=new Map(`
+曹操|โจ/โฉ|Cho Cho
+司馬懿|สุมา/อี้|Suma I
+張遼|เตียว/เลี้ยว|Tiao Liao
+曹仁|โจ/หยิน|Cho Yin
+徐晃|ซิ/หลง|Si Long
+張郃|เตียว/คับ|Tiao Khap
+曹彰|โจ/เจียง|Cho Chiang
+劉備|เล่า/ปี่|Lao Pi
+諸葛亮|ขงเบ้ง|Khongbeng
+關羽|กวน/อู|Kuan U
+張飛|เตียว/หุย|Tiao Hui
+趙雲|จูล่ง|Chulong
+馬超|ม้า/เฉียว|Ma Chiao
+黃忠|ฮอง/ตง|Hong Tong
+孫權|ซุน/กวน|Sun Kuan
+陸遜|ลก/ซุน|Lok Sun
+呂蒙|ลิ/บอง|Li Bong
+甘寧|กำ/เหลง|Kam Leng
+周泰|จิว/ท่าย|Chio Thai
+凌統|เล่ง/ทอง|Leng Thong
+公孫康|กองซุน/ของ|Kongsun Khong
+孟獲|เบ้ง/เฮ็ก|Beng Hek
+士燮|ซื่อ/เซี่ย|Sue Sia
+夏侯惇|แฮหัว/ตุ้น|Haehua Tun
+夏侯淵|แฮหัว/เอี๋ยน|Haehua Ian
+荀彧|ซุน/ฮก|Sun Hok
+曹丕|โจ/ผี|Cho Phi
+曹叡|โจ/ยอย|Cho Yoi
+曹眞|โจ/จิ๋น|Cho Chin
+郭淮|กุย/ห้วย|Kui Huai
+鄧艾|เตง/งาย|Teng Ngai
+司馬昭|สุมา/เจียว|Suma Chiao
+鍾會|จง/โฮย|Chong Hoi
+魏延|อุย/เอี๋ยน|Ui Ian
+龐統|บัง/ทอง|Bang Thong
+劉禪|เล่า/เสี้ยน|Lao Sian
+姜維|เกียง/อุย|Kiang Ui
+王平|ออง/เป๋ง|Ong Peng
+周瑜|จิว/ยี่|Chio Yi
+魯肅|โล/ซก|Lo Sok
+黃蓋|อุย/กาย|Ui Kai
+朱然|จู/เหียน|Chu Hian
+丁奉|เตง/ฮอง|Teng Hong
+諸葛恪|จูกัด/เก๊ก|Chukat Kek
+陸抗|ลก/ข้อง|Lok Khong
+孫亮|ซุน/เหลียง|Sun Liang
+劉璋|เล่า/เจี้ยง|Lao Chiang
+張魯|เตียว/ล่อ|Tiao Lo
+公孫淵|กองซุน/เอี๋ยน|Kongsun Ian
+馬遵|ม้า/จุ้น|Ma Chun
+袁紹|อ้วน/เสี้ยว|Uan Siao
+袁術|อ้วน/สุด|Uan Sut
+馬謖|ม้า/เจ๊ก|Ma Chek
+典韋|เตียน/อุย|Tian Ui
+呂布|ลิ/โป้|Li Po
+華雄|ฮัว/หยง|Hua Yong
+楊修|เอียว/สิ้ว|Iao Sio
+董卓|ตั๋ง/โต๊ะ|Tang To
+何進|โฮ/จิ๋น|Ho Chin
+陳宮|ตัน/ก๋ง|Tan Kong
+孫堅|ซุน/เกี๋ยน|Sun Kian
+孫策|ซุน/เซ็ก|Sun Sek
+公孫瓚|กองซุน/จ้าน|Kongsun Chan
+王允|อ้อง/อุ้น|Ong Un
+貂蟬|เตียว/เสี้ยน|Tiao Sian
+陶謙|โต/เกี๋ยม|To Kiam
+太史慈|ไทสู/จู้|Thaisu Chu
+孔融|ขง/หยง|Khong Yong
+曹嵩|โจ/โก๋|Cho Ko
+李傕|ลิ/ฉุย|Li Chui
+郭汜|กุย/กี|Kui Ki
+司馬炎|สุมา/เอี๋ยน|Suma Ian
+孫皓|ซุน/โฮ|Sun Ho
+司馬師|สุมา/สู|Suma Su
+許褚|เคาทู|Khaothu
+徐庶|ชีซี|Chisi
+于禁|อิ/กิ๋ม|I Kim
+樂進|งัก/จิ้น|Ngak Chin
+李典|ลิ/เตียน|Li Tian
+周倉|จิว/ฉอง|Chio Chong
+關平|กวน/เป๋ง|Kuan Peng
+關興|กวน/หิน|Kuan Hin
+張苞|เตียว/เปา|Tiao Pao
+廖化|เลียว/ฮัว|Liao Hua
+馬岱|ม้า/ต้าย|Ma Tai
+諸葛瑾|จูกัด/กิ๋น|Chukat Kin
+諸葛誕|จูกัด/เอี๋ยน|Chukat Ian
+郭嘉|กุย/แก|Kui Kae
+張角|เตียว/ก๊ก|Tiao Kok
+曹洪|โจ/หอง|Cho Hong
+程普|เทีย/เภา|Thia Phao
+韓當|ฮัน/ต๋ง|Han Tong
+魏|วุยก๊ก|Wui
+蜀|จ๊กก๊ก|Chok
+吳|ง่อก๊ก|Ngo
+武威|อู่เวย์|Uwe
+天水|เทียนซุย|Thiansui
+長安|เตียงอั๋น|Tiang-an
+晉陽|จิ้นหยาง|Chinyang
+洛陽|ลกเอี๋ยง|Lok-iang
+鄴|เงียบกุ๋น|Ngiapkun
+鄴城|เงียบกุ๋น|Ngiapkun
+北平|ปักเป๋ง|Pakpeng
+襄平|เซียงเป๋ง|Siangpeng
+北海|ปักไฮ|Pakhai
+陳留|ตันลิว|Tanlio
+許昌|ฮูโต๋|Huto
+下邳|แห้ฝือ|Haefue
+宛|อ้วนเสีย|Uansia
+宛城|อ้วนเสีย|Uansia
+壽春|ฉิวฉุน|Chiochun
+合肥|หับป๋า|Happa
+襄陽|ซงหยง|Songyong
+漢中|ฮันต๋ง|Hantong
+梓潼|จื่อถง|Chuethong
+成都|เซ็งโต๋|Sengto
+江州|กังจิ๋ว|Kangchio
+永安|ยงอั๋น|Yong-an
+江陵|กังเหลง|Kangleng
+武陵|บุเหลง|Buleng
+零陵|เลงเหลง|Lengleng
+建寧|เจี้ยนหนิง|Chianning
+交趾|เกียวจี|Kiaochi
+江夏|กังแฮ|Kanghae
+柴桑|ชีสอง|Chisong
+建業|เกี๋ยนเงียบ|Kianngiap
+會稽|ฮุยจี๋|Huichi
+建安|เจี้ยนอัน|Chian-an
+長沙|เตียงสา|Tiangsa
+桂陽|ฮุยเอี๋ยง|Hui-iang
+南海|ลำไฮ|Lamhai
+官渡|กัวต๋อ|Kuato
+夷陵|อิเหลง|Ileng
+赤壁|เซ็กเพ็ก|Sekphek
+荊州|เกงจิ๋ว|Kengchio
+徐州|ชีจิ๋ว|Chichio
+小沛|เสียวพ่าย|Siaophai
+街亭|เกเต๋ง|Keteng
+漢|ฮั่น|Han
+晉|จิ้น|Chin
+司馬|สุมา|Suma
+`.trim().split('\n').map(row=>{const [han,th,thl]=row.split('|');return [han,[th,thl]]}));
+const twos=['諸葛','司馬','公孫','夏侯','太史','皇甫','慕容','濮陽','毌丘','鮮于','令狐'];
+const family=new Map();
+W.namesake=(han,pinyin)=>{
+  if(!han)return {};
+  const clean=han.replace(/眞/g,'真'),chars=[...han];
+  const vi=own[han]||(chars.every(c=>sound.has(c))?chars.map(c=>sound.get(c)).join(' '):pinyin);
+  if(chars.length>1&&!own[han]&&twos.some(t=>han.startsWith(t)))family.set(vi,vi.split(' ').slice(0,2).join(' '));
+  const t=thai.get(han)||thai.get(clean);let th=pinyin,thl=pinyin;
+  if(t){const cut=t[0].split('/');th=cut.join('');thl=t[1];family.set(th,cut.length>1?cut[0]:'');if(!thl.includes(' '))family.set(thl,'')}
+  return {vi,th,thl};
+};
+W.familyOf=name=>family.get(name);
+const fill=n=>{if(n?.hanja&&n.zh)Object.assign(n,W.namesake(n.hanja,n.zh))};
+const S=W.scenarios?.['three-kingdoms'];
+if(S)for(const x of [...S.factions,...S.provinces,...S.generals]){fill(x.name);fill(x.ruler)}
+// The city of Wu is not the kingdom.
+const wu=S?.provinces.find(p=>p.id==='wu')?.name;if(wu){wu.th='ง่อกุ๋น';wu.thl='Ngokun'}
+// [pinyin, hangul, traditional, simplified, kanji, romaja, romaji] gains [vietnamese, thai, thai in our alphabet]
+W.nameKeys=['zh','hangul','hanja','hanzi','kanji','ko','ja','vi','th','thl'];
+for(const row of W.castIndex||[]){const v=row[1],n=W.namesake(v[2],v[0]);v[7]=n.vi;v[8]=n.th;v[9]=n.thl}
+})(window.WARFARE);

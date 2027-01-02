@@ -577,3 +577,12 @@ body #modal #box:not(.combat) .cityOrders .garrisonSize{display:block;font-size:
   #game #wrap.atGate #zoom button[data-act=fit]{display:none}
   #game #wrap.atGate #mapView .planKey{min-width:45px}
 }
+
+/* Language and names: one column of sections, so that ten name styles fit. */
+body dialog.choiceList.startPreferences[open] main{display:block!important}
+body dialog.choiceList.startPreferences :is(.uiChoices,.nameChoices){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+body dialog.choiceList.startPreferences .uiChoices button{justify-content:center;text-align:center;min-height:46px}
+body dialog.choiceList.nameGrid main .scriptHeading{color:#6d5327}
+body dialog.choiceList.nameGrid main button{min-height:56px}
+/* The title letters have no ộ, ạ or ế. */
+:root[data-names=vi]{--display:Georgia,"Noto Serif",serif}

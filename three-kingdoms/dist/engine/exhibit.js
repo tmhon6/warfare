@@ -58,7 +58,7 @@ const stills=[
 ];
 const chapter=n=>L('Chapter '+n,'제'+n+'회');
 const names=new Map(W.castIndex.map(([,forms])=>[forms[2],forms]));
-const who=i=>names.get(cast[i][1])[['zh','hangul','hanja','hanzi','kanji','ko','ja'].indexOf(W.lang)]||cast[i][1];
+const who=i=>names.get(cast[i][1])[W.nameKeys.indexOf(W.lang)]||cast[i][1];
 const face=i=>{
  const slot=cast[i][2];
  return typeof slot==='number'?'<span class="faceTile" style="background-position:'+slot%3*50+'% '+Math.floor(slot/3)*50+'%"></span>':

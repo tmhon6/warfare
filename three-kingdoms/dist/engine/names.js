@@ -37,7 +37,7 @@
     const primary=W.nm(entity),forms=entity.name;
     let note='';
     if(expanded&&forms){
-      if(['zh','hangul','ko'].includes(W.lang))note=forms.hanja;
+      if(['zh','hangul','ko','vi','th','thl'].includes(W.lang))note=forms.hanja;
       if(W.lang==='ja')note=forms.kanji;
     }
     return {primary,note:note&&note!==primary&&!primary.endsWith('('+note+')')?'('+note+')':''};
@@ -69,9 +69,10 @@
   const names=new Map();
   const compounds=['諸葛','司馬','公孫','夏侯','太史'];
   function register(forms){
+    if(!forms.vi)Object.assign(forms,W.namesake(forms.hanja,forms.zh));
     const size=compounds.some(prefix=>forms.hanja.startsWith(prefix))?2:1;
     for(const spelling of Object.values(forms)){
-      const family=spelling.includes(' ')?spelling.split(' ')[0]:spelling.slice(0,size);
+      const family=W.familyOf(spelling)??(spelling.includes(' ')?spelling.split(' ')[0]:spelling.slice(0,size));
       names.set(spelling,{...forms,family});
     }
   }
@@ -112,7 +113,7 @@
     ['Tan Creek','단계','檀溪','Dangye','Dankei','檀渓'],['Dilu','적로','的盧','Jeongno','Tekiro'],
     ['Hanzhong','한중','漢中','Hanjung','Kanchū']
   ]){
-    const data={zh,hangul,hanja,ko,ja,hanzi:W.simplify?.(hanja)||hanja,kanji:kanji||hanja};
+    const data={zh,hangul,hanja,ko,ja,hanzi:W.simplify?.(hanja)||hanja,kanji:kanji||hanja,...W.namesake(hanja,zh)};
     for(const key of [zh,hangul,hanja,data.hanzi,data.kanji])places.set(key,data);
   }
   // Also cover province references in captions and accessible descriptions.
@@ -184,7 +185,7 @@
         // Annotate the first occurrence in prose only. The selected script
         // determines the annotation, independently of the interface language.
         const annotation=W.mixed?({
-          hangul:hanja,ko:hanja,zh:hanja,ja:data.kanji,hanzi:data.zh,hanja:data.zh,
+          hangul:hanja,ko:hanja,zh:hanja,vi:hanja,th:hanja,thl:hanja,ja:data.kanji,hanzi:data.zh,hanja:data.zh,
           kanji:name?kana[data.zh]||data.ja:data.ja
         })[W.lang]:W.ui==='en'||W.ui==='ko'?hanja:null;
         const context=node.parentElement.closest('dialog')||root;

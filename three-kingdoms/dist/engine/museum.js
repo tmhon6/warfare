@@ -6,7 +6,7 @@ const filter=$('#filter'),museum=$('#museum'),fav=$('#favorites'),save=$('#save'
 const dialog=$('#artifact'),info=$('#collectionInfo');
 const prefs='tiger:reading:v2',listKey='art-shortlist-1';
 const defaults={en:'zh',ko:'hangul',tw:'hanja',cn:'hanzi',ja:'kanji'};
-const tags={hangul:'ko',ko:'ko-Latn',kanji:'ja',ja:'ja-Latn',zh:'zh-Latn',hanja:'zh-Hant',hanzi:'zh-Hans'};
+const tags={vi:'vi',th:'th',thl:'th-Latn',hangul:'ko',ko:'ko-Latn',kanji:'ja',ja:'ja-Latn',zh:'zh-Latn',hanja:'zh-Hant',hanzi:'zh-Hans'};
 const key=i=>rows[i][1]+'-'+rows[i][2];
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 let picks=new Set(),only=false,visible=[],opened=[],current=-1;
@@ -44,7 +44,7 @@ const labels=[
 const name=i=>L(...labels[i]);
 function word(id){
  const s=W.lang,t=terms[id],extra=s==='ja'?t.kanji:['hangul','zh','ko'].includes(s)?t.hanja:'';
- return t[s]+(extra?' ('+extra+')':'');
+ return (t[s]||t.zh)+(extra?' ('+extra+')':'');
 }
 const caption=i=>'<span class="study" lang="'+tags[W.lang]+'">'+esc(word(i+1))+'</span>';
 function dateLine(i){

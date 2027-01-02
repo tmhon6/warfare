@@ -109,6 +109,8 @@ for(const [spelling,id] of Object.entries({...additions,...later})){
  if(indexed.has(id)&&!Object.hasOwn(aliases,spelling))aliases[spelling]=id;
 }
 const keys=['zh','hangul','hanja','hanzi','kanji','ko','ja'];
+// The spelling a reader has chosen, from a row in that order.
+const form=row=>row&&(row[keys.indexOf(W.lang)]||W.namesake(row[2],row[0])[W.lang]||row[0]);
 // Historical terms in the English edition. Use full phrases first so a
 // dynasty never replaces the surname in Han Sui or the Wei in Jiang Wei.
 const era={
@@ -130,13 +132,13 @@ const era={
  'Han River':['Han River','한수','漢水','汉水','漢水','Hansu','Kansui'],
  'Han Waters':['Han River','한수','漢水','汉水','漢水','Hansu','Kansui']
 };
-W.historyName=id=>({
+W.historyName=id=>form(({
  chen:['Chen Shou','진수','陳壽','陈寿','陳寿','Jin Su','Chin Ju'],
  luo:['Luo Guanzhong','나관중','羅貫中','罗贯中','羅貫中','Na Gwanjung','Ra Kanchū'],
  records:['Sanguozhi','삼국지','三國志','三国志','三国志','Samgukji','Sangokushi'],
  romance:['Sanguo Yanyi','삼국지연의','三國演義','三国演义','三国志演義','Samgukji Yeonui','Sangokushi Engi'],
  han:era.Han
-})[id][keys.indexOf(W.lang)]||id;
+})[id])||id;
 W.historyText=()=>{
  const ko=W.ui==='ko',chen=W.historyName('chen'),luo=W.historyName('luo');
  const author=(label,original)=>label===original?original:label+(ko?'':' ')+'('+original+')';
@@ -665,7 +667,7 @@ W.linkCharacters=root=>{
  };
 }
 function adapter(chapter,edition,script=W.lang,speech=false){
- const seen=new Set(),index=keys.indexOf(script);
+ const seen=new Set(),index=keys.indexOf(script),at=row=>row[index]||W.namesake(row[2],row[0])[script]||row[0];
  const chinese=edition==='zh',adapt=edition==='adapt';
  function identify(raw,text,pos){
    if(chinese)return [nativeNames.get(raw),raw];
@@ -686,25 +688,25 @@ function adapter(chapter,edition,script=W.lang,speech=false){
        if(x==='Chou'&&!/\b(?:of|under|ancient|early|later|Eastern|Western)\s+$/.test(prior)&&!/^\s+(?:Dynasty|dynasty|kings?)\b/.test(following))return [null,raw];
        if(/^\s+[A-ZÀ-Ž]/.test(following)&&!/^\s+(?:Dynasty|House|Empire|Emperor|Court|State|Kingdom|Throne|Ruler|Palace|Princes?)\b/i.test(following))return [null,raw];
      }
-     return [null,era[x][index]];
+     return [null,at(era[x])];
    }
    if(chapter===1){
      const alt=x==='Chang'&&!/^ family/.test(text.slice(pos+raw.length))?(/slay $/.test(text.slice(0,pos))?'張飛':'張角'):
        x==='Pei'&&/^ as a lad/.test(text.slice(pos+raw.length))?'劉備':firstPeople[x];
-     if(alt&&byName.has(alt))return [alt,byName.get(alt)[1][index]];
-     if(firstWords[x])return [null,firstWords[x][index]];
+     if(alt&&byName.has(alt))return [alt,at(byName.get(alt)[1])];
+     if(firstWords[x])return [null,at(firstWords[x])];
    }
    const row=byName.get(key);
-   if(row&&x==='Liu Yüan-tê'&&row[2][index]){
-     seen.add(key);return [key,row[2][index]];
+   if(row&&x==='Liu Yüan-tê'&&row[2].length){
+     seen.add(key);return [key,at(row[2])];
    }
-   if(row&&style&&row[2][index]){
+   if(row&&style&&row[2].length){
      const first=!seen.has(key);seen.add(key);
-     return [key,row[2][index]+(first?' ('+row[1][index]+')':'')];
+     return [key,at(row[2])+(first?' ('+at(row[1])+')':'')];
    }
-   if(row)return [key,row[1][index]];
+   if(row)return [key,at(row[1])];
    if(['Shu','Wei','Wu'].includes(x))return [null,speech?W.bookForm(x)[script]:W.kingdomName(W.bookForm(x))];
-   if(sites[x]||surnames[x])return [null,(sites[x]||surnames[x])[index]||raw];
+   if(sites[x]||surnames[x])return [null,at(sites[x]||surnames[x])||raw];
    if(cities[x])return [null,W.bookForm(cities[x])?.[script]||cities[x]];
    return [null,W.bookForm(key)?.[script]||raw];
  }
@@ -854,7 +856,7 @@ function summaryLines(n){
    for(const key of text.split(/(\p{Script=Han}+)/gu)){
      if(key==='漢')item.append(W.historyName('han'));
      else if(['魏','吳','蜀'].includes(key))item.append(W.kingdomName(W.bookForm(({魏:'Wei',吳:'Wu',蜀:'Shu'})[key])));
-     else if(byName.has(key))item.append(nameButton(key,byName.get(key)[1][keys.indexOf(W.lang)]));
+     else if(byName.has(key))item.append(nameButton(key,form(byName.get(key)[1])));
      else item.append(key);
    }
    return item;
@@ -900,7 +902,7 @@ W.castShortcut=(host,button)=>{
  return [[W.ui==='ko'?'등장인물':'Characters',()=>{
   const resume=host.holdPicker?.();
   const items=participants.map(key=>{
-   const row=byName.get(key),name=row[1][keys.indexOf(W.lang)]||row[1][0];
+   const row=byName.get(key),name=form(row[1]);
    return [key,name,name!==key?key:''];
   });
   let who;
@@ -1127,7 +1129,7 @@ W.readChapter=async function(ch,close){
   }
   // In English prose use the matching Latin reading only for audio.
   // Keep chapter-specific aliases and first mentions in step with the page.
-  const latin={hangul:'ko',hanja:'zh',hanzi:'zh',kanji:'ja'}[W.lang]||W.lang;
+  const latin={hangul:'ko',hanja:'zh',hanzi:'zh',kanji:'ja',vi:'zh',th:'zh',thl:'zh'}[W.lang]||W.lang;
   // The narrator keeps one voice. Korean and Japanese names are respelled for it, sound by sound,
   // so that it says them the Korean or Japanese way and not as English words.
   const sayAs=W.spokenName[latin];
