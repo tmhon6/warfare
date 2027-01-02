@@ -13,25 +13,30 @@ const SUN=[-.62,.58,.53];                                   // one sun for every
 /* ---- the art table ---- */
 const LOOKS={
   xiangyang:{
-    // Roof, ridge, timber, stone and gate figures follow Astra's city-art/plans.js.
-    name:'襄陽',roofs:['#4a6a71','#63706c','#8a8a72','#5f7779','#748073'],ridge:'#8fa9a0',hallRoof:'#426673',thatch:'#a89a76',gilt:'#dca458',
-    wall:'#b9b7a2',wallTop:'#dee0c7',stone:'#c3c6b6',post:'#a04027',trim:'#69372a',
+    // Cool river haze, blue kiln tiles, oxidised ridges and straw in the hamlets.
+    name:'襄陽',roofs:['#355866','#506468','#88735d','#6b8987','#686653','#48605b','#918883','#524e51'],ridge:'#83978a',hallRoof:'#345568',thatch:'#b39b6c',gilt:'#c29759',
+    wall:'#9d9f8e',wallTop:'#ccc9ae',stone:'#bcbba7',post:'#903d2a',trim:'#593b31',
     gate:{tiers:2,slope:.182,lift:.105,depth:.62},
-    bay:{post:'#8d3b28',wall:'#efe3c6',beam:'#69372a',frame:'#4f2c22',glow:'#e9b565'},
-    base:'#b4c3a1',fields:['#8db39a','#a2c09c','#b5c79b','#92b7aa','#bfc697','#9bbda9','#a9b98a'],wet:.55,bund:'#5f7358',
-    floor:'#d8cca6',street:'#e6d8b2',road:'#d8cba8',water:'#7cb0ab',deep:'#4f8a8c',rock:'#7d9488',rockLit:'#dfe3cf',
-    light:[1.08,1.05,.96],shade:[.7,.75,.77],haze:'#d5ddcf',sky:['#8fb0b4','#c6d5cc','#e9e6d2'],hills:'#7f9b98',mist:1,
-    trees:{leaf:['#62805a','#71905f','#527558'],willow:['#8fae62','#7fa35c'],pine:['#3f6652','#4b7159'],bamboo:['#7ea35a','#6b9455']}
+    house:{slope:.39,lift:.034,hip:.33,court:.14},
+    patina:{stain:'#394634',salt:'#c7c8a2',damp:.86},
+    bay:{post:'#773c2e',wall:'#ded5b6',beam:'#573f35',frame:'#432f24',glow:'#dba96b'},
+    base:'#a7b590',fields:['#759781','#a2b489','#c5bb87','#85a597','#bdc58c','#7da29b','#a5b586'],wet:.55,bund:'#566e56',
+    floor:'#c9b995',street:'#ddcba4',road:'#c9b28e',water:'#689e9f',deep:'#346f73',rock:'#647e78',rockLit:'#d6dcc2',
+    light:[1.08,1.045,.95],shade:[.66,.73,.81],haze:'#d5ddcf',sky:['#80a7ad','#bfd1c8','#ece6cd'],hills:'#668985',mist:1,
+    trees:{leaf:['#648060','#a2a463','#43745e','#78844a','#a18c53','#58857b'],willow:['#98ad58','#738e4e','#a3af77','#618863'],pine:['#3c6458','#486f5d','#375453','#69805a'],bamboo:['#839c57','#6b904c','#638574']}
   },
   luoyang:{
-    name:'洛陽',roofs:['#635c5c','#57565f','#8d6252','#5a6376','#7c6b5c'],ridge:'#8f8468',hallRoof:'#4a4c62',gold:'#c9a860',thatch:'#b59c6c',gilt:'#ecb55b',
-    wall:'#d2b07e',wallTop:'#efd7a3',stone:'#efe2c6',post:'#bd3922',trim:'#8d2d1f',
+    // Dry loess, smoke-grey tile, iron-rich clay and the dark palace roof.
+    name:'洛陽',roofs:['#654d44','#505568','#945f49','#655e67','#897c68','#483e42','#a07e5b','#746855'],ridge:'#908065',hallRoof:'#464356',gold:'#c09952',thatch:'#c2a065',gilt:'#dca65b',
+    wall:'#c5a272',wallTop:'#e5c897',stone:'#ddcaa4',post:'#aa3622',trim:'#7d3326',
     gate:{tiers:3,slope:.141,lift:.063,depth:.47},
-    bay:{post:'#bd3922',wall:'#fbe6c0',beam:'#8d2d1f',frame:'#6d241a',glow:'#efba5f'},
-    base:'#cfc698',fields:['#dabf7a','#cfb06b','#c2bb82','#dccb93','#b3b57b','#c8a766','#d3c48b'],wet:0,bund:'#8d7c50',
-    floor:'#dfc795',street:'#ecd3a0',road:'#e6c98f',water:'#8fb7b4',deep:'#5b8d93',rock:'#a39a78',rockLit:'#e9dfbe',
-    light:[1.1,1.03,.92],shade:[.8,.72,.72],haze:'#ecdfc0',sky:['#8fadc0','#d9d3c0','#f9e6bd'],hills:'#a5a694',mist:.35,
-    trees:{leaf:['#7c8a52','#8d9656','#6c7c4c'],willow:['#9ba35a','#8a9654'],pine:['#4a6b4b','#56764f'],plum:['#dba7a2','#e6bdb2']}
+    house:{slope:.34,lift:.017,hip:.12,court:.32},
+    patina:{stain:'#624737',salt:'#e0b57c',damp:.34},
+    bay:{post:'#a33c26',wall:'#f0d6a4',beam:'#793626',frame:'#5d2b22',glow:'#dfa965'},
+    base:'#c9b77f',fields:['#d5b871','#c29854','#9da669','#dbba86','#a1a86c','#b49560','#ddbc7c'],wet:0,bund:'#897044',
+    floor:'#d4b988',street:'#e3c897',road:'#d4b37b',water:'#87a9a3',deep:'#517c81',rock:'#9f8d67',rockLit:'#e2d7ad',
+    light:[1.1,1.035,.91],shade:[.75,.68,.68],haze:'#ecdfc0',sky:['#91aabb','#dfd1b9','#f9e6bd'],hills:'#988f74',mist:.35,
+    trees:{leaf:['#8d913e','#68804c','#b5944f','#536c43','#9d9c5a','#7a7052'],willow:['#9f9c55','#969344','#7a8f59'],pine:['#3f564b','#587855','#5d6741'],plum:['#d39287','#e7baad','#b57062','#efcfad']}
   }
 };
 
