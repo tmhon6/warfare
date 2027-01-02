@@ -3,7 +3,7 @@
    fray.js decides everything, fraystage.js draws it, and this file is the lens, the hands and the voice. */
 (function (W, T) {
   'use strict';
-  const L = (en, ko) => W.ui === 'ko' ? ko : en, $ = id => document.getElementById(id), { sin, cos, PI, abs, min, max, hypot, atan2, exp, tan } = Math;
+  const L = (en,ko)=>W.say(en,ko), $ = id => document.getElementById(id), { sin, cos, PI, abs, min, max, hypot, atan2, exp, tan } = Math;
   const clamp = (x, a, b) => max(a, min(b, x)), sat = x => clamp(x, 0, 1), mix = (a, b, k) => a + (b - a) * k, ease = x => { x = sat(x); return x * x * (3 - 2 * x); }, wrap = a => atan2(sin(a), cos(a));
   const esc = x => String(x).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'), num = n => max(0, Math.round(n * 1000)).toLocaleString('en-US');
   const SEEN = 'warfare:strategy:frays', seen = () => { try { return +localStorage.getItem(SEEN) || 0; } catch { return 9; } }, saw = () => { try { localStorage.setItem(SEEN, String(seen() + 1)); } catch {} };

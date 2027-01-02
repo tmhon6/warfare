@@ -3,7 +3,7 @@
 // campaign's gold, and every reward is something the campaign already has.
 (function(W){
 'use strict';
-const L=(en,ko)=>W.ui==='ko'?ko:en,{max,min,floor}=Math;
+const L=(en,ko)=>W.say(en,ko),{max,min,floor}=Math;
 const lot=(...k)=>{let h=0x9e3779b9|0;for(const c of k.join('|'))h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>13;h=Math.imul(h,0x5bd1e995);h^=h>>>15;return (h>>>0)/4294967296};
 const pick=(list,...k)=>list[floor(lot(...k)*list.length)%list.length];
 const thousand=n=>(Math.round(n*1000)).toLocaleString('en-US');

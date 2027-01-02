@@ -2,7 +2,7 @@
 // reading view converts names. English and Chinese have different breaks.
 (function(W){
 'use strict';
-const L=(en,ko)=>W.ui==='ko'?ko:en;
+const L=(en,ko)=>W.say(en,ko);
 const anchors={
  // Episode id: [English paragraph, Chinese paragraph]. Multiple movements
  // in the same episode follow the order of the Story player.

@@ -486,7 +486,9 @@ body :is(#home,#setup,#box,#novel,#bookReader,#folio,.collectionNav,dialog) butt
 dialog.startPreferences main{display:block;padding:14px 16px 18px}
 dialog.startPreferences section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 dialog.startPreferences h3{margin:18px 0 7px;padding:14px 0 0;border-top:1px solid #997b4e77;color:#ffe3ad;font:500 19px/1.25 var(--display);text-align:center}
-dialog.startPreferences .uiChoices button{min-height:46px;font-size:16px}
+dialog.startPreferences .uiChoices{grid-template-columns:repeat(6,minmax(0,1fr))}
+dialog.startPreferences .uiChoices button{min-height:46px;font-size:16px;grid-column:span 2}
+dialog.startPreferences .uiChoices button:nth-child(n+4){grid-column:span 3}
 dialog.startPreferences header{flex:none}
 @media(max-height:560px){
  dialog.startPreferences main{padding:8px 12px 12px}

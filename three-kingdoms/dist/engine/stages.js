@@ -36,7 +36,7 @@ W.loading={
   // Later stages continue from where the last one stopped.
   from(v){base=Math.max(shown,v||0)},
   set(v,say){
-    shown=Math.max(shown,base+(1-base)*v);const n=Math.round(shown*100),ko=W.ui==='ko',text=say?(ko?say[1]:say[0]):box.say||(ko?'지도를 펼치는 중':'Unrolling the map');box.say=text;
+    shown=Math.max(shown,base+(1-base)*v);const n=Math.round(shown*100),text=say?W.say(say[0],say[1]):box.say||W.say('Unrolling the map','지도를 펼치는 중');box.say=text;
     box.querySelector('b').textContent=text;box.querySelector('span').textContent=n+'%';box.querySelector('u').style.transform='scaleX('+shown+')';box.setAttribute('aria-valuenow',n);box.setAttribute('aria-label',text);
   },
   hide(){if(!box||box.hidden)return;this.set(1);box.classList.add('gone');box.say='';box.timer=setTimeout(()=>{box.hidden=true},380)},

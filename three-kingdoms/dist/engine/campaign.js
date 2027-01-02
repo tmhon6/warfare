@@ -61,7 +61,7 @@
   }
   function links(){
     if(!W.fullGame)return '';
-    const title=(en,ko)=>W.ui==='ko'?ko:en;
+    const title=(en,ko)=>W.say(en,ko);
     const go=(url,label)=>'<a class="btn" href="'+url+'">'+label+'</a>';
     return go('?scene=battles',title('Hidden Tiger','숨은 호랑이'))+go('?scene=duel',title('Practice duel','일기토 연습'));
   }

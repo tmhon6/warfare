@@ -2,7 +2,7 @@
    consistent roll, so going back always shows exactly the same consequences. */
 (function(W){
  'use strict';
- const text=(en,ko)=>W.ui==='ko'?ko:en;
+ const text=(en,ko)=>W.say(en,ko);
  W.watchTurn=()=>text('Tutorial','튜토리얼');
  W.firstTurn=function(scn){
    const home='hanzhong',pass='tianshui',flank='changan';

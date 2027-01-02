@@ -4,7 +4,7 @@
 'use strict';
 const {sin,cos,PI,abs,min,max,hypot,atan2}=Math;
 const clamp=x=>max(0,min(x,1)),ease=x=>(x=clamp(x),x*x*(3-2*x));
-const txt=(en,ko)=>W.ui==='ko'?ko:en;
+const txt=(en,ko)=>W.say(en,ko);
 const names=W.nameKeys;
 const name=id=>W.castIndex.find(row=>row[1][2]===id)[1][max(0,names.indexOf(W.lang))];
 const ink='#15151b',gold='#ecc277',ivory='#fff2cf',red='#bb3c25',teal='#357977';

@@ -5,7 +5,7 @@
 if(!W.novelOrder)return;
 const {sin,cos,PI,min,max,abs,hypot}=Math;
 const clamp=x=>max(0,min(1,x)),mix=(a,b,t)=>a+(b-a)*t;
-const text=(a,b)=>W.ui==='ko'?b:a;
+const text=(a,b)=>W.say(a,b);
 const route=(side,pts,kind='men',start=.07,end=.9)=>({side,pts,kind,start,end});
 const allies=(...args)=>route(0,...args),foes=(...args)=>route(1,...args);
 const east=[17,68,35,65,51,50,74,43],west=[79,44,57,46,43,62,22,67];

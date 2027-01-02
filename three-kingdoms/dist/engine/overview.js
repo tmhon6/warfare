@@ -2,7 +2,7 @@
    objectives and ownership. A suggestion never issues an order. */
 (function(W){
 'use strict';
-const L=(en,ko)=>W.ui==='ko'?ko:en;
+const L=(en,ko)=>W.say(en,ko);
 W.campaignFocus=(game,selected)=>{
  const s=game.s,me=s.player,ours=id=>game.owns(me,id);
  const goal=s.goals.find(g=>!g.done&&!g.lost);

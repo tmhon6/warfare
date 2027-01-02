@@ -16,7 +16,7 @@
  const index=new Map(Object.values(cast).flatMap(row=>row[4].split(' ').map(id=>[id,row])));
  W.characterRole=id=>{
    const [en,ko,tw,ja]=index.get(id)||cast.general;
-   return W.local(en,ko,tw,ja,W.simplify(tw));
+   return W.local(en,ko,tw,ja);
  };
  const items={
   guanyu:[1,'Green Dragon Crescent Blade','청룡언월도','青龍偃月刀','青龙偃月刀','青龍偃月刀','Qīnglóng Yǎnyuèdāo','Cheongnyong Eonwoldo','Seiryū Engetsutō'],

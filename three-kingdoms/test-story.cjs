@@ -1,7 +1,7 @@
 // Run with Node 18+ from this directory. No downloads or browser required.
 const assert = require('node:assert/strict');
 global.window = global;
-for (const path of ['engine/core', 'scenarios/three-kingdoms', 'engine/roster', 'engine/namesakes',
+for (const path of ['engine/tongues','engine/core', 'scenarios/three-kingdoms', 'engine/roster', 'engine/namesakes',
                     'engine/simplified', 'engine/names', 'engine/chronicle', 'engine/historyPlay']) {
   require('./dist/' + path + '.js');
 }
