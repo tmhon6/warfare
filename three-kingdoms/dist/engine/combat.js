@@ -647,9 +647,12 @@
       // Software WebGL can keep an idle frame until the first input.
       const active=now<this.previewUntil||this.arena?.intro||this.live||this.arena&&!f.reduced&&!f.soft||this.b.over&&this.since<2.8||this.notice>0;
       const elapsed=this.frameAt?(now-this.frameAt)*.001:0;
+      // A few stutters while the scene opens say nothing about the device. Only
+      // an unbroken run of very slow frames turns on the emergency drawing.
+      if(elapsed>.015&&elapsed<=.135)this.slowFrames=0;
       if(!f.soft&&active&&!this.paused&&this.frameAt&&elapsed>.135&&elapsed<3){
         this.slowFrames=(this.slowFrames||0)+1;
-        if(this.slowFrames===3){
+        if(this.slowFrames===12){
           f.soft=true;
           if(f.r){f.r.shadowMap.enabled=false;f.resize();}
         }
@@ -658,6 +661,7 @@
       this.frameAt=now;
       if(!f.dirty&&(this.paused||(!active&&(f.reduced||f.soft||f.commandMap||this.b.over))))return;
       const dt=this.paused?0:Math.max(0,Math.min(this.arena?.intro?.30:this.arena?(f.soft?.145:.086):.35,elapsed))*this.speed;
+      if(!this.paused&&active)f.timed(elapsed*1000);
       if(!this.paused)this.tick(dt);
       if(this.closed)return;   // the duel can end the scene from inside its own clock
       f.update(this.state(),this.arena&&this.live&&!this.paused?this.arena.renderDelta??dt:dt);

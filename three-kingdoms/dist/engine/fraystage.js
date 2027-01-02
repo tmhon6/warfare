@@ -63,8 +63,8 @@
   class Stage {
     constructor(field, fray) {
       this.field = field; this.fray = fray; const sc = field.scene, soft = field.soft; field.verge.visible = false; field.cam.far = 260; field.cam.updateProjectionMatrix(); sc.fog.density = .0035; field.stock = K.vec(1, .972, .915); field.veil = 1;
-      this.near = soft ? 9 : field.compact ? 20 : 36; this.crowd = [0, 1].map(side => Object.fromEntries(['foot', 'spear', 'horse', 'bow'].map(kind => {
-        const n = fray.units.filter(u => u.side === side && u.kind === kind).reduce((s, u) => s + u.full, 0) + 24, m = K.batch(sc, body(field.armies[side].f, kind), livery(field, kind), n); m.geometry.setAttribute('gait', new T.InstancedBufferAttribute(new Float32Array(n * 4), 4)); m.geometry.attributes.gait.setUsage(T.DynamicDrawUsage); m.castShadow = !soft && !field.compact; m.receiveShadow = !field.compact; m.cap = n;
+      this.near = soft ? 9 : field.lean ? 20 : 36; this.crowd = [0, 1].map(side => Object.fromEntries(['foot', 'spear', 'horse', 'bow'].map(kind => {
+        const n = fray.units.filter(u => u.side === side && u.kind === kind).reduce((s, u) => s + u.full, 0) + 24, m = K.batch(sc, body(field.armies[side].f, kind), livery(field, kind), n); m.geometry.setAttribute('gait', new T.InstancedBufferAttribute(new Float32Array(n * 4), 4)); m.geometry.attributes.gait.setUsage(T.DynamicDrawUsage); m.castShadow = !soft && !field.lean; m.receiveShadow = !field.lean; m.cap = n;
         for (let i = 0; i < n; i++) m.setColorAt(i, new T.Color().setScalar(.68 + rand(i + side * 40) * .5)); field.instances.push(m); return [kind, m]; })));
       this.blobs = K.batch(sc, new T.PlaneGeometry(), field.contact.material.clone(), 760); this.blobs.material.opacity = .5; field.instances.push(this.blobs);
       for (const a of field.armies) field.mounts(a, false); this.flags = fray.units.map(u => K.banner(sc, field.armies[u.side], u.id + 1)); for (const a of field.armies) for (const b of a.banners) b(0, 0, 0, false, -60);
@@ -74,7 +74,7 @@
     land() {
       const { field, fray } = this, sc = field.scene, g = field.ground.geometry, p = g.attributes.position; if (fray.hills.length) { for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + fray.height(p.getX(i), -p.getY(i))); p.needsUpdate = true; g.computeVertexNormals(); }
       // A material of their own: one shared with tinted figures takes on their colours in this version of three.js.
-      const plain = field.lit.clone(); plain.onBeforeCompile = field.lit.onBeforeCompile; const scatter = (geo, list, mat = plain) => { const m = K.batch(sc, geo, mat, list.length); m.list = list; m.castShadow = !field.soft && !field.compact; return m; }, seed = [...fray.b.to].reduce((s, c) => s + c.charCodeAt(0), 7);
+      const plain = field.lit.clone(); plain.onBeforeCompile = field.lit.onBeforeCompile; const scatter = (geo, list, mat = plain) => { const m = K.batch(sc, geo, mat, list.length); m.list = list; m.castShadow = !field.soft && !field.lean; return m; }, seed = [...fray.b.to].reduce((s, c) => s + c.charCodeAt(0), 7);
       const tree = K.equipment(({ tube, add }) => { tube(CLOTH, 0x6b5648, 0, 1.15, 0, .08, .16, 2.4, 6, .05); for (const [x, y, z, a, b, l] of [[.35, 2.5, .1, .15, -.7, 1.3], [-.35, 2.6, -.1, -.1, .62, 1.4], [.05, 2.9, .25, .5, 0, 1.4], [0, 2.8, -.3, -.55, .1, 1.3]]) tube(CLOTH, 0x6b5648, x, y, z, .025, .065, l, 5, a, 0, b);
         for (let n = 0; n < 26; n++) { const a = n * 2.4, q = Math.sqrt((n + .5) / 26), up = 1 - q * q, r = .3 + .26 * rand(n + 3), g = new T.IcosahedronGeometry(r, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + .5 * (rand(Math.round(p.getX(i) * 90) + Math.round(p.getZ(i) * 70) + n) - .5); p.setXYZ(i, p.getX(i) * k * 1.25, p.getY(i) * k * .62, p.getZ(i) * k * 1.25); } g.computeVertexNormals(); add(g, CLOTH, [0x4a5140, 0x3a4132, 0x5b624d][n % 3], cos(a) * q * 1.35, 2.95 + up * 1.15 + .3 * (rand(n) - .5), sin(a) * q * 1.35); } });
       const trees = []; fray.woods.forEach((w, k) => { for (let i = 0; i < 17; i++) { const a = i * 2.4 + k, r = w.r * Math.sqrt((i + .5) / 17) * 1.02; trees.push([w.x + cos(a) * r, w.z + sin(a) * r, .72 + .5 * rand(i + seed), a]); } });
@@ -93,7 +93,7 @@
     /* ---- one frame ---- */
     draw(view, dt) {
       const { field, fray } = this, cam = field.cam, t = field.t, soft = field.soft; view.film(cam, field, dt); cam.updateMatrixWorld(); for (const m of field.instances) m.count = 0;
-      const c = cam.position, look = K.vec(); cam.getWorldDirection(look); const p = view.p, close = view.zoom < .62, list = [[], []], reach = field.compact ? 15 : 20;
+      const c = cam.position, look = K.vec(); cam.getWorldDirection(look); const p = view.p, close = view.zoom < .62, list = [[], []], reach = field.lean ? 15 : 20;
       // The men nearest the lens get the full armour.
       if (close) for (const u of fray.units) { if (u.kind === 'horse' || u.state === 'gone' || this.veiled(u)) continue; if (hypot(u.x - c.x, u.z - c.z) > reach + 12) continue; for (const f of u.figs) { const dx = f.x - c.x, dz = f.z - c.z, d = hypot(dx, dz); f.full = false; if (d < reach && dx * look.x + dz * look.z > -1) list[u.side].push([d, f]); } }
       for (const l of list) { l.sort((a, b) => a[0] - b[0]); for (const [, f] of l.slice(0, this.near)) f.full = true; }

@@ -6,6 +6,8 @@ In your own city, keep zooming in at the gate, or tap **Troops**, to walk among 
 
 The aerial miniature and plan share a drawing. The street view interprets the same city type and period from the south. It is an imagined scene, with distances compressed to show the court, streets and gate together. The banners change with ownership. Friendly patrols reflect garrison size, while rival patrols have a fixed size so they cannot reveal concealed troop counts. The terrain art comes from this game. No historical plan or painting was traced.
 
+Xiangyang and Luoyang are the exception. They are built in 3D on the map itself, so the aerial view, the plan and the gate are one place. Their layouts are imagined within the same rules, and [the shared specification](WORLD-SPEC.md) lists what is still uncertain.
+
 ## Eight places with documented features
 
 The source links below describe the features that guided the drawings. The game compresses space, exaggerates roofs and walls, and keeps the main entrance on the south for orientation. The positions of individual buildings, gates and bridges are illustrative. Some clues come from earlier or later descriptions of the same place.

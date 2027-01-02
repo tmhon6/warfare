@@ -146,7 +146,7 @@
   const uiSeg = () => seg('ui', [['ko', '한국어'], ['en', 'English']], W.ui);
   // Keep the UI and proper names independent, even before a campaign exists.
   function boardPickers(){
-    return '<div class="boardPickers">'+W.nav.menu()+helpKey()+W.nav.language(false)+'</div>';
+    return '<div class="boardPickers">'+W.nav.menu()+W.screenButton()+helpKey()+W.nav.language(false)+'</div>';
   }
   const icon = W.icon;
   W.sound = store.get('sound') !== false;
@@ -224,9 +224,9 @@
     $('home').classList.add('launch');
     $('home').querySelector('.wordmark').innerHTML='<i aria-hidden="true">虎</i><span>'+lang('Main menu','메인 메뉴')+'</span> <small class="build">'+W.version+'</small>';
     const header=$('home').querySelector('header');
-    header.querySelectorAll(':scope > [data-pick], :scope > .helpKey').forEach(b=>b.remove());
-    header.insertAdjacentHTML('afterbegin',W.nav.menu()+helpKey()+W.nav.language(false));
-    $('hoLang').innerHTML=soundBtn()+W.screenButton();
+    header.querySelectorAll(':scope > [data-pick], :scope > .helpKey, :scope > .screenToggle').forEach(b=>b.remove());
+    header.insertAdjacentHTML('afterbegin',W.nav.menu()+W.screenButton()+helpKey()+W.nav.language(false));
+    $('hoLang').innerHTML=soundBtn();
     const newGame=lang(again?'New campaign':'Start campaign',again?'새 캠페인':'캠페인 시작');
     const action=again?'<span>'+lang('Continue campaign','캠페인 계속')+'<small>'+shortSave(data,sv)+'</small></span>':newGame;
     $('scnList').innerHTML='<article>'+W.titleInk()+
@@ -261,11 +261,13 @@
     setup(zhWar);
     const sv=store.get('save:'+scn.id);
     if(!canResume(scn,sv))return;
-    start(sv.player,sv);
-    const last=store.get('city');
-    if(game.s.prov[last]?.owner===sv.player)locate(last,null,false);
-    else if(!sv.turn&&sv.player==='shu'&&sv.start==='228')locate('hanzhong');
-    else if(!game.plans().length)locate(sv.fac[sv.player].capital||game.owned(sv.player)[0]);
+    withMap(()=>{
+      start(sv.player,sv);
+      const last=store.get('city');
+      if(game.s.prov[last]?.owner===sv.player)locate(last,null,false);
+      else if(!sv.turn&&sv.player==='shu'&&sv.start==='228')locate('hanzhong');
+      else if(!game.plans().length)locate(sv.fac[sv.player].capital||game.owned(sv.player)[0]);
+    });
   }
   // A visitor can watch the demonstration without creating or replacing a save.
   function preview(){
@@ -273,7 +275,7 @@
     rememberSheet();$('modal').classList.remove('on');
     setup(zhWar);
     const demo=new W.Game(scn,'shu',null,()=>.5,'228');
-    demo.adopt('passes');start('shu',demo.s);beginLesson(true);
+    demo.adopt('passes');withMap(()=>{start('shu',demo.s);beginLesson(true);});
   }
   function home() {
     sheetPath=[];street.hide();
@@ -425,8 +427,51 @@
       '</p><div class="row"><button class="btn plain" data-act="close">' + t('cancel') +
       '</button><button class="btn red" data-act="replace" data-city="'+(city||'')+'" data-v="' + id + '">' + t('newWar') + '</button></div>');
   }
+  // The map is built once: quietly behind the menus, and under the loading
+  // screen for whatever is still missing when a campaign begins.
+  let forge=null,flatOnly=false,opening=false;
+  function forgeMap(){
+    if(!want3d||flatOnly||m3||forge)return;
+    const c=$('map3'),fresh=c.cloneNode(false);c.parentNode.replaceChild(fresh,c);
+    const map=new W.Map3D(fresh,$('labels'),scn||W.scenarios[zhWar],true);
+    if(!map.ok){flatOnly=true;return;}
+    forge={map,job:W.stage(map.steps())};
+  }
+  const twoFrames=()=>new Promise(done=>document.hidden?setTimeout(done,60):requestAnimationFrame(()=>requestAnimationFrame(done)));
+  async function withMap(run){
+    if(opening)return;
+    forgeMap();
+    if(!forge)return run();
+    opening=true;W.loading.show();W.loading.from(0);
+    try{
+      const {map,job}=forge;await twoFrames();
+      await job.rush((p,say)=>W.loading.set(p*.72,say));
+      m3=map;forge=null;m3.hold=true;
+      run();await twoFrames();
+      if(game){const last=W.stage(m3.settle(game));await last.rush((p,say)=>W.loading.set(.72+.25*p,say));}
+    }catch(e){
+      // Better a flat map than none.
+      console.error(e);if(forge){forge.map.dispose?.();forge=null;flatOnly=true;m3=null;run();}
+    }
+    // The first whole picture is drawn before the bar is full, not after.
+    if(m3){m3.hold=false;if(game){refresh();await twoFrames();m3.draw();}}
+    await twoFrames();W.loading.set(1);await twoFrames();W.loading.hide();opening=false;
+  }
+  W.warmMap=()=>{if(!game)forgeMap();};
+  // A link that flies straight from the whole map to one built city, to try the
+  // camera: index.html?try=luoyang. Nothing from it is saved.
+  let trial=false;
+  async function tryCity(id){
+    setup('three-kingdoms');startId='219';
+    W.loading.show();W.loading.from(0);
+    if(!W.artReady)await new Promise(done=>W.whenArt(done));
+    await withMap(()=>{start('wei',null);trial=true;game.adopt(game.plans()[0]);$('modal').classList.remove('on');$('modal').dataset.lock='';refresh();});
+    if(!is3d()||!m3.cities?.site(id))return locate(id,null);
+    locate(id,null,false);fit(true);m3.draw();
+    setTimeout(()=>{if(game&&trial)inspectCity(id);},900);
+  }
   function start(player, save,city) {
-    region=null;cancelFlat();
+    region=null;trial=false;cancelFlat();
     $('modal').classList.remove('on'); $('modal').dataset.lock = '';
     newsTitle = ''; pendCard = -1; skip = false; flash = null;
     $('game').classList.remove('charted');W.guideFeature=null;
@@ -438,13 +483,13 @@
     game = new W.Game(scn, player, save, null, startId);scn=game.scn; sel = target = null; busy = false; lastGold = null; newsFrom = game.s.log.at(-1);
     if(campaign&&!save)game.muster();
     if(campaign)game.beguile();
-    if (m3 && m3.scn !== scn) { m3.dispose(); m3 = null; }
-    if (want3d && !(m3 && m3.scn === scn)) { const c = $('map3'), fresh = c.cloneNode(false); c.parentNode.replaceChild(fresh, c); m3 = new W.Map3D(fresh, $('labels'), scn); if (!m3.ok) m3 = null; } W.view = is3d()?m3:null;
+    if (m3 && !m3.adopt(scn)) { m3.dispose(); m3 = null; }
+    if (want3d && !flatOnly && !m3) { const c = $('map3'), fresh = c.cloneNode(false); c.parentNode.replaceChild(fresh, c); m3 = new W.Map3D(fresh, $('labels'), scn); if (!m3.ok) m3 = null; } W.view = is3d()?m3:null;
     if (m3) { m3.ownOv = null; m3.key = ''; m3.armyKey = ''; } W.game = game;
     show('game'); fit(true); refresh();
     if (!save && !game.plans().length) visit(()=>brief(true)); else flow();
   }
-  function save() { if (game&&!lessonMode) store.set('save:' + scn.id, game.s); }
+  function save() { if (game&&!lessonMode&&!trial) store.set('save:' + scn.id, game.s); }
   const is3d = () => !!(want3d && m3);
 
   /* ---------- the map ---------- */
@@ -455,10 +500,11 @@
   const street=W.cityStreet($('wrap'));
   function resize(paint=true) {
     const r = $('wrap').getBoundingClientRect(); if (!r.width || !r.height) return;
-    const follow=street.visible&&sel&&!target&&game&&(r.width!==cw||r.height!==ch);
+    const turned=street.built&&m3?.cities?.low>.9&&(r.width>r.height)!==(cw>ch)&&Math.abs(r.width-cw)>40;
+    const follow=(street.visible&&!street.built||turned)&&sel&&!target&&game&&(r.width!==cw||r.height!==ch);
     dpr = Math.min(window.devicePixelRatio || 1, 2.5); cw = r.width; ch = r.height;
     $('map').style.display = is3d() ? 'none' : 'block'; $('map3').style.display = $('labels').style.display = is3d() ? 'block' : 'none';
-    if (is3d()) { m3.resize(cw, ch, dpr); if(follow)inspectCity(sel,null,true); return; }
+    if (is3d()) { m3.resize(cw, ch); if(follow)inspectCity(sel,null,true); return; }
     const w=Math.round(cw*dpr),h=Math.round(ch*dpr);
     if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
     if (scn) {
@@ -565,14 +611,20 @@
   function showMarch(ev) { if (ev && is3d()) { m3.flash(ev, ev.kind === 'move' ? '#ffffff' : game.F[ev.att].color); return; } if (ev&&!matchMedia('(prefers-reduced-motion: reduce)').matches) { flash = { from: ev.from, to: ev.to, kind:ev.kind, t0: performance.now(), color: ev.kind === 'move' ? '#ffffff' : game.F[ev.att].color }; draw(); } }
 
   /* ---------- touch: drag to move the map, pinch to zoom, tap to choose ---------- */
+  // Whatever you do in the street goes through the same orders as the map.
+  const press=a=>{const b=document.createElement('button');b.hidden=true;b.dataset.act=a;$('panel').append(b);b.click();b.remove();};
+  const meet=W.encounters?.($('wrap'),{save,act:a=>{if(a==='leaveWalk'){m3.leaveWalk();$('mapView').querySelector('[data-act=town]')?.click();}else press(a);},leave:()=>{if(game)refresh();}});
+  W.meeting=meet;
+  const thumbs=W.thumbs?.($('wrap'),()=>m3,(x,y)=>{if(!meet?.tap(x,y))tap(x,y);});
   const cv0 = $('wrap'), pts = new Map(), SLOP = 14; let moved = 0, pinch = 0, midX=0, midY=0, sx0 = 0, sy0 = 0;   // SLOP: how far a finger may wobble and still count as a tap
-  cv0.addEventListener('pointerdown', e => { if (e.target.tagName !== 'CANVAS') return; cv0.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 1) { moved = 0; sx0 = e.clientX; sy0 = e.clientY; }
+  cv0.addEventListener('pointerdown', e => { if (e.target.tagName !== 'CANVAS') return; cv0.setPointerCapture(e.pointerId); if(thumbs?.on){pts.clear();pinch=0;moved=99;return thumbs.down(e);} pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pts.size === 1) { moved = 0; sx0 = e.clientX; sy0 = e.clientY; }
     pinch=0;
     if(pts.size===2){
       const [a,b]=pts.values();moved=99;
       pinch=Math.hypot(a.x-b.x,a.y-b.y);midX=(a.x+b.x)/2;midY=(a.y+b.y)/2;
     } });
   cv0.addEventListener('pointermove', e => {
+    if(thumbs?.on)return thumbs.move(e);
     const p = pts.get(e.pointerId); if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
     if (pts.size === 1) { const was = moved; moved = Math.max(moved, Math.hypot(e.clientX - sx0, e.clientY - sy0)); if (moved > SLOP) { const jx = was <= SLOP ? e.clientX - sx0 : dx, jy = was <= SLOP ? e.clientY - sy0 : dy; if (is3d()) {
@@ -586,7 +638,7 @@
       pinch = d; moved = 99;
     }
   });
-  function up(e) { const had = pts.has(e.pointerId); pts.delete(e.pointerId); pinch = 0; if (had && e.type === 'pointerup' && moved <= SLOP && !pts.size) { const r = cv0.getBoundingClientRect(); tap(e.clientX - r.left, e.clientY - r.top); } }
+  function up(e) { if(thumbs?.on)return thumbs.up(e); const had = pts.has(e.pointerId); pts.delete(e.pointerId); pinch = 0; if (had && e.type === 'pointerup' && moved <= SLOP && !pts.size) { const r = cv0.getBoundingClientRect(); tap(e.clientX - r.left, e.clientY - r.top); } }
   cv0.addEventListener('pointerup', up); cv0.addEventListener('pointercancel', up);
   cv0.addEventListener('wheel',e=>{
     e.preventDefault();const r=cv0.getBoundingClientRect();
@@ -596,11 +648,18 @@
   // Keep pressing in at the foot of the wall and you are standing among your men.
   let nearer=0;
   function pressIn(f){
-    const deep=is3d()?m3.d<=m3.minD*1.03:view.k>=26.4;
-    if(f<=1||!deep||!street.visible||target||busy||!W.canMuster(game,sel)){nearer=0;return false;}
+    const deep=is3d()?m3.d<=m3.minD*(street.built?1.12:1.03):view.k>=26.4;
+    if(f<=1||street.built||!deep||!street.visible||target||busy||!W.canMuster(game,sel)){nearer=0;return false;}
     nearer+=Math.log(f);if(nearer<.55)return false;
     nearer=0;pts.clear();pinch=0;openWalk(sel);return true;
   }
+  // Some phones ask every page to hold still, often to save power. Ask once.
+  function askToFly(id){
+    visit(()=>modal('<div class="flyAsk"><h2>'+lang('Fly down to the city?','성으로 날아 내려갈까요?')+'</h2><p>'+
+      lang('Your phone is set to remove animations, so the camera jumps straight to the gate. You can turn the flight on for this game.','휴대전화에서 애니메이션을 끄도록 설정되어 있어 화면이 성문으로 바로 넘어갑니다. 이 게임에서만 비행 장면을 켤 수 있습니다.')+'</p>'+
+      '<button class="btn red" data-act="fly" data-v="1" data-city="'+id+'">'+lang('Fly down','날아 내려가기')+'</button><button class="btn" data-act="fly" data-v="0" data-city="'+id+'">'+lang('Jump to the gate','바로 가기')+'</button></div>'));
+  }
+  function setFly(on){store.set('fly',on);if(m3)m3.reduce=W.calm();}
   function openWalk(id){
     if(busy||!W.canMuster?.(game,id))return;
     if(m3)m3.stop();document.body.classList.add('episode','onField');
@@ -610,6 +669,7 @@
   function zoom(f,cx,cy,direct=false,dx=0,dy=0){
     if(!(f>0&&Number.isFinite(f)))return;
     if(pressIn(f))return;
+    if(f>1)diving=true;
     if(is3d()){m3.zoom(f,cx,cy,direct,dx,dy);return;}
     const base=!direct&&flatTrip?.quick?flatTrip:null;
     const old=base?1/base.d:view.k,k=Math.max(minK,Math.min(27,old*f));
@@ -622,6 +682,7 @@
   function nearCity(id){
     if(!id)return false;
     const p=game.P[id],k=cityScale(id);
+    if(is3d()&&m3.cities?.site(id))return m3.cities.near(m3.tx,m3.tz)>.5&&m3.cities.who.id===id&&m3.high()<110;
     if(is3d())return m3.pixels()*k>4.05&&Math.abs(m3.tx-p.x)<20*k&&Math.abs(m3.tz-p.y)<17*k;
     return view.k*k>4.05&&Math.abs(view.x+p.x*view.k-cw/2)<20*view.k*k&&Math.abs(view.y+p.y*view.k-ch/2)<17*view.k*k;
   }
@@ -636,6 +697,11 @@
     region=null;
     if(!last||last.game!==game||last.id!==sel||target)return focusRoute();
     if(last.wide)survey(true);
+    if(is3d()&&m3.close>.5&&m3.cities.low>.02&&!last.wide){
+      // The panel returns first, so the climb itself is one unbroken move.
+      const [x,z,d]=last.frame,time=Math.min(3,.9+.5*Math.abs(Math.log(d/m3.d)));
+      m3.face=m3.over=0;m3.fly(x,z,d,time);openSky(false);m3.fly(x,z,d,time);return;
+    }
     if(Math.abs(last.w-cw)>2||Math.abs(last.h-ch)>2)return last.wide?chartView():focusRoute();
     if(is3d())m3.glide(...last.frame);
     else flatGlide(...last.frame);
@@ -644,8 +710,10 @@
     const p=game.P[id],k=cityScale(id);
     if(origin){
       const k0=is3d()?m3.pixels(origin.frame[2]):origin.frame[2];
-      region=k0*k<4?{...origin,id}:null;
+      region=(is3d()&&m3.cities?.site(id)?m3.high(origin.frame[2])>110:k0*k<4)?{...origin,id}:null;
     }
+    if(is3d()&&m3.cities?.site(id)&&m3.reduce&&store.get('fly')==null)return askToFly(id);
+    if(is3d()&&m3.cities?.site(id)){openSky(true);if(m3.swoop(id,instant))return;}
     const px=W.cityZoom(cw,ch)/k;
     if(is3d())m3[instant?'focus':'glide'](p.x,p.y,m3.h/(2*Math.tan(m3.cam.fov*Math.PI/360)*px));
     else flatGlide(p.x,p.y,px,false,instant);
@@ -686,8 +754,22 @@
       gameBtn('allocation',labels[kind]+'<b>'+num(amount)+'</b>','amountKey','data-v="'+Math.ceil(amount)+'"')
     ).join('')+'</div>':'';
   }
+  // Coming down on a built city opens the whole screen to it. The panel waits
+  // above the clouds and returns on the way up.
+  let diving=false;                          // zooming in by hand chooses the city below
+  function openSky(on){
+    const g=$('game');if(!on)m3?.leaveWalk?.();if(g.classList.contains('hawk')===on)return;
+    const p=$('panel');if(on){g.style.setProperty('--panelH',p.offsetHeight+'px');g.style.setProperty('--panelW',p.offsetWidth+'px');}
+    g.classList.toggle('hawk',on);if(m3)m3.still=true;resize();if(m3)m3.still=false;
+  }
   function updateZoomKey(){
     marchPreview();
+    const low=is3d()&&m3.cities?m3.cities.low:0,here=low>.3&&m3.cities.who?.id,idle=game&&!target&&!busy&&!lessonMode&&pendCard<0&&!game.s.over&&!$('game').classList.contains('charted');
+    if(here&&idle&&diving&&sel!==here){diving=false;sel=here;refresh();return;}
+    if(!here)diving=diving&&low<.04;
+    if(street.built&&street.plan&&!m3.over)street.toggle();
+    const trip=is3d()&&m3.goal;
+    openSky(idle&&!!sel&&(street.built&&street.plan||(trip&&!trip.quick?!!trip.city:!!here&&(low>.5||$('game').classList.contains('hawk')))));
     const key=$('mapView').querySelector('[data-act=town]');
     if(!key||!game||!sel||target||busy||lessonMode||pendCard>=0||game.s.over||$('game').classList.contains('charted')){
       street.setView(game,null);return;
@@ -696,7 +778,12 @@
     const x=is3d()?cw/2+(p.x-m3.tx)*m3.pixels():view.x+p.x*view.k;
     const y=is3d()?ch/2+(p.y-m3.tz)*m3.pixels():view.y+p.y*view.k;
     street.setView(game,sel,cw,ch,k,x,y);
-    const toggle=$('mapView').querySelector('[data-act=planView]');
+    const toggle=$('mapView').querySelector('[data-act=planView]'),feet=$('mapView').querySelector('[data-act=stroll]'),walking=!!(is3d()&&m3.me&&m3.walkTo);
+    // On foot the map's own buttons step aside for the two thumbs.
+    const afoot=!!(is3d()&&m3.me);
+    if($('game').classList.contains('onFoot')!==afoot){$('game').classList.toggle('onFoot',afoot);m3.still=true;resize();m3.still=false;}
+    thumbs?.show(walking&&!meet?.talking);meet?.show(walking);if(walking)meet?.frame(m3,game,m3.me.s,cw,ch);
+    if(feet){const no=!walking&&!(is3d()&&street.built&&!street.plan&&m3.enterWalk&&low>.9&&!m3.goal&&m3.high()<60),name=walking?lang('Leave','나가기'):lang('Walk','걷기');if(feet.hidden!==no)feet.hidden=no;if(feet.textContent!==name)feet.textContent=name;feet.classList.toggle('go',!walking);if(!walking&&!no){const r=$('wrap').getBoundingClientRect(),to=Math.round(innerWidth-r.right+10)+'px';if(feet.style.right!==to)feet.style.right=to;}else if(walking&&feet.style.right)feet.style.right='';}
     toggle.hidden=!street.visible&&!street.plan;
     const name=street.plan?lang('Street','거리'):lang('Plan','배치도');
     if(toggle.textContent!==name)toggle.textContent=name;
@@ -962,7 +1049,7 @@
       '<button data-act="labels" aria-pressed="'+!!W.hideMapLabels+'">'+t(W.hideMapLabels?'showLabels':'hideLabels')+'</button>';
     $('zoom').innerHTML = [['plus','zoomIn','+'],['minus','zoomOut','−'],['fit','whole',icon('fit')]].map(([a,l,x]) => '<button aria-label="' + t(l) + '" data-act="' + a + '">' + x + '</button>').join('');
     if(sel&&!target&&campaign&&!lessonMode){
-      $('mapView').insertAdjacentHTML('beforeend','<button data-act="planView" class="planKey" hidden></button><button data-act="town" class="townKey"></button>');updateZoomKey();
+      $('mapView').insertAdjacentHTML('beforeend','<button data-act="planView" class="planKey" hidden></button><button data-act="stroll" class="walkKey" hidden></button><button data-act="town" class="townKey"></button>');updateZoomKey();
     }else if(sel)$('zoom').innerHTML += '<button data-act="focus" aria-label="'+t('focus')+'" title="'+t('focus')+'">'+icon('focus')+'</button>';
     const s = game.s; $('tools').innerHTML = s.over ? '' : '<button data-act="cards">' + icon('cards') + t('cardsT') + ' <b>' + s.hand.length + '</b></button>' + (s.goals.length ? '<button data-act="goals">' + icon('goals') + t('goalsT') + ' <b>' + s.goals.filter(x => x.done).length + '/' + s.goals.length + '</b></button>' : '');
     if(campaign&&!s.over)$('tools').insertAdjacentHTML('afterbegin',gameBtn('scout',lang('Context','상황 설명'),'mapHint'));
@@ -1807,6 +1894,7 @@
         group(lang('Learn more','더 알아보기'),gameBtn('help',lang('Campaign rules','캠페인 규칙'),'btn','data-v="'+zhWar+'"'));
     }else{
       page=group(lang('Language & names','언어와 이름'),W.nav.language()+W.nav.names(true))+
+        (matchMedia('(prefers-reduced-motion: reduce)').matches?group(lang('Camera','카메라'),'<button class="btn" data-act="fly" data-v="'+(W.calm()?1:0)+'" aria-pressed="'+!W.calm()+'">'+(W.calm()?lang('Flights are off. Turn on','비행 장면 꺼짐 · 켜기'):lang('Flights are on. Turn off','비행 장면 켜짐 · 끄기'))+'</button>'):'')+
         group(lang('Sound','소리'),soundBtn());   // full screen is the icon at the top of the menu
     }
     modal('<h2>'+title+'</h2>'+(main?'<span class="menuScreen">'+W.screenButton()+'</span>':'')+gameBtn('close',W.nav.back())+'<section class="menuSheet '+tab+'"><div class="menuContents">'+page+'</div></section>');
@@ -2144,11 +2232,9 @@
   // progress and goes ahead by itself as soon as they are in.
   const noMapNeeded=new Set(['close','settings','explore','help','sound','readBook','officers','primer','home','again','scn','year']);
   function waitForArt(b){
-    let bar=$('artWait');
-    if(!bar){bar=document.createElement('div');bar.id='artWait';bar.setAttribute('role','status');document.body.append(bar);}
-    const show=()=>{bar.innerHTML='<span>'+lang('Unrolling the map','지도를 펼치는 중')+' · '+Math.round(100*W.artProgress())+'%</span><i style="width:'+100*W.artProgress()+'%"></i>';};
-    show();bar.hidden=false;addEventListener('artprogress',show);
-    W.whenArt(()=>{removeEventListener('artprogress',show);bar.hidden=true;if(b.isConnected)b.click();});
+    const show=()=>W.loading.set(.3*W.artProgress(),['Bringing the paints','물감을 가져오는 중']);
+    W.loading.show();show();addEventListener('artprogress',show);
+    W.whenArt(()=>{removeEventListener('artprogress',show);if(b.isConnected)b.click();if(!opening)W.loading.hide();});
   }
   document.addEventListener('click', e => {
     if(!W.artReady){
@@ -2209,8 +2295,10 @@
       $('modal').classList.remove('on');sheetPath=[];
     }
     if(a==='planView'&&sel){
-      street.toggle();if(!street.plan)inspectCity(sel,null);draw();return;
+      street.toggle();if(street.built){if(street.plan)m3.overlook(sel);else m3.swoop(sel);return;}
+      if(!street.plan)inspectCity(sel,null);draw();return;
     }
+    if(a==='stroll'&&is3d()){if(m3.me&&m3.walkTo){const id=m3.me.s.id;m3.leaveWalk();m3.swoop(id);}else{if(street.plan)street.toggle();m3.over=0;m3.enterWalk?.();}updateZoomKey();return;}
     if(a==='cityWalk'&&sel)return openWalk(sel);
     if(sel&&['cityHall','gateIntel','gateRoads'].includes(a))return visit(()=>cityOrders(a));
     if(a==='mapBack'){
@@ -2283,7 +2371,8 @@
     }
     else if (a === 'scn') setup(v);
     else if (a === 'resume'&&campaign)resumeCampaign();
-    else if (a === 'resume') { setup(v); const sv = store.get('save:' + v); if (canResume(scn,sv)) start(sv.player,sv); }
+    else if (a === 'resume') { setup(v); const sv = store.get('save:' + v); if (canResume(scn,sv)) withMap(()=>start(sv.player,sv)); }
+    else if (a === 'fly') { setFly(v==='1');if(b.dataset.city){dismiss();$('modal').classList.remove('on');inspectCity(b.dataset.city,null);}else menu('settings'); }
     else if (a === 'overview') { sel = target = null; refresh(); }
     else if (a === 'adopt') { if (game.adopt(v)) {
       save();flow();
@@ -2319,7 +2408,7 @@
     else if (a === 'start' || a === 'replace') {
       const sv = store.get('save:' + scn.id);
       if (a === 'start' && canResume(scn,sv)) return visit(()=>confirmCampaign(v, sv,b.dataset.city));
-      const city=b.dataset.city,go=()=>{if(campaign)store.del('city');start(v,null,city); save();};
+      const city=b.dataset.city,go=()=>withMap(()=>{if(campaign)store.del('city');start(v,null,city); save();});
       // The northern expeditions open with their film: Zhao Yun at the gate of Tianshui.
       const first=scn.starts.find(x=>String(x.id)===String(startId))||scn.starts[0],north=String(first.id)==='228';
       store.del('film0:'+scn.id);store.del('film1:'+scn.id);if(north)store.set('film0:'+scn.id,1);
@@ -2330,10 +2419,10 @@
       const sv=store.get('save:'+scn.id);
       store.set('start:'+scn.id,first.id);setup(scn.id);
       if(canResume(scn,sv))return visit(()=>confirmCampaign('wei',sv));
-      if(campaign)store.del('city');start('wei',null);save();
+      withMap(()=>{if(campaign)store.del('city');start('wei',null);save();});
     }
     else if(a==='continue'&&campaign)resumeCampaign();
-    else if (a === 'continue') { const sv = store.get('save:' + scn.id); start(sv.player, sv); }
+    else if (a === 'continue') { const sv = store.get('save:' + scn.id); withMap(()=>start(sv.player, sv)); }
     else if (a === 'again') { $('modal').classList.remove('on'); setup(scn.id); }
     else if (a === 'close') dismiss();
     else if(a==='goCity'){$('modal').classList.remove('on');locate(v);focusRoute();}
@@ -2447,6 +2536,12 @@
     else if(current?.opener?.dataset.act)document.querySelector('.screen.on [data-act="'+current.opener.dataset.act+'"]')?.focus({preventScroll:true});
     if(game&&(game.s.pending.length||game.s.offers.length||game.plans().length))flow();
   }
+  for(const [kind,down] of [['keydown',true],['keyup',false]])document.addEventListener(kind,e=>{
+    if(!thumbs?.on||e.ctrlKey||e.metaKey||e.altKey||$('modal').classList.contains('on')||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))return;
+    if(down&&meet?.key(e.code)){e.preventDefault();e.stopImmediatePropagation();}
+    else if(thumbs.key(e.code,down)){e.preventDefault();e.stopImmediatePropagation();}else if(down&&e.code==='Escape'){e.preventDefault();e.stopImmediatePropagation();$('mapView').querySelector('[data-act=stroll]')?.click();}
+  },true);
+  window.addEventListener('blur',()=>m3?.held?.clear());
   document.addEventListener('keydown', e => {
     if(lessonMode&&!lessonMode.menu){
       const key=({Escape:'exit',ArrowLeft:'back',ArrowRight:'next'})[e.key];
@@ -2505,6 +2600,7 @@
     else if(url.searchParams.has('officers'))route('officers',url.searchParams.get('officers')||'guanyu');
     else if(url.searchParams.get('history')==='1')route('primer');
     if(url.searchParams.get('tutorial')==='1')preview();
+    if(['xiangyang','luoyang'].includes(url.searchParams.get('try')))tryCity(url.searchParams.get('try'));
     if(url.searchParams.has('story')||url.searchParams.has('history')||url.searchParams.has('tutorial')||url.searchParams.has('officers')){
       url.searchParams.delete('story');
       url.searchParams.delete('officers');
@@ -2513,6 +2609,7 @@
     }
   }else if(boardOnly){
     setup('three-kingdoms');
+    withMap(()=>{
     const sv=store.get('save:'+scn.id);
     if(canResume(scn,sv)){
       start(sv.player,sv);
@@ -2544,5 +2641,6 @@
         view.x=cw*.5-1161*view.k;view.y=ch*.5-158*view.k;clamp();draw();
       }
     }
+    });
   }
 })();

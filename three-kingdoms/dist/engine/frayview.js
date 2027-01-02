@@ -270,7 +270,7 @@
       if (this.mark) { const m = this.mark, r = 1 + 2.2 * m.t, l = []; for (let i = 0; i <= 26; i++) l.push(P((m.u?.x ?? m.x) + cos(i / 26 * PI * 2) * r * (m.foe ? 3 : 1), (m.u?.z ?? m.z) + sin(i / 26 * PI * 2) * r * (m.foe ? 3 : 1))); path(l); x.globalAlpha = 1 - m.t / .9; x.strokeStyle = m.foe ? '#ff6a4d' : '#fff1cc'; x.lineWidth = 3; x.stroke(); x.globalAlpha = 1; }
     }
     loop(now) {
-      if (this.closed) return; this.raf = requestAnimationFrame(this.loop); if (document.hidden) { this.at = 0; return; } const past = this.at ? (now - this.at) / 1000 : .016; if (this.at && past < (this.paused || this.phase === 'done' ? .032 : .0145)) return; this.at = now; if (past < .5) this.stage.pace(past * 1000); this.frame(min(past, this.field.soft ? .12 : .06));
+      if (this.closed) return; this.raf = requestAnimationFrame(this.loop); if (document.hidden) { this.at = 0; return; } const past = this.at ? (now - this.at) / 1000 : .016; if (this.at && past < (this.paused || this.phase === 'done' ? .032 : .0145)) return; this.at = now; if (past < .5) this.stage.pace(past * 1000); if (past && !this.paused && this.phase !== 'done') this.field.timed(past * 1000); this.frame(min(past, this.field.soft ? .12 : .06));
     }
     // If the device takes its 3D away in mid-battle, the tags and the arrows between them still make a battle plan.
     frame(dt) { this.lastDt = dt; this.tick(dt); if (!this.field.r) { if (!this.flat) { this.flat = true; this.lens(1); this.box.classList.add('flat'); } this.film(this.field.cam, this.field, dt); this.field.cam.updateMatrixWorld(); return this.hud(dt); } this.field.update({ open: this.stageOpen ||= { draw: (f, d) => this.stage.draw(this, d) } }, dt); this.hud(dt); }

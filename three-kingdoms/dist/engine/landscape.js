@@ -18,9 +18,9 @@ function grain(x,y){
 }
 const clamp=t=>Math.max(0,Math.min(1,t));
 const atlas=new WeakMap();
-const dyes={wei:[56,91,139],shu:[39,146,108],wu:[203,74,45],free:[211,157,79],lord:[139,87,138],
+const dyes={wei:[46,76,128],shu:[39,146,108],wu:[203,74,45],free:[211,157,79],lord:[139,87,138],
   jin:[136,85,152],court:[161,59,70],yuan:[170,119,37]};
-const paints={wei:'#2e4b72',shu:'#236754',wu:'#ab4027',free:'#795a35',lord:'#684574'};
+const paints={wei:'#2c4670',shu:'#236754',wu:'#ab4027',free:'#795a35',lord:'#684574'};
 W.sealInk=f=>paints[f.id]||f.color;
 W.routeStroke=function(c,a,b,project){
   if(!a||!b)return;
@@ -29,13 +29,13 @@ W.routeStroke=function(c,a,b,project){
 };
 // Separate the shape of the frontier from political ownership. Warp the
 // shared coordinates at three scales, then record the two closest garrisons.
-function frontier(scn){
+function* frontier(scn){
   const {w,h}=scn.map,n=w*h,ps=scn.provinces;
   const first=new Uint8Array(n),second=new Uint8Array(n),distance=new Uint8Array(n);
   const depth=new Float32Array(n),tone=new Float32Array(n);
   const c=sheet(w,h),image=c.createImageData(w,h),rgba=image.data;
   const r=random(823);
-  for(let y=0,k=0;y<h;y++)for(let x=0;x<w;x++,k++){
+  for(let y=0,k=0;y<h;y++){if(y%8===7)yield;for(let x=0;x<w;x++,k++){
     const a=grain(x/52,y/52),b=grain(y/43,x/43+12),u=grain(x/13,y/12),v=grain(y/9,x/9);
     const m=grain(x*.49,y*.49),p=x+27*a+9*u+3*m,q=y+25*b+8*v+3*grain(y*.56,x*.51);
     let s=Infinity,t=Infinity,i=0,j=0;
@@ -48,7 +48,7 @@ function frontier(scn){
     const fleck=r()-.5;
     depth[k]=.68+(.13*a+.14*b+.095*v+.085*m+.055*fleck);
     tone[k]=18*u+10*v+14*m+11*fleck+19*grain(x*.03+7,y*.04);
-  }
+  }}
   return function(ids){
     const palette=ids.map(id=>dyes[id]||dyes.free);
     for(let i=0,k=0;i<n;i++,k+=4){
@@ -110,13 +110,13 @@ function crag(c,x,y,width,h,r,fog){
   }
   const bottom=y+.09*h,mask=path([...crest,[crest[teeth][0],bottom],[crest[0][0],bottom]],true);
   const g=c.createLinearGradient(0,y-h,0,bottom);
-  g.addColorStop(0,'#f5ead3');g.addColorStop(.46,'#c1c4afef');
-  g.addColorStop(.78,'#91a39994');g.addColorStop(1,'#b7bda300');
+  g.addColorStop(0,'#5d8f96');g.addColorStop(.3,'#6fa394');g.addColorStop(.58,'#a3bb95ef');
+  g.addColorStop(.82,'#d9c48fa8');g.addColorStop(1,'#dcc99600');
   c.save();c.globalAlpha*=fog;fill(c,mask,g);c.clip(mask);
   const shade=c.createLinearGradient(0,y-h*1.1,0,bottom);
-  shade.addColorStop(0,'#142633');shade.addColorStop(.54,'#263e42ed');shade.addColorStop(1,'#53675c00');
+  shade.addColorStop(0,'#16384a');shade.addColorStop(.5,'#245048e0');shade.addColorStop(1,'#6b6a4400');
   const snow=c.createLinearGradient(0,y-h,0,y);
-  snow.addColorStop(0,'#fff9de');snow.addColorStop(1,'#feeccc00');
+  snow.addColorStop(0,'#dcead0');snow.addColorStop(.45,'#f2e9c4c0');snow.addColorStop(1,'#feeccc00');
   for(let i=1;i<teeth;i++){
     const [u,v]=crest[i],d=y-v,a=i/teeth;
     const slope=(crest[Math.min(i+2,teeth)][1]-crest[Math.max(i-2,0)][1])/3;
@@ -139,7 +139,7 @@ function crag(c,x,y,width,h,r,fog){
   }
   c.restore();
 }
-function ridges(c,ps,r){
+function* ridges(c,ps,r){
   const ranges=[
     // Western ramparts, the Hexi corridor, Qinling and Daba passes
     [48,354,126,244,12,57],[74,440,186,353,10,41],[76,547,170,395,10,49],
@@ -166,10 +166,10 @@ function ridges(c,ps,r){
   hills.sort((a,b)=>a[1]-b[1]);
   for(const [x,y,w,h] of hills){
     tint(c,x,y-.38*h,w*.89,h*.83,'#fff0cd',.66);
-    crag(c,x-9,y-h*.28,w*1.38,h*.8,r,.42);
+    crag(c,x-9,y-h*.28,w*1.38,h*.8,r,.42);yield;
   }
   for(const [x,y,w,h] of hills){
-    crag(c,x,y,w,h,r,.86+.1*Math.sin(x+y));
+    yield;crag(c,x,y,w,h,r,.86+.1*Math.sin(x+y));
     tint(c,x+3,y-2,w*.83,h*.17,'#fff1d4',.56);
     for(let i=0;i<7;i++)grove(c,x+w*(r()-.5),y-7*r(),.62+r()*.76,r);
     // Thin seams of mist along the valley floor.
@@ -179,7 +179,7 @@ function ridges(c,ps,r){
     }
   }
 }
-function lowlands(c,ps,r){
+function* lowlands(c,ps,r){
   // Carry the same fields seen outside each gate into the valley.
   for(const p of ps){
     const dry=p.x<301&&p.y<315;
@@ -193,9 +193,10 @@ function lowlands(c,ps,r){
       fill(c,patch,r()<.31||dry?'#f1d993':r()<.48?'#bbcc82':'#8fb395');
       stroke(c,patch,'#5547228a',.36);
     }
-    c.restore();
+    c.restore();yield;
   }
   for(let i=0;i<610;i++){
+    if(i%5===4)yield;
     const x=50+r()*878,y=18+r()*780;
     if((x<340&&y<260&&r()>.27)||ps.some(p=>(p.x-x)**2+(p.y-y)**2<940))continue;
     const n=6+Math.floor(r()*(y>600?25:17));
@@ -207,18 +208,25 @@ function lowlands(c,ps,r){
     }
   }
 }
-function waters(c,scn,r){
+// Water as a court painter laid it: a pale shore, a broken ink line, a clear wash that
+// deepens under the far bank, and fine ripples drawn along the flow.
+W.silted=(clear,silt)=>{const a=[1,3,5].map(i=>parseInt(clear.slice(i,i+2),16)),b=[201,183,132];return 'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*silt*.62))+')'};
+function* waters(c,scn,r){
   // Lines follow the same river centreline as bridges and marching units.
-  for(const line of W.riverLines(scn)){
-    const bed=path(line);
-    for(const [width,shade] of [[12,'#f4ebc447'],[10.2,'#fcf3d295'],[9,'#2b4142'],[6.76,'#84acb6'],[4.5,'#abcbca']])
-      stroke(c,bed,shade,width);
+  const lines=W.riverLines(scn),lay=(line,grow,part,col)=>fill(c,path(W.riverBanks(line,grow,part),true),col);
+  // Every shore first, then every wash, so rivers run into each other without a seam.
+  for(const line of lines){yield;lay(line,3.2*Math.sqrt(line.wide),1,'#efe3bd4d');lay(line,1.7*Math.sqrt(line.wide),1,'#f3e9c9b0')}
+  for(const line of lines)lay(line,.62,1,'#3d4b46c4');
+  for(const line of lines){yield;lay(line,0,1,W.silted('#4f8483',line.silt));lay(line,0,.8,W.silted('#6fa29e',line.silt));lay(line,0,.46,W.silted('#98c0b6',line.silt))}
+  for(const line of lines){
+    yield;if(line.wide>.34)for(const b of W.riverBars(line)){c.save();c.translate(b.x,b.y);c.rotate(b.t);c.beginPath();c.ellipse(0,0,b.l,b.w+.22,0,0,7);c.fillStyle='#4f5c5066';c.fill();c.beginPath();c.ellipse(0,-.08,b.l*.94,b.w,0,0,7);c.fillStyle='#e6dab2';c.fill();c.restore()}
+    c.lineCap='round';
     for(let i=1;i<line.length;i++){
-      const [x,y]=line[i-1],[a,b]=line[i];
-      for(let j=0;j<6;j++){
-        const t=r(),u=x+(a-x)*t,v=y+(b-y)*t;
-        c.fillStyle=j%2?'#f7f2d0a6':'#4d758c75';
-        c.fillRect(u-.6,v+3.7*(r()-.5),.48+r()*2,.24+.34*r());
+      const [x,y]=line[i-1],[a,b]=line[i],l=Math.hypot(a-x,b-y)||1,nx=-(b-y)/l,ny=(a-x)/l,w=line.ws[i];
+      for(let j=0;j<Math.ceil(w*.8);j++){
+        const t=r(),g=(r()-.5)*w*.82,u=x+(a-x)*t+nx*g,v=y+(b-y)*t+ny*g,q=.5+r()*1.7,k=(r()-.5)*.5;
+        c.strokeStyle=j%3?'#f5f3dd8c':'#3e696a66';c.lineWidth=.16+.16*r();
+        c.beginPath();c.moveTo(u-(a-x)/l*q,v-(b-y)/l*q);c.quadraticCurveTo(u+nx*k,v+ny*k,u+(a-x)/l*q,v+(b-y)/l*q);c.stroke();
       }
     }
   }
@@ -227,32 +235,35 @@ function waters(c,scn,r){
       const a=j*Math.PI/30,t=1+.21*Math.cos(a*5)+.14*r();
       return [x+w*t*Math.cos(a),y+h*t*Math.sin(a)];
     }),true);
-    stroke(c,lake,'#f4ead394',3.5);stroke(c,lake,'#36505a',1.55);fill(c,lake,'#96bcbf');
+    stroke(c,lake,'#f3e9c9a8',3.2);stroke(c,lake,'#3d4b46b0',1);fill(c,lake,'#86b0a7');
     for(let i=0;i<50;i++){
       c.fillStyle='#f5f2d88f';c.fillRect(x-w*.6+r()*w*1.08,y+(r()-.5)*h*1.42,1+3*r(),.58);
     }
   }
 }
-function ink(scn,coast,scale){
+function* ink(scn,coast,scale){
   const {w,h}=scn.map,ps=scn.provinces,r=random(2209);
   const c=sheet(Math.round(w*scale),Math.round(h*scale));
   c.scale(scale,scale);c.lineJoin=c.lineCap='round';c.clip(coast);
-  lowlands(c,ps,r);
-  ridges(c,ps,r);
+  yield;yield* lowlands(c,ps,r);
+  yield* ridges(c,ps,r);
   const towns=Object.fromEntries(ps.map(p=>[p.id,p]));
-  for(const [a,b] of scn.links)W.road(c,towns[a],towns[b]);
-  waters(c,scn,r);W.crossings(c,scn);
+  let n=0;for(const [a,b] of scn.links){W.road(c,towns[a],towns[b]);if(++n%6===0)yield}
+  yield* waters(c,scn,r);yield;W.crossings(c,scn);yield;
   return c.canvas;
 }
 // Cache the translucent landscape separately from the colour of the ground.
 // The same brushwork sits on either side of a change of owner.
-W.campaignPaper=function(scn,scale){
+W.campaignPaper=(scn,scale)=>W.drain(W.campaignPaperSteps(scn,scale));
+// The same land serves every campaign year, so it is painted once per visit.
+W.campaignPaperSteps=function*(scn,scale){
   const {w,h}=scn.map;
-  const prior=atlas.get(scn);
+  const prior=atlas.get(scn.provinces);
   if(prior&&prior.scale>=scale)return prior;
   const outline=scn.decor?.land||[[0,0],[w,0],[w,h],[0,h]],coast=new Path2D();
   for(let i=0;i<outline.length;i++){
     const [x,y]=outline[i],[u,v]=outline[(i+1)%outline.length],n=Math.ceil(Math.hypot(u-x,v-y)/1.5);
+    if(i%12===11)yield;
     for(let j=0;j<n;j++){
       const a=x+(u-x)*j/n,b=y+(v-y)*j/n;
       coast.lineTo(a+12*grain(a/23,b/24)+6*grain(a/5,b/6)+2*grain(a,b),
@@ -260,18 +271,23 @@ W.campaignPaper=function(scn,scale){
     }
   }
   coast.closePath();
-  const brush=ink(scn,coast,scale),dye=frontier(scn);
+  const brush=yield* ink(scn,coast,scale),dye=yield* frontier(scn);
   const plate=sheet(brush.width,brush.height);
   let key='';
-  const paper={scale,render(owners){
-    const id=owners.join('|');
+  const paper={scale,
+  // Only the kingdoms' colors, for the relief map. Rivers keep their own.
+  tint(c,owners){
+    c.save();c.clip(coast);c.drawImage(dye(owners),0,0);c.globalCompositeOperation='destination-out';
+    for(const line of W.riverLines(scn)){c.globalAlpha=.8;c.fill(path(W.riverBanks(line,.5),true))}c.restore();
+  },render(owners){
+    const id=owners?owners.join('|'):'bare';
     if(id!==key){
       key=id;
       const c=plate;c.clearRect(0,0,c.canvas.width,c.canvas.height);
       c.save();c.scale(scale,scale);c.lineJoin='round';
       c.save();c.clip(coast);
       W.drawRelief(c);
-      c.drawImage(dye(owners),0,0);
+      if(owners)c.drawImage(dye(owners),0,0);
       c.drawImage(brush,0,0,w,h);
       c.restore();
       stroke(c,coast,'#56452b3a',5);
@@ -281,7 +297,7 @@ W.campaignPaper=function(scn,scale){
     }
     return plate.canvas;
   }};
-  atlas.set(scn,paper);
+  atlas.set(scn.provinces,paper);
   return paper;
 };
 })(window.WARFARE);

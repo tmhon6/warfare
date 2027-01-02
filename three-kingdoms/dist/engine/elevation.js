@@ -14,13 +14,13 @@
   }
   W.metres=metres;
   let cache;
-  W.drawRelief=function(c){
+  W.reliefSteps=function*(){
     if(!cache){
       const plate=document.createElement('canvas');plate.width=w;plate.height=h;
       const g=plate.getContext('2d'),rgba=g.createImageData(w,h),pix=rgba.data;
       // NW light at local and regional scales. Colder highlights require
       // both high elevation and a ridge, so the plateau keeps its own texture.
-      for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+      for(let j=0;j<h;j++){if(j%12===11)yield;for(let i=0;i<w;i++){
         const q=j*w+i,p=q*4,m=z[q],x=x0+step*i,y=y0+step*j;
         const l=Math.min(1,i,j,w-i-1,h-j-1),b=l*Math.min(i,4,j,w-1-i,h-1-j);
         const dx=(z[q+l]-z[q-l])+.51*(z[q+b]-z[q-b]);
@@ -49,9 +49,12 @@
         pix[p+1]=g+(230-g)*ice+v*(1-.42*ice);
         pix[p+2]=b0+(239-b0)*ice+v*(.84-.38*ice)+shade*.24;
         pix[p+3]=255;
-      }
+      }}
       g.putImageData(rgba,0,0);cache=plate;
     }
+  };
+  W.drawRelief=function(c){
+    if(!cache)for(const _ of W.reliefSteps());
     c.drawImage(cache,x0,y0,w*step,h*step);
   };
 })(window.WARFARE);

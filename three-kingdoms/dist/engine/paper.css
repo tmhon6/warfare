@@ -530,11 +530,15 @@ dialog.riverView:has(>main>.fleetList) button:focus-visible{
 /* The city approach fills the existing map viewport. The paper controls
    stay outside the camera transform and the gate signs follow the roofs. */
 #street,#street .vista,#street .places{position:absolute;inset:0;pointer-events:none}
-#street{overflow:hidden;background:#ebd6b2}
+#street{overflow:hidden;background:radial-gradient(70% 24% at 26% 34%,#fffaebe0,#fffaeb00),radial-gradient(64% 20% at 78% 56%,#fff8e4d9,#fff8e400),radial-gradient(90% 26% at 44% 78%,#fff6dfcc,#fff6df00),#e9d9b9}
 #street[hidden],#game #mapView .planKey[hidden],#street .places[hidden],
 #game #wrap:has(.planKey:not([hidden])) #legend,
 #game #wrap.atGate #legend,#game #wrap.atGate #tools{display:none!important}
 #street .vista{inset:-12.5%;transform-origin:center}
+#street.built{background:none}
+#street.built .vista{inset:0;transform:none!important}
+#street.built canvas{display:none}
+#street.built .places button{transform:translate(-50%,-50%)}
 #street .citySign{
   position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:7px;padding:12px 166px 22px 14px;
   font:700 clamp(17px,2.25vw,27px)/1.2 var(--display);color:var(--brush);text-shadow:0 1px 2px #ffeed0;

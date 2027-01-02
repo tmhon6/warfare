@@ -12,13 +12,13 @@
 <link rel="stylesheet" href="engine/strategy.css?v42">
 <link rel="stylesheet" href="engine/changban.css?v33">
 <link rel="stylesheet" href="engine/campaign.css?v48">
-<link rel="stylesheet" href="engine/display.css?v35">
-<link rel="stylesheet" href="engine/navigation.css?v58">
+<link rel="stylesheet" href="engine/display.css?v62">
+<link rel="stylesheet" href="engine/navigation.css?v66">
 <link rel="stylesheet" href="engine/navy.css?v41">
 <link rel="stylesheet" href="engine/wings.css?v52">
 <link rel="stylesheet" href="engine/duel.css?v54">
 <link rel="stylesheet" href="engine/fray.css?v60">
-<link rel="stylesheet" href="engine/paper.css?v59">
+<link rel="stylesheet" href="engine/paper.css?v66">
 </head>
 <body data-tabletop>
 <section id="home" class="screen">
@@ -59,7 +59,7 @@
 <div id="modal" role="dialog" aria-modal="true" aria-labelledby="dialogTitle"><div id="box" tabindex="-1"></div></div>
 <main id="folio" hidden tabindex="-1"></main>
 <script src="engine/core.js?v58"></script>
-<script src="engine/brand.js?v60"></script>
+<script src="engine/brand.js?v66"></script>
 <script>
 /* The title, the menus and the novel need none of the picture files. On a plain visit they load once the
    title is up: first the two sheets the campaign map is painted with, together, and then the ones for old
@@ -68,7 +68,7 @@
 (function(W){
   var map=["art/landmarks.js?v45","art/biomes.js?v58-fast"];
   var later=["art/regions.js?v58-fast","art/cities.js?v45","art/surfaces.js?v45","art/horizons.js?v45"];
-  var plain=!location.search&&!location.hash&&!/board\.html$/.test(location.pathname)&&window.top===window;
+  var plain=!location.search.replace(/^\?(speed|try=[a-z]+)$/,"")&&!location.hash&&!/board\.html$/.test(location.pathname)&&window.top===window;
   if(!plain){
     map.concat(later).forEach(function(src){document.write('<script src="'+src+'"><\/script>');});
     W.artReady=true;W.whenArt=function(run){run();};W.artProgress=function(){return 1;};W.loadArt=function(){};
@@ -97,17 +97,22 @@
     });});
   };
   window.addEventListener("load",function(){setTimeout(W.loadArt,60);});
+  // With the pictures in, the map is prepared in quiet moments while the menus are read.
+  waiting.push(function(){setTimeout(function(){if(W.warmMap)W.warmMap();},350);});
 })(window.WARFARE);
 </script>
 <script src="art/heights.js?v35"></script>
-<script src="engine/elevation.js?v57"></script>
+<script src="engine/elevation.js?v63"></script>
 <script src="art/coasts.js?v35"></script>
-<script src="engine/landscape.js?v57"></script>
+<script src="engine/rivers.js?v66"></script>
+<script src="engine/landscape.js?v66"></script>
 <script src="engine/places.js?v60"></script>
-<script src="engine/towns.js?v60"></script>
-<script src="engine/scenery.js?v58"></script>
-<script src="scenarios/three-kingdoms.js?v51"></script>
+<script src="engine/towns.js?v66"></script>
+<script src="engine/scenery.js?v66"></script>
+<script src="scenarios/three-kingdoms.js?v66"></script>
 <script src="lib/three.min.js"></script>
+<script src="engine/stages.js?v63"></script>
+<script src="engine/detail.js?v63"></script>
 <script src="engine/presentation.js?v42"></script>
 <script src="engine/simplified.js?v33"></script>
 <script src="engine/editions.js?v33"></script>
@@ -121,9 +126,9 @@
 <script src="engine/strategy.js?v33"></script>
 <script src="engine/names.js?v42"></script>
 <script src="engine/navigation.js?v36"></script>
-<script src="engine/sound.js?v53"></script>
-<script src="engine/battle3d.js?v60"></script>
-<script src="engine/combat.js?v54"></script>
+<script src="engine/sound.js?v65"></script>
+<script src="engine/battle3d.js?v61"></script>
+<script src="engine/combat.js?v61"></script>
 <script src="engine/wings.js?v52"></script>
 <script src="engine/wingview.js?v53"></script>
 <script src="engine/tales.js?v48"></script>
@@ -131,16 +136,23 @@
 <script src="engine/bout.js?v54"></script>
 <script src="engine/duel.js?v54"></script>
 <script src="engine/fray.js?v60"></script>
-<script src="engine/fraystage.js?v60"></script>
-<script src="engine/frayview.js?v60"></script>
+<script src="engine/fraystage.js?v61"></script>
+<script src="engine/frayview.js?v61"></script>
 <script src="engine/muster.js?v60"></script>
 <script src="engine/bridge3d.js?v33"></script>
 <script src="engine/changban.js?v33"></script>
 <script src="art/film-tracks.js?v33"></script>
 <script src="engine/intro.js?v33"></script>
 <script src="engine/story.js?v58"></script>
-<script src="engine/map3d.js?v58"></script>
-<script src="engine/atlas.js?v57"></script>
+<script src="engine/masonry.js?v66"></script>
+<script src="engine/figures.js?v66"></script>
+<script src="engine/townlife.js?v65"></script>
+<script src="engine/encounter.js?v65"></script>
+<script src="engine/countryside.js?v66"></script>
+<script src="engine/city3d.js?v66"></script>
+<script src="engine/map3d.js?v66"></script>
+<script src="engine/footsteps.js?v66"></script>
+<script src="engine/atlas.js?v66"></script>
 <script src="engine/campaign.js?v53"></script>
 <script src="engine/display.js?v48"></script>
 <script src="engine/storyBoard.js?v36"></script>
@@ -157,7 +169,7 @@
 <script src="engine/opening.js?v58"></script>
 <script src="engine/tutorial.js?v33"></script>
 <script src="engine/navy.js?v45"></script>
-<script src="engine/city.js?v60"></script>
-<script src="engine/ui.js?v60"></script>
+<script src="engine/city.js?v66"></script>
+<script src="engine/ui.js?v65"></script>
 </body>
 </html>

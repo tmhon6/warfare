@@ -514,7 +514,7 @@ W.cityStreet=function(wrap){
   wrap.insertBefore(root,wrap.querySelector('#mapBar'));
   const [back,front]=root.querySelectorAll('canvas'),vista=root.firstChild,places=vista.lastChild;
   const still=matchMedia('(prefers-reduced-motion: reduce)');
-  let scene,key,frame,last=0,plan=false,active='',legendKey;
+  let scene,key,frame,last=0,plan=false,active='',legendKey,built=null;
   function animate(now){
     frame=0;
     if(root.hidden||plan)return;
@@ -529,12 +529,15 @@ W.cityStreet=function(wrap){
   still.addEventListener?.('change',()=>{if(!frame)animate(performance.now())});
   function hide(){
     if(!root.hidden){
-      root.hidden=true;cancelAnimationFrame(frame);frame=0;
-      wrap.classList.remove('atGate');
+      root.hidden=true;cancelAnimationFrame(frame);frame=0;built=null;
+      wrap.classList.remove('atGate');root.classList?.remove('built');
     }
   }
   function setView(game,id,w,h,k,x,y){
     if(!id){active='';plan=false;return hide()}
+    const view=W.view,site=view?.cities?.site(id);
+    if(site)return stand(game,id,view,site,w,h);
+    if(built){built=null;legendKey='';root.classList.remove('built')}
     const goal=W.cityZoom(w,h),ratio=k/goal;
     const dx=(x-w/2)/w,dy=(y-h/2)/h;
     if(active!==id||ratio<.48)plan=false;
@@ -586,7 +589,8 @@ W.cityStreet=function(wrap){
     }
     root.hidden=false;
     wrap.classList.toggle('atGate',opacity>.54);
-    root.style.opacity=String(opacity);
+    // Mist closes over the map first, then the city comes out of it, so the two pictures never overlap.
+    root.style.opacity=String(ease(opacity/.46));vista.style.opacity=String(ease((opacity-.36)/.64));
     places.inert=opacity<.8;
     places.style.opacity=ease((ratio-.76)/.24);
     const magnify=Math.min(2.7,Math.max(.8,1+(ratio-1)*.62));
@@ -595,9 +599,49 @@ W.cityStreet=function(wrap){
     places.style.setProperty('--counter',1/magnify);
     if(!frame)animate(performance.now());
   }
+  // A city that stands in the world needs no picture over the map. Only its
+  // signs are laid on top, each pinned to the roof or road it names.
+  function stand(game,id,view,site,w,h){
+    if(active!==id)plan=false;
+    active=id;const low=view.cities.who===site?view.cities.low:0;
+    if(low<.04&&!plan)return hide();
+    const s=game.s,owner=s.prov[id].owner,f=game.F[owner],mine=owner===s.player,text=(en,ko)=>W.ui==='ko'?ko:en;
+    const troops=mine&&!!W.canMuster?.(game,id),legend=['built',id,owner,W.ui,W.lang,W.hideMapLabels,mine,troops,game.fed(id)].join(':');
+    if(legend!==legendKey||built!==site){
+      legendKey=legend;built=site;key='';root.classList.add('built');
+      root.lastChild.innerHTML=W.factionMark(f)+'<span></span>';root.lastChild.lastChild.textContent=W.mapName(game.P[id]).primary;
+      const signs=[['cityHall','cityHall',id==='luoyang'?text('Palace','궁성'):text('Great hall','정청')],
+        [mine?'guardCity':'gateIntel','guardCity',mine?(game.fed(id)?text('Reinforce','지원'):text('Defend','수비')):text('Defenses','수비 정보')],
+        ['gateRoads','gateRoads',mine?text('March','출정'):text('Attack','공격')]];
+      if(troops)signs.push(['cityWalk','cityWalk',text('Troops','병영')]);
+      if(mine&&site.anchors.navy)signs.push(['navy','navy',text('Fleet','수군')]);
+      places.replaceChildren(...signs.map(([act,at,name])=>{const b=document.createElement('button');b.type='button';b.dataset.act=act;b.dataset.at=at;b.textContent=name;return b}));
+      places.hidden=!!W.hideMapLabels;
+    }
+    root.hidden=false;root.style.opacity='1';vista.style.opacity='1';wrap.classList.toggle('atGate',low>.54||plan);
+    root.lastChild.style.opacity=ease((low-.3)/.5);
+    const shown=plan?1:ease((low-.35)/.45);places.style.opacity=shown;places.inert=shown<.8;
+    const taken=[{x:w-46,y:44,w:96,h:128}];       // the map's own buttons
+    for(const b of places.children){
+      const me=view.walkTo&&view.me,inHall=me&&site.hallAt&&Math.hypot(me.x-site.hallAt[0],me.z-site.hallAt[2])<3.4;
+      const at=me&&b.dataset.at==='cityHall'&&site.hallAt?(inHall?site.throneAt:[site.hallAt[0],site.hallAt[1]+.75,site.hallAt[2]+1.1]):site.anchors[b.dataset.at];let [x,y,z]=view.spot(site,at);
+      // On foot only what is near carries a sign.
+      if(me&&(b.dataset.at!=='cityHall'||inHall||Math.hypot(me.x-at[0],me.z-at[2])>30))z=2;
+      if(b.dataset.at==='cityHall'&&!me)y=Math.min(y,y+(view.spot(site,site.anchors.gateTop)[1]-y)*low);const bw=b.offsetWidth||70,bh=b.offsetHeight||28;
+      const out=z>1||x<-bw*.2||x>w+bw*.2||y<-10||y>h+20;b.style.visibility=out?'hidden':'';if(out)continue;if(b.dataset.at==='cityHall'){const name=id==='luoyang'?text('Palace','궁성'):text('Great hall','정청');if(b.textContent!==name)b.textContent=name;}
+      x=Math.max(bw/2+6,Math.min(w-bw/2-6,x));y=Math.max(58,Math.min(h-bh/2-10,y-bh*.6));
+      for(const q of taken)if(Math.abs(q.x-x)<(q.w+bw)/2+6&&Math.abs(q.y-y)<(q.h+bh)/2+8)y=q.y+((q.h+bh)/2+8)*(y<q.y?-1:1);
+      taken.push({x,y,w:bw,h:bh});b.style.left=x+'px';b.style.top=y+'px';
+    }
+  }
   // Work in the same coordinates as the painter, including pinch and pan.
   function tap(x,y){
     if(root.hidden||places.inert)return false;
+    if(built){
+      let best=54,hit=null;
+      for(const b of places.children){if(b.style.visibility)continue;const d=Math.hypot(parseFloat(b.style.left)-x,(parseFloat(b.style.top)-y)*.8);if(d<best){best=d;hit=b}}
+      hit?.click();return true;
+    }
     const r=vista.getBoundingClientRect(),v=wrap.getBoundingClientRect();
     const u=(x+v.left-r.left-r.width/2)/scene.matrix[0]*back.width/r.width;
     const b=(y+v.top-r.top)*1000/r.height-100;
@@ -609,6 +653,7 @@ W.cityStreet=function(wrap){
     button.click();return true;
   }
   return {setView,hide,tap,get plan(){return plan},toggle(){plan=!plan},
+    get built(){return !!built},
     get opaque(){return !root.hidden&&root.style.opacity==='1'},
     get visible(){return !root.hidden&&wrap.classList.contains('atGate')}};
 };
