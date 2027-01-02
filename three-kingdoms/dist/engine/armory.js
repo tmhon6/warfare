@@ -36,7 +36,7 @@
    const i=script[W.lang]||1;
    // Explain the term in the player's UI, without repeating identical forms.
    const main=W.local(r[1],r[2],r[3],r[5],r[4]);
-   const alt=main===r[i]?([2,6,7].includes(i)?r[3]:''):r[i];
+   const alt=!script[W.lang]?'':main===r[i]?([2,6,7].includes(i)?r[3]:''):r[i];
    return '<span class="relicName"><strong>'+main+'</strong>'+(alt?'<small>'+alt+((i===2||i===7)&&alt!==r[3]?' ('+r[3]+')':i===8?' ('+r[5]+')':'')+'</small>':'')+'</span>';
  }
  function icon(id){

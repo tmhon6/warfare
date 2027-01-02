@@ -2,7 +2,7 @@
    own subjects. Supporting characters have a stable original ink design. */
 (function(W){
 'use strict';
-const asName=([zh,hangul,hanja,hanzi,kanji,ko,ja])=>({zh,hangul,hanja,hanzi,kanji,ko,ja});
+const asName=([zh,hangul,hanja,hanzi,kanji,ko,ja])=>({zh,hangul,hanja,hanzi,kanji,ko,ja,...W.namesake(hanja,zh)});
 // Resolve references in the extra biographies and affiliations with the same
 // forms as the cast index. Replace once, so a surname inside a name stays intact.
 const labels=new Map();
@@ -26,7 +26,7 @@ for(const [zh,hangul,hanja,ko,ja,hanzi,kanji] of [
  ['Qiao','교씨','喬','Gyo','Kyō','乔'],
  ['Sun','손씨','孫','Son','Son','孙']
 ]){
- const n={zh,hangul,hanja,ko,ja,hanzi:hanzi||hanja,kanji:kanji||hanja};
+ const n={zh,hangul,hanja,ko,ja,hanzi:hanzi||hanja,kanji:kanji||hanja,...W.namesake(hanja,zh)};
  labels.set(zh,n);labels.set(hangul,n);
 }
 W.profileTag=key=>{

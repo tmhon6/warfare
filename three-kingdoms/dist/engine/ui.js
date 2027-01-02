@@ -132,7 +132,7 @@
       link.innerHTML='<span aria-hidden="true">←</span> '+W.titleMark(brand);
     }
   }
-  function words() { W.syncScreen?.(); document.documentElement.lang = W.ui; document.querySelectorAll('[data-t]').forEach(e => { if(!boardOnly||e.dataset.t!=='allGames')e.textContent=t(e.dataset.t); }); boardTitle(); }
+  function words() { W.syncScreen?.(); document.documentElement.lang = W.ui; document.documentElement.dataset.names = W.lang || ''; document.querySelectorAll('[data-t]').forEach(e => { if(!boardOnly||e.dataset.t!=='allGames')e.textContent=t(e.dataset.t); }); boardTitle(); }
   function show(id) { ['home', 'setup', 'game'].forEach(s => $(s).classList.toggle('on', s === id)); words(); if (id === 'game') resize(); window.scrollTo(0, 0); }
   function fill(text, s) {                            // scenario text with names filled in; before a game the names are those of the chosen starting year
     if (game) return esc(game.fill(text));
@@ -1226,7 +1226,7 @@
     const levels=[lang('Main cast','주요 인물'),lang('Supporting','조연'),lang('Brief roles','단역')];
     const full=(g,detail=false)=>{
       const {primary,note}=W.mapName(g,detail),n=g.family;
-      const first=primary.includes(' ')?primary.split(' ')[0]:primary.slice(0,n);
+      const first=W.familyOf(primary)??(primary.includes(' ')?primary.split(' ')[0]:primary.slice(0,n));
       const family=n&&!/^(Lady |Empress |Elder |Consort |District )/.test(primary);
       return '<span class="person">'+(family?'<span class="surname">'+esc(first)+'</span>'+esc(primary.slice(first.length)):esc(primary))+'</span>'+(note?' <span class="mapReading">'+esc(note)+'</span>':'');
     };

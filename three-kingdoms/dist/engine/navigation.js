@@ -11,7 +11,10 @@ const scripts=()=>[
  ['hangul',L('Hangul','한글','韓文','ハングル'),'장비'],
  ['ko',L('Romaja','한국어 로마자','韓語羅馬字','韓国語ローマ字'),'Jang Bi'],
  ['kanji',L('Kanji','일본 한자','日本漢字','日本語'),'張飛'],
- ['ja',L('Rōmaji','일본어 로마자','日語羅馬字','ローマ字'),'Chō Hi']
+ ['ja',L('Rōmaji','일본어 로마자','日語羅馬字','ローマ字'),'Chō Hi'],
+ ['th',L('Thai','태국 문자','泰文','タイ文字'),'เตียวหุย'],
+ ['thl',L('Thai romanized','태국어 로마자','泰語羅馬字','タイ語ローマ字'),'Tiao Hui'],
+ ['vi',L('Vietnamese','베트남어','越南文','ベトナム語'),'Trương Phi']
 ];
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 function trigger(key,title,value=''){
@@ -87,7 +90,7 @@ function choices(items,current,kind){
  };
  return '<div class="scriptHeading">'+L('Script','문자','文字','文字')+'</div>'+
   '<div class="scriptHeading">'+L('Latinized','로마자 표기','羅馬字','ローマ字')+'</div>'+
-  ['hanja','zh','hanzi','hangul','ko','kanji','ja','auto'].map(cell).join('');
+  ['hanja','zh','hanzi','hangul','ko','kanji','ja','th','thl','vi','auto'].map(cell).join('');
 }
 function choose(source,title,items,current,accept,{kind='',hint='',finish}={}){
  const d=document.createElement('dialog');

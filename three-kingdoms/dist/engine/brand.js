@@ -1,11 +1,11 @@
 // Visible titles use two lines. Keep the tab/window title accessible as plain text.
 (function(W){
  'use strict';
- W.version='v66';
+ W.version='v67';
  const names={
    hangul:['숨은 호랑이','ko'],ko:['Sumeun Horangi','ko-Latn'],
    hanzi:['伏虎','zh-Hans'],hanja:['伏虎','zh-Hant'],zh:['Fúhǔ','zh-Latn'],
-   kanji:['潜む虎','ja'],ja:['Hisomu Tora','ja-Latn']
+   vi:['Phục Hổ','vi'],kanji:['潜む虎','ja'],ja:['Hisomu Tora','ja-Latn']
  };
  const fallback={ko:'hangul',cn:'hanzi',tw:'hanja','zh-CN':'hanzi','zh-TW':'hanja',ja:'kanji'};
  // In a move or story sentence keep the existing English vocabulary for Pinyin mode.

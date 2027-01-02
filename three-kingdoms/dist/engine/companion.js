@@ -3,7 +3,7 @@
 'use strict';
 const tx=(en,ko)=>W.ui==='ko'?ko:en;
 const btn=(key,label,style='')=>'<button type="button" class="'+style+'" data-side="'+key+'">'+label+'</button>';
-const red=()=>({hangul:'적토마 (赤兔馬)',ko:'Jeoktoma (赤兔馬)',hanja:'赤兔馬',hanzi:'赤兔马',kanji:'赤兎馬',ja:'Sekitoba (赤兎馬)'})[W.lang]||'Red Hare (赤兔馬)';
+const red=()=>({hangul:'적토마 (赤兔馬)',ko:'Jeoktoma (赤兔馬)',hanja:'赤兔馬',hanzi:'赤兔马',kanji:'赤兎馬',ja:'Sekitoba (赤兎馬)',vi:'Xích Thố (赤兔馬)',th:'เซ็กเธาว์ (赤兔馬)',thl:'Sek Thao (赤兔馬)'})[W.lang]||'Red Hare (赤兔馬)';
 const sheet=(name,title,onclose)=>{
  const d=document.createElement('dialog');
  d.className='extraView '+name;

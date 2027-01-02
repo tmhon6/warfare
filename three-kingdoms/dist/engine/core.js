@@ -62,7 +62,7 @@
     if(x?.emblem&&x.name&&Object.hasOwn(kingdoms,x.emblem))return W.kingdomName(x.name);
     if (x && x.name && x.name.en) return W.tx(x.name);
     const n = x && x.name !== undefined ? x.name : x; if (typeof n === 'string') return n;
-    return n[W.lang] || n[Object.keys(n)[0]];
+    return n[W.lang] || (n.hanja && W.namesake?.(n.hanja, n.zh)[W.lang]) || n.zh || n[Object.keys(n)[0]];
   };
   W.tx = function (o) { return typeof o === 'string' ? o : (o[W.ui] || o.en); };
   /* Korean particles: "위{이/가}" becomes "위가", "촉{이/가}" becomes "촉이" */
